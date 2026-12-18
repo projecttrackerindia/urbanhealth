@@ -6,7 +6,7 @@ import type {
   AuditEntry, AuditFilters, BookingDetail, BookingFilters, BookingRow, DietVideo, DietVideoInput, LiveSnapshot,
   OtpSendReq, OtpSendRes, OtpVerifyReq, OtpVerifyRes, Page, PartnerRow, PlatformSettings, Refund,
   Settlement, SettlementPeriod, SupportMessage, SupportThreadDetail, SupportThreadRow, ThreadStatus, UhRole, User,
-  HospitalStatus,
+  HospitalStatus, HospitalType,
 } from './types';
 import {
   PASCAL, SETTING_KEYS, nAudit, nBookingDetail, nBookingRow, nLive, nOtpSend, nPage, nPartnerDetail, nPartnerList, nRefund,
@@ -16,6 +16,8 @@ import {
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Raw = any;
 const UH: UhRole[] = ['uh_ops', 'uh_support', 'uh_finance', 'uh_super'];
+export type PartnerAction = 'go_live' | 'pause' | 'resume' | 'reject' | 'clear_review_flag';
+export type PartnerInvite = { name: string; contactName?: string; email: string; phone: string; city: string; area?: string; type: HospitalType };
 /** Indian mobile numbers go to the API as +91XXXXXXXXXX. */
 export const toE164 = (p: string) => { const d = p.replace(/\D/g, ''); return d.length === 10 ? `+91${d}` : d.length === 12 && d.startsWith('91') ? `+${d}` : p.trim(); };
 
@@ -28,6 +30,15 @@ async function threadGet(id: string): Promise<SupportThreadDetail> {
   return nThreadDetail(r, refundable);
 }
 async function partnerGet(id: string) { return nPartnerDetail(await call<Raw>('GET', `/admin/partners/${id}`)); }
+/** POST /admin/partners/:id/documents/:docId {status, note}; the answer is the document, so the partner is read again. */
+async function reviewDoc(id: string, docId: string, status: 'verified' | 'rejected', note?: string) {
+  await call<Raw>('POST', `/admin/partners/${id}/documents/${docId}`, { body: note ? { status, note } : { status } });
+  return partnerGet(id);
+}
+/** PATCH /admin/partners/:id {action, reason} for go_live | pause | resume | reject | clear_review_flag. */
+async function partnerAction(id: string, action: PartnerAction, reason: string) {
+  return nPartnerDetail(await call<Raw>('PATCH', `/admin/partners/${id}`, { body: { action, reason } }));
+}
 
 export const api = {
   auth: {
@@ -65,21 +76,24 @@ export const api = {
     },
     get: threadGet,
     assign: async (id: string) => { await call('POST', `/admin/support/threads/${id}/assign`, { body: {} }); return threadGet(id); },
-    reply: (id: string, body: string) => call<SupportMessage>('POST', `/admin/support/threads/${id}/messages`, { body: { body } }),
+    reply: (id: string, body: string) => call<SupportMessage>('POST', `/admin/support/threads/${id}/reply`, { body: { body } }),
     resolve: async (id: string, note: string) => { await call('POST', `/admin/support/threads/${id}/resolve`, { body: note ? { note } : {} }); return threadGet(id); },
   },
   partners: {
     list: async (q: { status?: HospitalStatus | 'review' | ''; q?: string }): Promise<{ items: PartnerRow[]; counts: Record<string, number> }> =>
       nPartnerList(await call<Raw>('GET', '/admin/partners', { query: { ...q, limit: 100 } })),
     get: partnerGet,
-    verifyDoc: async (id: string, docId: string) => nPartnerDetail(await call<Raw>('POST', `/admin/partners/${id}/documents/${docId}/verify`, { body: {} })),
-    rejectDoc: async (id: string, docId: string, note: string) => nPartnerDetail(await call<Raw>('POST', `/admin/partners/${id}/documents/${docId}/reject`, { body: { note } })),
-    goLive: async (id: string, reason: string) => nPartnerDetail(await call<Raw>('POST', `/admin/partners/${id}/go-live`, { body: { reason } })),
-    resume: async (id: string, reason: string) => nPartnerDetail(await call<Raw>('POST', `/admin/partners/${id}/${MOCK ? 'go-live' : 'resume'}`, { body: { reason } })),
-    reject: async (id: string, reason: string) => nPartnerDetail(await call<Raw>('POST', `/admin/partners/${id}/reject`, { body: { reason } })),
-    pause: async (id: string, reason: string) => nPartnerDetail(await call<Raw>('POST', `/admin/partners/${id}/pause`, { body: { reason } })),
+    reviewDoc,
+    verifyDoc: (id: string, docId: string) => reviewDoc(id, docId, 'verified'),
+    rejectDoc: (id: string, docId: string, note: string) => reviewDoc(id, docId, 'rejected', note),
+    action: partnerAction,
+    goLive: (id: string, reason: string) => partnerAction(id, 'go_live', reason),
+    resume: (id: string, reason: string) => partnerAction(id, 'resume', reason),
+    reject: (id: string, reason: string) => partnerAction(id, 'reject', reason),
+    pause: (id: string, reason: string) => partnerAction(id, 'pause', reason),
+    invite: (b: PartnerInvite) => call<{ hospitalId: string; userId: string; status: string }>('POST', '/admin/partners/invite', { body: { ...b, phone: toE164(b.phone) } }),
     commission: async (id: string, commissionBps: number, reason: string) => nPartnerDetail(await call<Raw>('PATCH', `/admin/partners/${id}/commission`, { body: { commissionBps, reason } })),
-    clearReview: async (id: string, reason: string) => nPartnerDetail(await call<Raw>('POST', `/admin/partners/${id}/clear-review`, { body: { reason } })),
+    clearReview: (id: string, reason: string) => partnerAction(id, 'clear_review_flag', reason),
   },
   settlements: {
     list: async (period?: string): Promise<SettlementPeriod> => nSettlementPeriod(await call<Raw>('GET', '/admin/settlements', { query: { period, limit: 100 } })),

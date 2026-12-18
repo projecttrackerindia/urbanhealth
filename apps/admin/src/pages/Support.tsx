@@ -119,7 +119,7 @@ function ThreadPane({ id, now }: { id: string; now: number }) {
       <div className="card-head" style={{ alignItems: 'flex-start' }}>
         <div>
           <h2>{t.userName}{booking && <> · {booking.code}</>}</h2>
-          <div className="small muted">{t.userPhone} · opened {fmtDateTime(t.createdAt)}{t.assignedToName && <> · with {t.assignedToName}</>}</div>
+          <div className="small muted">{t.userPhone} · opened {fmtDateTime(t.createdAt)}{t.assignedTo && <> · with {t.assignedTo === user?.id ? 'you' : t.assignedToName ?? 'another agent'}</>}</div>
           <div className="row" style={{ marginTop: 6, gap: 6 }}>
             <Chip tone={resolved ? 'green' : t.status === 'waiting_human' ? 'orange' : t.status === 'bot' ? 'purple' : 'blue'}>{TABS.find((x) => x.id === t.status)?.label}</Chip>
             <Chip tone={PRIO_TONE[t.priority]}>{t.priority}</Chip>
@@ -144,11 +144,11 @@ function ThreadPane({ id, now }: { id: string; now: number }) {
       )}
 
       {botSummary && (
-        <div style={{ padding: 16, borderRadius: 20, background: 'radial-gradient(120% 120% at 100% 0%, #2A4FC9 0%, #0B1B4D 55%, #070F2E 100%)', color: '#fff', display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1, color: '#9FB3EA' }}>SUMMARY FROM THE CLAUDE AGENT</div>
+        <section aria-label="Agent summary" style={{ padding: 16, borderRadius: 20, background: 'radial-gradient(120% 120% at 100% 0%, #2A4FC9 0%, #0B1B4D 55%, #070F2E 100%)', color: '#fff', display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <h3 style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1, color: '#9FB3EA' }}>AGENT SUMMARY · CLAUDE SUPPORT AGENT</h3>
           <div style={{ fontSize: 14, lineHeight: 1.55, fontWeight: 600 }}>{botSummary.summary}</div>
           {botSummary.handoffReason && <div className="small" style={{ color: '#C9D6F7' }}>Why handed over: {botSummary.handoffReason}{botSummary.confidence != null && ` · bot confidence ${Math.round(botSummary.confidence * 100)}%`}</div>}
-        </div>
+        </section>
       )}
 
       <div className="bubbles" aria-live="polite">
@@ -164,7 +164,7 @@ function ThreadPane({ id, now }: { id: string; now: number }) {
       {can('support.act') && !resolved && (
         <form className="col" onSubmit={(e) => { e.preventDefault(); if (reply.trim()) send.mutate(reply.trim()); }}>
           <label htmlFor="reply" className="label">Reply to {t.userName.split(' ')[0]}</label>
-          <textarea id="reply" className="textarea" placeholder={lockedToOther ? `Assigned to ${t.assignedToName}. Take over to reply.` : 'Write a reply. No medical advice; send clinical questions to the doctor.'} value={reply}
+          <textarea id="reply" className="textarea" placeholder={lockedToOther ? `Assigned to ${t.assignedToName ?? 'another agent'}. Take over to reply.` : 'Write a reply. No medical advice; send clinical questions to the doctor.'} value={reply}
             disabled={lockedToOther} onChange={(e) => setReply(e.target.value)} onKeyDown={(e) => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && reply.trim()) send.mutate(reply.trim()); }} maxLength={2000} />
           <div className="row"><span className="note">Ctrl + Enter to send · the customer sees this in the app and on WhatsApp</span><span className="spacer" />
             <button className="btn primary" type="submit" disabled={!reply.trim() || send.isPending || lockedToOther}>{send.isPending ? 'Sending…' : 'Send reply'}</button></div>

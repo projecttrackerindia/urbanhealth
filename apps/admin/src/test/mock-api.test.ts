@@ -276,3 +276,24 @@ describe('support, partners, users, settings', () => {
     expect(csv.split('\r\n').filter(Boolean)).toHaveLength(lab.items.length + 1);
   });
 });
+
+describe('mock uses the API paths', () => {
+  it('invites a partner as a draft and reviews documents via {status}', async () => {
+    const { db } = freshMock();
+    await signInAs(EMAIL.ops);
+    await api.partners.invite({ name: 'Kakkanad Kids Clinic', email: 'owner@kkc.example', phone: '9847011223', city: 'Kochi', type: 'clinic' });
+    const row = (await api.partners.list({ status: 'draft' })).items.find((h) => h.name === 'Kakkanad Kids Clinic');
+    expect(row).toBeTruthy();
+    const wf = await api.partners.get('hsp_whitefield');
+    const doc = wf.documents.find((d) => d.status === 'uploaded')!;
+    expect((await err(api.partners.rejectDoc('hsp_whitefield', doc.id, ''))).code).toBe('reason_required');
+    expect((await api.partners.verifyDoc('hsp_whitefield', doc.id)).documents.find((d) => d.id === doc.id)!.status).toBe('verified');
+    expect(db.audit[0].action).toBe('document.verified');
+    const live = (await api.partners.list({ status: 'live' })).items[0];
+    expect((await err(api.partners.pause(live.id, ''))).code).toBe('reason_required');
+    expect((await api.partners.pause(live.id, 'Licence lapsed')).hospital.status).toBe('paused');
+    expect((await api.partners.resume(live.id, 'Licence renewed')).hospital.status).toBe('live');
+    const fk = await api.partners.reject('hsp_fortkochi', 'Not a medical facility');
+    expect(fk).toMatchObject({ hospital: { status: 'rejected' }, rejectReason: 'Not a medical facility' });
+  });
+});

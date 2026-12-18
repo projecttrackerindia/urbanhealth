@@ -306,6 +306,8 @@ export function createMockServer(db: DB = createDb()) {
         completedToday: todays.filter((b) => b.status === 'completed' || b.status === 'report_ready').length,
         cancelledToday: todays.filter((b) => b.status === 'cancelled_by_clinic' || b.status === 'cancelled_by_patient').length,
         noShowToday: todays.filter((b) => b.status === 'no_show').length,
+        cancelledByPatientToday: todays.filter((b) => b.status === 'cancelled_by_patient').length,
+        cancelledByClinicToday: todays.filter((b) => b.status === 'cancelled_by_clinic').length,
         grossTodayPaise: todays.filter((b) => b.paymentStatus === 'captured' || b.paymentStatus === 'partially_refunded' || b.status === 'completed').reduce((a, b) => a + b.totalPaise, 0),
       },
       byStage: stages.map(([stage, ss]) => ({ stage, count: todays.filter((b) => ss.includes(b.status)).length })),
@@ -415,7 +417,7 @@ export function createMockServer(db: DB = createDb()) {
     audit(u, 'support.assign', 'support_thread', t.id, before, { assignedTo: u.id, status: t.status });
     return threadDetail(t);
   });
-  on('POST', '/admin/support/threads/:id/messages', ({ user, params, body }) => {
+  on('POST', '/admin/support/threads/:id/reply', ({ user, params, body }) => {
     const u = need(user, 'support.act');
     const t = findThread(params.id);
     const text = String(body?.body ?? '').trim();
@@ -463,64 +465,96 @@ export function createMockServer(db: DB = createDb()) {
     return { items: list, counts };
   });
   on('GET', '/admin/partners/:id', ({ user, params }) => { need(user, 'partners.view'); return partnerDetail(params.id); });
-  const docAction = (verify: boolean): Handler => ({ user, params, body }) => {
+  // Same paths as services/api: POST /admin/partners/:id/documents/:docId {status, note}
+  on('POST', '/admin/partners/:id/documents/:docId', ({ user, params, body }) => {
     const u = need(user, 'partners.review');
     const d = db.documents.find((x) => x.id === params.docId && x.hospitalId === params.id);
     if (!d) throw new HttpErr(404, 'not_found', 'Document not found.');
+    if (body?.status !== 'verified' && body?.status !== 'rejected') throw new HttpErr(400, 'validation_error', 'status must be verified or rejected.', 'status');
+    const verify = body.status === 'verified';
     const note = verify ? null : requireReason(body?.note, 'note');
     const before = { status: d.status, note: d.note };
     d.status = verify ? 'verified' : 'rejected'; d.note = note;
-    audit(u, verify ? 'partner.document_verify' : 'partner.document_reject', 'partner_document', d.id, before, { status: d.status, note }, note);
-    return partnerDetail(params.id);
+    audit(u, `document.${d.status}`, 'partner_document', d.id, before, { status: d.status, note }, note);
+    return { id: d.id, status: d.status, note: d.note };
+  });
+  // PATCH /admin/partners/:id {action?, commissionBps?, reason}
+  const partnerActs: Record<string, (u: User, id: string, reason: string) => void> = {
+    go_live: (u, id, reason) => {
+      const det = partnerDetail(id); const h = det.hospital;
+      if (h.status !== 'in_review' && h.status !== 'paused') throw new HttpErr(422, 'invalid_partner_state', `Cannot go live from ${h.status}.`);
+      if (det.goLiveBlockers.length && h.status !== 'paused') throw new HttpErr(422, 'not_ready', `Cannot go live yet: ${det.goLiveBlockers.join(', ')}.`);
+      const before = h.status; h.status = 'live';
+      audit(u, 'partner.go_live', 'hospital', h.id, { status: before }, { status: 'live' }, reason);
+    },
+    resume: (u, id, reason) => {
+      const h = partnerDetail(id).hospital;
+      if (h.status !== 'paused') throw new HttpErr(422, 'invalid_partner_state', 'Only paused partners can resume.');
+      h.status = 'live';
+      audit(u, 'partner.resume', 'hospital', h.id, { status: 'paused' }, { status: 'live' }, reason);
+    },
+    pause: (u, id, reason) => {
+      const h = partnerDetail(id).hospital;
+      if (h.status !== 'live') throw new HttpErr(422, 'invalid_partner_state', 'Only live partners can be paused.');
+      h.status = 'paused';
+      audit(u, 'partner.pause', 'hospital', h.id, { status: 'live' }, { status: 'paused' }, reason);
+    },
+    reject: (u, id, reason) => {
+      const h = partnerDetail(id).hospital;
+      if (h.status !== 'in_review' && h.status !== 'draft') throw new HttpErr(422, 'invalid_partner_state', `Cannot reject from ${h.status}.`);
+      const before = h.status; h.status = 'rejected'; rejectReasons[h.id] = reason;
+      audit(u, 'partner.reject', 'hospital', h.id, { status: before }, { status: 'rejected' }, reason);
+    },
+    clear_review_flag: (u, id, reason) => {
+      if (!reviewFlag(id)) throw new HttpErr(422, 'invalid_state', 'This partner is not under review.');
+      db.reviewClearedAt[id] = iso();
+      audit(u, 'partner.clear_review_flag', 'hospital', id, { reviewFlag: true }, { reviewFlag: false }, reason);
+    },
   };
-  on('POST', '/admin/partners/:id/documents/:docId/verify', docAction(true));
-  on('POST', '/admin/partners/:id/documents/:docId/reject', docAction(false));
-  on('POST', '/admin/partners/:id/go-live', ({ user, params, body }) => {
-    const u = need(user, 'partners.review');
+  const rejectReasons: Record<string, string> = {};
+  const setCommission = (u: User, id: string, raw: unknown, reason: string) => {
+    if (!can(u.role, 'partners.commission')) throw new HttpErr(403, 'forbidden', 'Only finance can change commission.');
+    const bpsV = Number(raw);
+    if (!Number.isInteger(bpsV) || bpsV < 0 || bpsV > 3000) throw new HttpErr(400, 'validation_error', 'Commission must be between 0% and 30%.', 'commissionBps');
+    const h = partnerDetail(id).hospital;
+    const before = h.commissionBps; h.commissionBps = bpsV;
+    audit(u, 'partner.commission', 'hospital', h.id, { commissionBps: before }, { commissionBps: bpsV }, reason);
+  };
+  const withReject = (id: string) => ({ ...partnerDetail(id), rejectReason: rejectReasons[id] ?? null });
+  on('PATCH', '/admin/partners/:id', ({ user, params, body }) => {
+    if (!user) throw new HttpErr(401, 'unauthorized', 'Sign in again.');
+    const act = body?.action as string | undefined;
+    if (act && !partnerActs[act]) throw new HttpErr(400, 'validation_error', 'Unknown action.', 'action');
+    if (act) need(user, 'partners.review');
     const reason = requireReason(body?.reason);
-    const det = partnerDetail(params.id);
-    const h = det.hospital;
-    if (h.status === 'live') throw new HttpErr(409, 'invalid_state', 'Already live.');
-    if (det.goLiveBlockers.length && h.status !== 'paused') throw new HttpErr(409, 'not_ready', `Cannot go live yet: ${det.goLiveBlockers.join(', ')}.`);
-    const before = h.status; h.status = 'live';
-    audit(u, 'partner.go_live', 'hospital', h.id, { status: before }, { status: 'live' }, reason);
-    return partnerDetail(h.id);
-  });
-  on('POST', '/admin/partners/:id/pause', ({ user, params, body }) => {
-    const u = need(user, 'partners.review');
-    const reason = requireReason(body?.reason);
-    const h = partnerDetail(params.id).hospital;
-    if (h.status !== 'live') throw new HttpErr(409, 'invalid_state', 'Only a live partner can be paused.');
-    h.status = 'paused';
-    audit(u, 'partner.pause', 'hospital', h.id, { status: 'live' }, { status: 'paused' }, reason);
-    return partnerDetail(h.id);
-  });
-  on('POST', '/admin/partners/:id/reject', ({ user, params, body }) => {
-    const u = need(user, 'partners.review');
-    const reason = requireReason(body?.reason);
-    const h = partnerDetail(params.id).hospital;
-    if (h.status !== 'in_review' && h.status !== 'draft') throw new HttpErr(409, 'invalid_state', `Cannot reject a ${h.status} partner.`);
-    const before = h.status; h.status = 'rejected';
-    audit(u, 'partner.reject', 'hospital', h.id, { status: before }, { status: 'rejected' }, reason);
-    return { ...partnerDetail(h.id), rejectReason: reason };
+    partnerDetail(params.id);
+    if (body?.commissionBps !== undefined) setCommission(user, params.id, body.commissionBps, reason);
+    if (act) partnerActs[act](user, params.id, reason);
+    return withReject(params.id);
   });
   on('PATCH', '/admin/partners/:id/commission', ({ user, params, body }) => {
     const u = need(user, 'partners.commission');
     const reason = requireReason(body?.reason);
-    const bpsV = Number(body?.commissionBps);
-    if (!Number.isInteger(bpsV) || bpsV < 0 || bpsV > 3000) throw new HttpErr(400, 'validation_error', 'Commission must be between 0% and 30%.', 'commissionBps');
-    const h = partnerDetail(params.id).hospital;
-    const before = h.commissionBps; h.commissionBps = bpsV;
-    audit(u, 'partner.commission', 'hospital', h.id, { commissionBps: before }, { commissionBps: bpsV }, reason);
-    return partnerDetail(h.id);
+    setCommission(u, params.id, body?.commissionBps, reason);
+    return withReject(params.id);
   });
-  on('POST', '/admin/partners/:id/clear-review', ({ user, params, body }) => {
+  // POST /admin/partners/invite {name, email, phone?, city, type}
+  on('POST', '/admin/partners/invite', ({ user, body }) => {
     const u = need(user, 'partners.review');
-    const reason = requireReason(body?.reason);
-    if (!reviewFlag(params.id)) throw new HttpErr(409, 'invalid_state', 'This partner is not under review.');
-    db.reviewClearedAt[params.id] = iso();
-    audit(u, 'partner.clear_review', 'hospital', params.id, { reviewFlag: true }, { reviewFlag: false }, reason);
-    return partnerDetail(params.id);
+    const name = String(body?.name ?? '').trim(), email = String(body?.email ?? '').trim().toLowerCase(), city = String(body?.city ?? '').trim();
+    const type = body?.type;
+    if (name.length < 2) throw new HttpErr(400, 'validation_error', 'Enter the partner name.', 'name');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpErr(400, 'validation_error', 'Enter a valid email.', 'email');
+    if (!city) throw new HttpErr(400, 'validation_error', 'Enter the city.', 'city');
+    if (!/^\+?[1-9]\d{9,14}$/.test(String(body?.phone ?? ''))) throw new HttpErr(400, 'validation_error', 'Enter a mobile number.', 'phone');
+    if (!['hospital', 'clinic', 'lab', 'diet_center'].includes(type)) throw new HttpErr(400, 'validation_error', 'Pick a type.', 'type');
+    if (db.users.some((x) => x.email === email)) throw new HttpErr(409, 'user_exists', 'That email already has an account.', 'email');
+    const hid = nid('hsp');
+    db.hospitals.push({ id: hid, name, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), type, status: 'draft', gstin: '', pan: '', bankAccountRef: null, commissionBps: db.settings.commission_default_bps, city, area: '', about: '', createdAt: iso() });
+    const adminUser: User = { id: nid('usr'), name: String(body?.contactName ?? '').trim() || `${name} admin`, email, phone: normPhone(String(body.phone)), role: 'hospital_admin', hospitalId: hid, status: 'active', createdAt: iso() };
+    db.users.push(adminUser);
+    audit(u, 'partner.invite', 'hospital', hid, null, { name, email, city, type });
+    return { hospitalId: hid, userId: adminUser.id, status: 'draft', invited: { email, phone: adminUser.phone } };
   });
 
   // settlements

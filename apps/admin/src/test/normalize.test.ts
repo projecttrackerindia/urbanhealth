@@ -1,5 +1,5 @@
 // Shapes recorded from services/api (seeded) — the normalisers must turn them into the console's view types.
-import { nBookingDetail, nBookingRow, nLive, nOtpSend, nPartnerDetail, nPartnerList, nRefund, nSettings, nSettlementPeriod, nThreadDetail, nThreadRow, nAudit } from '@/api/normalize';
+import { nSummary, nBookingDetail, nBookingRow, nLive, nOtpSend, nPartnerDetail, nPartnerList, nRefund, nSettings, nSettlementPeriod, nThreadDetail, nThreadRow, nAudit } from '@/api/normalize';
 import { lineBalances } from '@/lib/settlement';
 
 const apiBooking = {
@@ -58,6 +58,12 @@ describe('API normalisers', () => {
     expect(l.partners.reviewFlags).toBe(2);
     expect(nBookingRow({ ...apiBooking, paymentStatus: 'captured', customerPhone: '+91•••••00003', labTestNames: ['HbA1c'] }))
       .toMatchObject({ paymentStatus: 'captured', customerPhone: '+91•••••00003', labTestNames: ['HbA1c'] });
+  });
+
+  it('thread summary in any of its shapes', () => {
+    expect(nSummary({})).toBeNull();
+    expect(nSummary('Collector late')).toMatchObject({ summary: 'Collector late' });
+    expect(nSummary({ summary: 'Wrong strength', handoffReason: 'medicine error', confidence: 0.4 })).toMatchObject({ handoffReason: 'medicine error', confidence: 0.4 });
   });
 
   it('partners', () => {

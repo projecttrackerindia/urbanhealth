@@ -74,12 +74,13 @@ Every page has skeletons, an empty state, an error state with retry, confirm dia
 **How the console's paths line up with the API:**
 
 - Booking force transition: `POST /admin/bookings/:id/transition {to, reason}`. The response is the booking detail.
-- Support: `POST /admin/support/threads/:id/assign`, `/messages {body}` and `/resolve {note}`. Each is followed by a refetch of the thread, because the API answers with the bare thread.
-- Partner documents and actions:
-  - `POST /admin/partners/:id/documents/:docId/verify` and `/reject {note}`
-  - `POST /admin/partners/:id/go-live`, `/pause` and `/clear-review`, each `{reason}`
-  - `POST /admin/partners/:id/resume` (paused partners)
-  - `PATCH /admin/partners/:id/commission {commissionBps, reason}`
+- Support: `POST /admin/support/threads/:id/assign`, `/reply {body}` and `/resolve {note}`. Each is followed by a refetch of the thread, because the API answers with the bare thread. The agent summary panel reads `thread.summary`.
+- Partners:
+  - Document review: `POST /admin/partners/:id/documents/:docId {status: verified|rejected, note}`
+  - Status actions: `PATCH /admin/partners/:id {action: go_live|pause|resume|reject|clear_review_flag, reason}`
+  - Commission: `PATCH /admin/partners/:id/commission {commissionBps, reason}`
+  - Invite: `POST /admin/partners/invite {name, contactName?, email, phone, city, type}`
+  - The mock serves these same paths, and `e2e/scripts/contract-diff.mjs` checks them against the API.
 - Settlements:
   - `GET /admin/settlements?period=YYYY-MM-DD`. The API's periods are UTC instants with an exclusive end; the console shows inclusive IST dates.
   - `POST /admin/settlements/run {periodFrom}`, which covers Monday to the next Monday

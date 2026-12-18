@@ -108,6 +108,7 @@ const ALERT_KIND: Record<string, LiveAlert['kind']> = {
 };
 export function nLive(r: Raw): LiveSnapshot {
   if (r.byStage) return r as LiveSnapshot;
+  // (mock returns the view shape directly)
   const c: Record<string, number> = r.counts ?? {};
   const n = (ss: string[]) => ss.reduce((a, s) => a + (c[s] ?? 0), 0);
   const alerts: LiveAlert[] = (r.alerts ?? []).map((a: Raw, i: number) => ({
@@ -120,6 +121,7 @@ export function nLive(r: Raw): LiveSnapshot {
       today: r.total ?? 0, inProgress: Object.entries(c).filter(([s]) => isInProgress(s as BookingStatus)).reduce((a, [, v]) => a + v, 0), needAttention: alerts.length,
       completedToday: n(['completed', 'report_ready']), cancelledToday: n(['cancelled_by_clinic', 'cancelled_by_patient']), noShowToday: n(['no_show']), grossTodayPaise: null,
       pendingPaymentAll: r.pendingPayment,
+      cancelledByPatientToday: n(['cancelled_by_patient']), cancelledByClinicToday: n(['cancelled_by_clinic']),
       lateDoctors: r.lateDoctors, paymentFailures24h: r.paymentFailures24h, clinicCancellations24h: r.clinicCancellations24h,
     },
     byStage: STAGES.map(([stage, ss]) => ({ stage, count: n(ss) })),
@@ -169,6 +171,16 @@ export function nPartnerDetail(r: Raw): PartnerDetail {
   };
 }
 
+/** thread.summary from the API: a string, or {summary|text, handoffReason|reason, confidence}. Empty → no panel. */
+export function nSummary(s: unknown): SupportThreadDetail['botSummary'] {
+  if (!s) return null;
+  if (typeof s === 'string') return s.trim() ? { summary: s, handoffReason: null, confidence: null } : null;
+  const o = s as Raw;
+  const text = o.summary ?? o.text ?? o.issue ?? '';
+  if (!String(text).trim()) return null;
+  return { summary: String(text), handoffReason: o.handoffReason ?? o.reason ?? null, confidence: typeof o.confidence === 'number' ? o.confidence : null };
+}
+
 const PRIORITY: SupportThreadRow['priority'][] = ['urgent', 'high', 'normal', 'low'];
 const SLA_FIRST_MIN = 15;
 export function nThreadRow(t: Raw): SupportThreadRow {
@@ -196,7 +208,7 @@ export function nThreadDetail(r: Raw, refundablePaise: number | null): SupportTh
       id: m.id, threadId: r.id, from: m.from, body: m.body, meta: m.meta ?? null, at: m.at,
       authorName: m.authorName ?? (m.from === 'bot' ? 'Claude support agent' : m.from === 'user' ? row.userName : m.from === 'agent' ? 'Support agent' : 'System'),
     })),
-    botSummary: r.botSummary ?? null,
+    botSummary: r.botSummary ?? nSummary(r.summary),
     booking: b ? {
       id: b.id, code: b.code, status: b.status, type: b.type, mode: b.mode, startsAt: b.startsAt, hospitalName: b.hospital?.name ?? b.hospitalName ?? '',
       providerName: b.provider?.name ?? b.providerName ?? null, totalPaise: b.totalPaise, refundablePaise: b.refundablePaise ?? refundablePaise ?? 0,

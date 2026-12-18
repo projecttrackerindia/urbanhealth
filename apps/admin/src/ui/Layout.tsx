@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useIsFetching, useIsMutating, useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/auth/AuthContext';
 import { api } from '@/api/endpoints';
 import { ROLE_LABEL, type Capability } from '@/lib/perm';
@@ -11,6 +11,7 @@ type Item = { to: string; label: string; cap: Capability; badge?: number; end?: 
 
 export function Layout() {
   const { user, can, signOut } = useAuth();
+  const busy = useIsFetching() + useIsMutating() > 0;
   const support = useQuery({ queryKey: ['support', 'badge'], queryFn: () => api.support.list({ status: 'waiting_human' }), enabled: can('support.view'), refetchInterval: 30_000 });
   const waiting = support.data?.counts.waiting_human ?? 0;
   const groups: [string, Item[]][] = [
@@ -59,7 +60,9 @@ export function Layout() {
           <button onClick={() => void signOut()}>{S.common.signOut}</button>
         </div>
       </nav>
-      <main id="main" className="main" tabIndex={-1}>
+      <div className={`topbar ${busy ? 'on' : ''}`} aria-hidden="true" />
+      <div role="status" aria-live="polite" className="sr-only">{busy ? 'Loading…' : ''}</div>
+      <main id="main" className="main" tabIndex={-1} aria-busy={busy}>
         <Outlet />
       </main>
     </div>

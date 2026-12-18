@@ -159,3 +159,31 @@ describe('partners payout account', () => {
     expect(screen.getAllByText('Not linked').length).toBe(2);
   });
 });
+
+describe('mockup additions', () => {
+  it('bookings shows no-show and cancellation tiles', async () => {
+    renderApp('/bookings', 'ops');
+    expect(await screen.findByText('No-shows today')).toBeInTheDocument();
+    expect(await screen.findByText(/by patients? · \d+ by clinics?/)).toBeInTheDocument();
+    expect(screen.getByText(/% of bookings/)).toBeInTheDocument();
+  });
+  it('partners has an invite dialog with validation', async () => {
+    const user = userEvent.setup();
+    renderApp('/partners', 'ops');
+    await user.click(await screen.findByRole('button', { name: '+ Invite partner' }));
+    const dlg = await screen.findByRole('dialog');
+    await user.click(within(dlg).getByRole('button', { name: 'Send invite' }));
+    expect(await within(dlg).findByText('Enter a valid email.')).toBeInTheDocument();
+    await user.type(within(dlg).getByLabelText(/lab name/), 'Vyttila Lab');
+    await user.selectOptions(within(dlg).getByLabelText('Type'), 'lab');
+    await user.type(within(dlg).getByLabelText('City'), 'Kochi');
+    await user.type(within(dlg).getByLabelText('Admin email'), 'lab@vyttila.example');
+    await user.type(within(dlg).getByLabelText('Admin mobile'), '9847011224');
+    await user.click(within(dlg).getByRole('button', { name: 'Send invite' }));
+    expect(await screen.findByText('Invite sent to Vyttila Lab')).toBeInTheDocument();
+  });
+  it('support shows the agent summary panel', async () => {
+    renderApp('/support', 'support');
+    expect(await screen.findByRole('region', { name: 'Agent summary' })).toBeInTheDocument();
+  });
+});

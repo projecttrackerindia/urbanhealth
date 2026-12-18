@@ -5,7 +5,8 @@ import { createColumnHelper, flexRender, getCoreRowModel, useReactTable } from '
 import { BOOKING_STATUSES, BOOKING_TYPES, rupees, type BookingStatus, type BookingType } from '@uh/shared';
 import { api } from '@/api/endpoints';
 import type { BookingFilters, BookingRow } from '@/api/types';
-import { Card, Empty, ErrorState, PageHeader, StatusChip, TableSkeleton } from '@/ui/basics';
+import { Card, Empty, ErrorState, PageHeader, Skeleton, StatusChip, TableSkeleton } from '@/ui/basics';
+import type { LiveSnapshot } from '@/api/types';
 import { MODE_LABEL, TYPE_LABEL, statusLabel } from '@/lib/booking';
 import { fmtDate, fmtTime, istDate } from '@/lib/time';
 import { downloadText } from '@/lib/csv';
@@ -63,6 +64,7 @@ export function Bookings() {
   useEffect(() => { setQText(sp.get('q') ?? ''); }, [sp]);
 
   const q = useQuery({ queryKey: ['bookings', filters], queryFn: () => api.bookings.list(filters), placeholderData: keepPreviousData });
+  const live = useQuery({ queryKey: ['live'], queryFn: api.live, refetchInterval: 30_000 });
   const hospOpts = hospitals.length ? hospitals : [...new Map((q.data?.items ?? []).map((b) => [b.hospitalId, { id: b.hospitalId, name: b.hospitalName }])).values()];
 
   const columns = useMemo(() => [
@@ -98,6 +100,7 @@ export function Bookings() {
         sub={<>{filters.hospital ? hospOpts.find((h) => h.id === filters.hospital)?.name ?? 'One hospital' : 'All hospitals'} · {filters.date ? (filters.date === istDate() ? 'today' : fmtDate(filters.date)) : 'all dates'}{q.data?.total != null && <> · {q.data.total} bookings</>}</>}
         actions={can('bookings.export') && <button className="btn" onClick={exportCsv} disabled={exporting || !q.data?.items.length}>{exporting ? 'Exporting…' : 'Export CSV'}</button>}
       />
+      <TodayTiles live={live.data} loading={live.isPending} />
       <div className="filters" role="search">
         <div className="field">
           <label htmlFor="f-date">Date</label>
@@ -157,9 +160,31 @@ export function Bookings() {
               </div>
             </div>
           )}
-          <div className="note">Clinic cancellations refund in full and offer the next free slot. Three in 7 days put the clinic under review.</div>
         </>
       )}
     </>
+  );
+}
+
+/** Today's no-shows and cancellations, as in the AdminBookings mockup. */
+export function TodayTiles({ live, loading }: { live?: LiveSnapshot; loading: boolean }) {
+  const c = live?.counts;
+  const pct = c && c.today ? `${((c.noShowToday / c.today) * 100).toFixed(1)}% of bookings` : '0% of bookings';
+  const byP = c?.cancelledByPatientToday ?? 0, byC = c?.cancelledByClinicToday ?? 0;
+  return (
+    <div className="grid-3" role="region" aria-label="Today" aria-busy={loading}>
+      <div className="stat">
+        <div className="label">No-shows today</div>
+        {c ? <><div className="value">{c.noShowToday}</div><div className="foot">{pct}</div></> : <Skeleton h={28} w="40%" />}
+      </div>
+      <div className="stat">
+        <div className="label">Cancelled today</div>
+        {c ? <><div className="value">{c.cancelledToday}</div><div className="foot">{byP} by {byP === 1 ? 'patient' : 'patients'} · {byC} by {byC === 1 ? 'clinic' : 'clinics'}</div></> : <Skeleton h={28} w="40%" />}
+      </div>
+      <div className="stat warn">
+        <div className="label">Clinic cancellations</div>
+        <div className="foot" style={{ marginTop: 6, fontSize: 13, lineHeight: 1.5 }}>Patients are refunded in full and offered the next free slot. Three in a week puts the clinic under review.</div>
+      </div>
+    </div>
   );
 }

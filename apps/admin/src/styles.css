@@ -251,3 +251,9 @@ pre.json { margin: 0; font-size: 11.5px; background: var(--bg); padding: 8px 10p
   .inbox { grid-template-columns: 290px minmax(0, 1fr); }
   .auth-hero { padding: 36px; }
 }
+
+/* global loading bar */
+.topbar { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 70; background: linear-gradient(90deg, transparent, #2460FF, transparent); background-size: 50% 100%; background-repeat: no-repeat; opacity: 0; transition: opacity .2s; }
+.topbar.on { opacity: 1; animation: tb 1s linear infinite; }
+@keyframes tb { from { background-position: -50% 0; } to { background-position: 150% 0; } }
+@media (prefers-reduced-motion: reduce) { .topbar.on { animation: none; background-size: 100% 100%; } }

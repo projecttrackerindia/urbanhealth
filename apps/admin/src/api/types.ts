@@ -115,7 +115,8 @@ export type LiveAlert = {
 export type LiveSnapshot = {
   at: ISO;
   counts: { today: number; inProgress: number; needAttention: number; completedToday: number; cancelledToday: number; noShowToday: number; grossTodayPaise: number | null; pendingPaymentAll?: number;
-    lateDoctors?: number; paymentFailures24h?: number; clinicCancellations24h?: number };
+    lateDoctors?: number; paymentFailures24h?: number; clinicCancellations24h?: number;
+    cancelledByPatientToday?: number; cancelledByClinicToday?: number };
   byStage: { stage: string; count: number }[];
   alerts: LiveAlert[];
   support: { waitingHuman: number; withHuman: number | null; botResolvedToday: number | null; handedOffToday: number | null };
