@@ -8,7 +8,7 @@ export const AREA_ROLES: Record<Area, Role[]> = {
   desk: ['front_desk', 'hospital_admin'],
   doctor: ['doctor', 'dietitian'],
   lab: ['lab_staff', 'hospital_admin'],
-  collector: ['collector', 'lab_staff'],
+  collector: ['collector'], // GET /lab/collector/today is collector-only
 };
 
 export const KNOWN_WEB_ROLES: Role[] = ['hospital_admin', 'front_desk', 'doctor', 'dietitian', 'lab_staff', 'collector'];

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { nextStatuses, STATUS_LABEL, type BookingStatus } from '@uh/shared';
 import { lab } from '@/api/endpoints';
@@ -23,6 +23,9 @@ const ACTION_LABEL: Partial<Record<BookingStatus, string>> = {
   sample_rejected: 'Reject sample', no_show: 'No-show', cancelled_by_clinic: 'Cancel',
 };
 const DANGER: BookingStatus[] = ['sample_rejected', 'no_show', 'cancelled_by_clinic'];
+/** Put a changed booking straight into every cached board so no stale card keeps old actions. Keeps list-only fields. */
+const patchBoard = (qc: QueryClient, b: Booking) =>
+  qc.setQueriesData<Booking[]>({ queryKey: ['lab', 'bookings'] }, (d) => d?.map((x) => (x.id === b.id ? { ...x, ...b, testNames: b.testNames ?? x.testNames, collectorName: b.collectorName ?? x.collectorName, address: b.address ?? x.address, patient: { ...x.patient, ...b.patient, phone: b.patient.phone ?? x.patient.phone } } : x)));
 
 export function LabBoard() {
   const { role } = useAuth();
@@ -36,7 +39,7 @@ export function LabBoard() {
   const [confirm, setConfirm] = useState<{ b: Booking; to: BookingStatus } | null>(null);
   const move = useMutation({
     mutationFn: ({ b, to }: { b: Booking; to: BookingStatus }) => lab.status(b.id, to),
-    onSuccess: (b) => { qc.setQueriesData<Booking[]>({ queryKey: ['lab', 'bookings'] }, (d) => d?.map((x) => (x.id === b.id ? b : x))); setConfirm(null); toast.ok(`${b.code}: ${STATUS_LABEL[b.status]}`); void qc.invalidateQueries({ queryKey: ['lab'] }); },
+    onSuccess: (b) => { patchBoard(qc, b); setConfirm(null); toast.ok(`${b.code}: ${STATUS_LABEL[b.status]}`); void qc.invalidateQueries({ queryKey: ['lab'] }); },
     onError: (e) => toast.error(errorText(e)),
   });
   const r = role === 'hospital_admin' ? 'hospital_admin' : 'lab_staff';
@@ -109,14 +112,14 @@ function AssignDialog({ booking, onClose }: { booking: Booking; onClose: () => v
   const [pick, setPick] = useState(booking.collectorUserId ?? '');
   const m = useMutation({
     mutationFn: () => lab.assign(booking.id, pick),
-    onSuccess: (b) => { toast.ok(`${b.code} assigned to ${b.collectorName}`); void qc.invalidateQueries({ queryKey: ['lab'] }); onClose(); },
+    onSuccess: (b) => { const nm = cols.data?.find((u) => u.id === pick)?.name ?? null; patchBoard(qc, { ...b, collectorName: nm }); toast.ok(`${b.code} assigned to ${cols.data?.find((u) => u.id === pick)?.name ?? 'collector'}`); void qc.invalidateQueries({ queryKey: ['lab'] }); onClose(); },
     onError: (e) => toast.error(errorText(e)),
   });
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()} title={`Assign collector · ${booking.code}`} description={`${booking.patient.name} · ${time(booking.startsAt)} · ${booking.address ?? ''}`}
       footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="primary" disabled={!pick} loading={m.isPending} onClick={() => m.mutate()}>Assign</Button></>}>
-      {cols.isPending ? <SkeletonRows rows={2} /> : cols.isError ? <ErrorState error={cols.error} onRetry={() => cols.refetch()} /> : !cols.data.items.length ? <Empty title="No active collectors" icon="🛵">Invite a collector in Staff and access.</Empty> : (
-        <Field label="Collector">{(id) => <Select id={id} value={pick} onChange={(e) => setPick(e.target.value)}><option value="">Choose…</option>{cols.data.items.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</Select>}</Field>
+      {cols.isPending ? <SkeletonRows rows={2} /> : cols.isError ? <ErrorState error={cols.error} onRetry={() => cols.refetch()} /> : !cols.data.length ? <Empty title="No active collectors" icon="🛵">Invite a collector in Staff and access.</Empty> : (
+        <Field label="Collector">{(id) => <Select id={id} value={pick} onChange={(e) => setPick(e.target.value)}><option value="">Choose…</option>{cols.data.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</Select>}</Field>
       )}
     </Dialog>
   );
@@ -131,7 +134,7 @@ export function ReportDialog({ booking, onClose }: { booking: Booking; onClose: 
   const [err, setErr] = useState<string | null>(null);
   const m = useMutation({
     mutationFn: () => lab.uploadReport(booking.id, file!, { inRange: Number(inRange), flagged: flags.filter((x) => x.name.trim()) }),
-    onSuccess: () => { toast.ok(`Report for ${booking.code} sent to the patient`); void qc.invalidateQueries({ queryKey: ['lab'] }); onClose(); },
+    onSuccess: (r) => { patchBoard(qc, r.booking); toast.ok(`Report for ${booking.code} sent to the patient`); void qc.invalidateQueries({ queryKey: ['lab'] }); onClose(); },
     onError: (e) => toast.error(errorText(e)),
   });
   const submit = () => {

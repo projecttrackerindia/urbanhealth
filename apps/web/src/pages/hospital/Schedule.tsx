@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { hospital } from '@/api/endpoints';
 import { isApiError } from '@/api/http';
-import type { Booking, Leave, Provider, ScheduleBlock, ScheduleMode } from '@/api/types';
+import type { AffectedBooking, Leave, Provider, ScheduleBlock, ScheduleMode } from '@/api/types';
 import { AffectedBookingsDialog } from '@/components/bookings';
 import { LeaveDialog, type LeaveInput } from '@/components/LeaveDialog';
 import { Button, Card, Checkbox, ConfirmDialog, Dialog, Empty, ErrorState, Field, Input, PageHeader, Select, SkeletonRows, errorText, useConfirm } from '@/components/ui';
@@ -27,7 +27,7 @@ export function validateWeek(blocks: ScheduleBlock[]): string | null {
 
 export function Schedule() {
   const [{ provider: pid }, setUrl] = useUrlState({ provider: '' });
-  const providers = useQuery({ queryKey: ['hospital', 'providers', 'all'], queryFn: () => hospital.providers({ limit: 200 }) });
+  const providers = useQuery({ queryKey: ['hospital', 'providers', 'all'], queryFn: () => hospital.providers({ limit: 100 }) });
   const list = (providers.data?.items ?? []).filter((p) => p.status !== 'inactive');
   const current = list.find((p) => p.id === pid) ?? list[0];
   useEffect(() => { if (!pid && current) setUrl({ provider: current.id }); }, [pid, current, setUrl]);
@@ -52,7 +52,8 @@ export function ScheduleEditor({ provider }: { provider: Provider }) {
   const qc = useQueryClient();
   const toast = useToast();
   const q = useQuery({ queryKey: ['hospital', 'schedule', provider.id], queryFn: () => hospital.schedule(provider.id) });
-  const leaves = useQuery({ queryKey: ['hospital', 'leave', provider.id], queryFn: () => hospital.leaves(provider.id) });
+  // GET …/schedule returns the week and upcoming leave together.
+  const leaves = { data: q.data?.leaves, isPending: q.isPending, isError: q.isError, error: q.error, refetch: q.refetch };
   const [blocks, setBlocks] = useState<Draft[] | null>(null);
   const [slotMinutes, setSlotMinutes] = useState(15);
   const [perSlot, setPerSlot] = useState(1);
@@ -60,7 +61,7 @@ export function ScheduleEditor({ provider }: { provider: Provider }) {
   const [videoFee, setVideoFee] = useState(rupeesFromPaise(provider.videoFeePaise));
   const [followUp, setFollowUp] = useState(provider.freeFollowUpDays > 0);
   const [localErr, setLocalErr] = useState<string | null>(null);
-  const [affected, setAffected] = useState<{ kind: 'schedule' | 'leave'; bookings: Booking[]; leave?: LeaveInput } | null>(null);
+  const [affected, setAffected] = useState<{ kind: 'schedule' | 'leave'; bookings: AffectedBooking[]; leave?: LeaveInput } | null>(null);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const delLeave = useConfirm<Leave>();
   const [editing, setEditing] = useState<Draft | null>(null);
@@ -89,7 +90,7 @@ export function ScheduleEditor({ provider }: { provider: Provider }) {
       void qc.invalidateQueries({ queryKey: ['hospital'] });
     },
     onError: (e) => {
-      if (isApiError(e) && e.status === 409 && e.code === 'affected_bookings') setAffected({ kind: 'schedule', bookings: (e.details as { bookings: Booking[] }).bookings });
+      if (isApiError(e) && e.status === 409 && e.code === 'affected_bookings') setAffected({ kind: 'schedule', bookings: (e.details as { bookings: AffectedBooking[] }).bookings });
       else toast.error(errorText(e));
     },
   });
@@ -101,13 +102,13 @@ export function ScheduleEditor({ provider }: { provider: Provider }) {
       void qc.invalidateQueries({ queryKey: ['hospital'] });
     },
     onError: (e, vars) => {
-      if (isApiError(e) && e.status === 409 && e.code === 'affected_bookings') { setLeaveOpen(false); setAffected({ kind: 'leave', bookings: (e.details as { bookings: Booking[] }).bookings, leave: vars.v }); }
+      if (isApiError(e) && e.status === 409 && e.code === 'affected_bookings') { setLeaveOpen(false); setAffected({ kind: 'leave', bookings: (e.details as { bookings: AffectedBooking[] }).bookings, leave: vars.v }); }
       else toast.error(errorText(e));
     },
   });
   const removeLeave = useMutation({
     mutationFn: (l: Leave) => hospital.deleteLeave(provider.id, l.id),
-    onSuccess: () => { delLeave.close(); toast.ok('Leave removed'); void qc.invalidateQueries({ queryKey: ['hospital', 'leave', provider.id] }); },
+    onSuccess: () => { delLeave.close(); toast.ok('Leave removed'); void qc.invalidateQueries({ queryKey: ['hospital', 'schedule', provider.id] }); },
     onError: (e) => toast.error(errorText(e)),
   });
 
@@ -125,7 +126,7 @@ export function ScheduleEditor({ provider }: { provider: Provider }) {
     setLocalErr(err);
     if (!err) saveSched.mutate(false);
   };
-  const leaveOn = (wd: number) => (leaves.data ?? []).filter((l) => new Date(l.to) > new Date()).some((l) => {
+  const leaveOn = (wd: number) => (leaves.data ?? []).filter((l: Leave) => new Date(l.to) > new Date()).some((l: Leave) => {
     const f = new Date(l.from); const t = new Date(l.to);
     for (let d = new Date(Math.max(f.getTime(), Date.now())); d <= t && d.getTime() - Date.now() < 7 * 86400000; d = new Date(d.getTime() + 86400000)) if (istWeekday(d) === wd) return true;
     return false;
@@ -162,11 +163,11 @@ export function ScheduleEditor({ provider }: { provider: Provider }) {
           <div className="legend"><span><i style={{ background: '#DCE6FF' }} />Clinic visit</span><span><i style={{ background: '#E2F8EC' }} />Video consult</span><span><i style={{ background: 'var(--warn-bg)' }} />Leave</span></div>
         </Card>
         <Card title="Leave and holidays" action={<Button size="sm" onClick={() => setLeaveOpen(true)}>+ Leave or holiday</Button>}>
-          {leaves.isPending ? <SkeletonRows rows={2} /> : leaves.isError ? <ErrorState error={leaves.error} onRetry={() => leaves.refetch()} /> : !leaves.data.length ? <div className="muted small strong">No leave planned.</div> : (
+          {leaves.isPending ? <SkeletonRows rows={2} /> : leaves.isError ? <ErrorState error={leaves.error} onRetry={() => leaves.refetch()} /> : !leaves.data?.length ? <div className="muted small strong">No leave planned.</div> : (
             <div className="table-wrap plain">
               <table className="dt"><caption className="sr-only">Leave</caption>
                 <thead><tr><th scope="col">From</th><th scope="col">To</th><th scope="col">Reason</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
-                <tbody>{leaves.data.map((l) => (
+                <tbody>{leaves.data!.map((l: Leave) => (
                   <tr key={l.id}><th scope="row" className="nowrap">{dateTime(l.from)}</th><td className="nowrap">{dateTime(l.to)}</td><td>{l.reason}</td>
                     <td className="r">{new Date(l.to) > new Date() && <Button size="sm" variant="ghost" onClick={() => delLeave.ask(l)}>Remove</Button>}</td></tr>
                 ))}</tbody>

@@ -25,7 +25,7 @@ export function HospitalDashboard() {
   const notLive = d.hospital.status !== 'live';
   return (
     <div className="stack-lg">
-      <PageHeader title={d.hospital.name} sub={`${longDay(new Date())} · ${d.hospital.branchCount ?? 1} branch${(d.hospital.branchCount ?? 1) > 1 ? 'es' : ''}`}
+      <PageHeader title={d.hospital.name} sub={`${longDay(new Date())}${d.hospital.reviewFlag ? ' · under review by Urban Health' : ''}`}
         actions={<Link to="/hospital/doctors?new=1" className="btn primary">+ Add doctor</Link>} />
       {notLive && (
         <div className="card warn" role="status">

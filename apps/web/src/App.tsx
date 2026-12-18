@@ -36,7 +36,7 @@ const hospitalNav: NavItem[] = [
 ];
 const deskNav: NavItem[] = [{ to: '/desk', label: N.desk.today, end: true }];
 const doctorNav: NavItem[] = [{ to: '/doctor', label: N.doctor.queue, end: true }, { to: '/doctor/leave', label: N.doctor.leave }];
-const labNav: NavItem[] = [{ to: '/lab', label: N.lab.board, end: true }, { to: '/lab/collector', label: N.lab.collector }];
+const labNav: NavItem[] = [{ to: '/lab', label: N.lab.board, end: true }];
 const collectorNav: NavItem[] = [{ to: '/lab/collector', label: N.lab.collector, end: true }];
 
 function Home() {
@@ -47,7 +47,7 @@ function Home() {
 }
 function DeskShell() { const { role } = useAuth(); return <Shell title={N.desk.title} nav={role === 'hospital_admin' ? hospitalNav : deskNav} />; }
 function LabShell() { const { role } = useAuth(); return <Shell title={N.lab.title} nav={role === 'hospital_admin' ? hospitalNav : labNav} />; }
-function CollectorShell() { const { role } = useAuth(); return <Shell compact title={N.lab.collector} nav={role === 'lab_staff' ? labNav : collectorNav} />; }
+function CollectorShell() { return <Shell compact title={N.lab.collector} nav={collectorNav} />; }
 
 export const routes: RouteObject[] = [
   { path: '/', element: <Home /> },

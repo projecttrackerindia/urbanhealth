@@ -30,7 +30,7 @@ The OTP code is always `123456`. The sign-in screen lists the demo accounts:
 | Lab staff | `lab@lakeshore.in` |
 | Home collector | `collector@lakeshore.in` |
 
-To try a failed WhatsApp send, use `+91 98110 00005` with WhatsApp. Mock data is reseeded each day and kept in `sessionStorage` for the tab, so reloads keep your changes.
+To try a failed WhatsApp send, use `+91 98110 00005` with WhatsApp. For walk-in privacy: `9900011109` is an account that has never visited (masked; consent needed). `9900011101` shows members seen here, and one family member is hidden. Mock data is reseeded each day and kept in `sessionStorage` for the tab, so reloads keep your changes.
 
 ## Structure
 
@@ -62,20 +62,23 @@ Business rules come from `packages/shared` (Vite/TS alias `@uh/shared`): `nextSt
 
 Signed-out users go to `/signin?next=…`. Any other role, including `uh_*` (who use the admin console) and `customer`, gets the 403 page.
 
-## Assumptions where CONTRACT §7 is silent
+## API alignment
 
-Each of these is isolated in `api/endpoints.ts`, so it is easy to rename:
+The client in `src/api/endpoints.ts` follows `services/api/openapi.json` and its route handlers. Wire shapes are in `src/api/wire.ts`, and each response is adapted to the UI's view types in one place. The mock (`src/mock/server.ts`) serves the same wire format, error codes and rules.
 
-- Lists return `{ items, nextCursor, total? }`.
-- `GET /hospital/onboarding` returns the whole state. `PUT /hospital/onboarding/:step {data, submit}`: `submit=false` is "save for later".
-- Documents: `POST /hospital/documents/presign` → `PUT` the file to `uploadUrl`, then `POST /hospital/documents`.
-- Schedule `PUT …/schedule?apply=1` applies a week that hits booked slots (cancel + refund). This mirrors leave's `?apply=1`. The 409 carries `error.details.bookings`.
-- `GET/DELETE /hospital/providers/:id/leave[/:leaveId]` lists and removes leave.
-- `PATCH /hospital/staff/:id {status}` enables or disables staff.
-- **Extensions:** `GET /desk/patients?phone=` (walk-in lookup) and `POST /desk/bookings/:id/send-in` (checked_in → with_doctor, which the shared table allows for front desk).
-- The lab report upload is `multipart/form-data` (`file` + `summary` JSON).
-- Collectors are listed with `GET /hospital/staff?role=collector`. The mock lets lab staff read this.
-- The doctor's video room uses `GET /bookings/:id/video-token`.
+Mismatches resolved when aligning:
+- **Wrapped responses.** Lists are `{items, nextCursor}`, where the cursor is the last id and `limit` must be ≤ 100. Desk, doctor and lab actions return `{booking}`. Walk-in returns `{booking, customerCreated}`. Slots come as `{date, slots[{available,…}]}`.
+- **Booking DTO.** It carries `patient`, `provider`, `hospital`, `labTests`, `notes`, `paidAtClinic` and `nextActions`. Desk, doctor and lab add `customerPhone`, `canSeeHistory`, `patientDob`, `collector` and `address`. `paid` and age are derived.
+- **Dashboard.** `/hospital/dashboard` has only totals. The doctors-today table and the lab and payout cards are composed from providers and schedules, `/desk/queue`, `/lab/bookings` and `/hospital/payouts`.
+- **Schedule and leave.** GET returns `{week, leaves}` and PUT takes `{week}`. There is no separate leave list. 409 `affected_bookings` rows are `{id, code, startsAt, mode, status, patientName}`. Doctor leave also returns a 409 without `?apply=1`.
+- **Onboarding.** Each `PUT /hospital/onboarding/:step` is fully validated (OnboardingStep1–6), so "Save for later" keeps a draft on the device. Uploads go `POST /uploads/presign` → PUT → `POST /hospital/documents`. Step 5 is GSTIN and PAN only: Urban Health links the bank account, and no account number is ever sent. Step 1 includes the first branch.
+- **Staff.** Use `POST /hospital/staff/:id/disable` and `/enable`. The list filters only by `role`; text and status filtering happen in the client.
+- **Providers.** No status filter server-side, so it is filtered in the client. Hospital bookings have no doctor filter, so that filter was removed.
+- **Check-in.** Takes `{paidAtClinic: boolean}`; the payment method is not recorded.
+- **Lab.** Collectors come from `/lab/collectors`. The report summary is `{inRange, flagged: count, flaggedTests[]}`. `report_ready` only happens by upload.
+- **Collector view.** `/lab/collector/today` is collector-only, so lab staff no longer see it.
+- **Error codes.** `no_share_grant` (history), `too_many_attempts` and `otp_expired` (OTP), `already_written` (a prescription or diet plan is one per booking), `out_of_scope` (another hospital).
+- **Walk-in privacy.** `GET /desk/patients` shows a masked name and only family members seen at this hospital. "Ask customer for access" sends `POST /desk/patients/consent` and then `/verify` with a 6-digit code, with resend after 30s and an email fallback. Access lasts 12 months, per hospital. A 403 `consent_required` from booking opens that step.
 
 ## Stubbed
 

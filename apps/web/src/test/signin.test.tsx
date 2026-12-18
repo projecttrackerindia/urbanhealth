@@ -24,7 +24,7 @@ describe('OTP sign-in screen', () => {
     renderApp('/signin');
     await user.type(await screen.findByLabelText('Work phone or email'), '+91 98110 00005');
     await user.click(screen.getByRole('button', { name: 'Send code on WhatsApp' }));
-    expect(await screen.findByText(/WhatsApp could not deliver/)).toBeInTheDocument();
+    expect(await screen.findByText(/could not send the code on WhatsApp/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Get code by email instead' }));
     expect(await screen.findByLabelText('6-digit code')).toBeInTheDocument();
   });

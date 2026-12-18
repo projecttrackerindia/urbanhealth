@@ -4,7 +4,7 @@ import type * as T from '@/api/types';
 import { istToUtc, shiftYmd, todayYmd } from '@/lib/format';
 
 export type DbPatient = T.PatientBrief & { ownerUserId: string };
-export type DbOtp = { id: string; target: string; channel: T.OtpChannel; userId: string; attempts: number; expiresAt: number; createdAt: number; consumedAt?: number };
+export type DbOtp = { id: string; target: string; channel: T.OtpChannel; userId: string; attempts: number; expiresAt: number; createdAt: number; consumedAt?: number; purpose?: string; hospitalId?: string };
 export type ShareGrant = { patientId: string; providerId: string; expiresAt?: string | null };
 
 export type DB = {
@@ -12,8 +12,8 @@ export type DB = {
   providers: T.Provider[]; schedules: (T.ScheduleBlock & { id: string; providerId: string })[]; leaves: T.Leave[]; labTests: T.LabTest[];
   patients: DbPatient[]; bookings: T.Booking[]; events: T.BookingEvent[]; payments: T.Payment[]; refunds: T.Refund[];
   settlements: T.Settlement[]; settlementLines: Record<string, T.SettlementLine[]>; prescriptions: T.Prescription[]; dietPlans: T.DietPlan[];
-  reports: T.LabReport[]; grants: ShareGrant[]; otps: DbOtp[]; sessions: { id: string; userId: string; revoked?: boolean }[];
-  onboarding: Record<string, { completed: number[]; draft: T.OnboardingState['draft'] }>; seq: Record<string, number>; n: number;
+  reports: T.LabReport[]; grants: ShareGrant[]; access: { hospitalId: string; customerUserId: string; expiresAt: string }[]; otps: DbOtp[]; sessions: { id: string; userId: string; revoked?: boolean }[];
+  onboarding: Record<string, { completed: number[]; draft: Record<string, unknown> }>; seq: Record<string, number>; n: number;
 };
 
 function rng(seed: number) {
@@ -30,7 +30,7 @@ export function seed(now = new Date()): DB {
   const db: DB = {
     users: [], hospitals: [], branches: [], documents: [], specialties: [], providers: [], schedules: [], leaves: [], labTests: [],
     patients: [], bookings: [], events: [], payments: [], refunds: [], settlements: [], settlementLines: {}, prescriptions: [], dietPlans: [],
-    reports: [], grants: [], otps: [], sessions: [], onboarding: {}, seq: { doctor: 4440, lab: 200, diet: 80 }, n: 0,
+    reports: [], grants: [], access: [], otps: [], sessions: [], onboarding: {}, seq: { doctor: 4440, lab: 200, diet: 80 }, n: 0,
   };
   const id = (p: string) => nextId(db, p);
 
@@ -152,6 +152,8 @@ export function seed(now = new Date()): DB {
     ['Kishore Devan', '+919900011107', 'male', 61, []],
     ['Meenakshi Raj', '+919900011108', 'female', 38, []],
   ];
+  // Customers who never visited Lakeshore (walk-in privacy demo), added after booking seeding below.
+  const lateFam: typeof fam = [['Neha Varma', '+919900011109', 'female', 36, [['Ravi Varma', 'spouse', 'male', 40], ['Isha Varma', 'child', 'female', 8]]]];
   for (const [name, phone, gender, age, members] of fam) {
     const u = U({ id: id('cu'), name, role: 'customer', phone });
     db.patients.push({ id: id('pt'), ownerUserId: u.id, name, phone, gender, age, relation: 'self' });
@@ -285,6 +287,14 @@ export function seed(now = new Date()): DB {
       diagnosis: b.reason ?? 'Review', medicines: [{ name: 'Paracetamol 650 mg', dose: '1 tab', frequency: '1-0-1', days: 3 }], advice: 'Plenty of fluids.', tests: [], followUpInDays: 7, signedAt: b.endsAt });
     if (b.providerId && b.hasConsent && !db.grants.some((g) => g.patientId === b.patient.id && g.providerId === b.providerId)) db.grants.push({ patientId: b.patient.id, providerId: b.providerId });
   }
+  for (const [name, phone, gender, age, members] of lateFam) {
+    const u = U({ id: id('cu'), name, role: 'customer', phone, email: 'neha.varma@example.in' });
+    db.patients.push({ id: id('pt'), ownerUserId: u.id, name, phone, gender, age, relation: 'self' });
+    for (const m of members) db.patients.push({ id: id('pt'), ownerUserId: u.id, name: m[0], phone, gender: m[2], age: m[3], relation: m[1] });
+  }
+  // Arun Kumar's son has never visited any hospital: hidden from the desk until Arun consents.
+  const arun = db.users.find((u) => u.phone === '+919900011101')!;
+  db.patients.push({ id: id('pt'), ownerUserId: arun.id, name: 'Rohan Kumar', phone: arun.phone, gender: 'male', age: 6, relation: 'child' });
   for (const b of db.bookings) b.hasConsent = !!b.providerId && db.grants.some((g) => g.patientId === b.patient.id && g.providerId === b.providerId);
   return db;
 }

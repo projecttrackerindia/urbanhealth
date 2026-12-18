@@ -22,10 +22,9 @@ const cols: ColumnDef<Booking, any>[] = [
 ];
 
 export function HospitalBookings() {
-  const [f, setF] = useUrlState({ q: '', date: todayYmd(), status: '', type: '', providerId: '' });
+  const [f, setF] = useUrlState({ q: '', date: todayYmd(), status: '', type: '' });
   const cur = useCursor();
   const [open, setOpen] = useState<Booking | null>(null);
-  const providers = useQuery({ queryKey: ['hospital', 'providers', 'all'], queryFn: () => hospital.providers({ limit: 200 }) });
   const q = useQuery({ queryKey: ['hospital', 'bookings', f, cur.cursor], queryFn: () => hospital.bookings({ ...f, date: f.date === 'any' ? '' : f.date, cursor: cur.cursor, limit: 25 }), placeholderData: (p) => p });
   const exportCsv = () => {
     const rows = q.data?.items ?? [];
@@ -38,7 +37,6 @@ export function HospitalBookings() {
       <div className="filters on-bg" role="search">
         <Field label="Search" srLabel>{(id) => <Input id={id} type="search" placeholder="Booking ID, patient or phone" defaultValue={f.q} onChange={(e) => setF({ q: e.target.value })} />}</Field>
         <Field label="Date" srLabel>{(id) => <Input id={id} type="date" value={f.date === 'any' ? '' : f.date} onChange={(e) => setF({ date: e.target.value || 'any' })} style={{ width: 170, flex: 'none' }} />}</Field>
-        <Field label="Doctor" srLabel>{(id) => <Select id={id} value={f.providerId} onChange={(e) => setF({ providerId: e.target.value })}><option value="">All doctors</option>{providers.data?.items.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select>}</Field>
         <Field label="Type" srLabel>{(id) => <Select id={id} value={f.type} onChange={(e) => setF({ type: e.target.value })}><option value="">All types</option><option value="doctor">Doctor</option><option value="diet">Dietitian</option><option value="lab">Lab</option></Select>}</Field>
         <Field label="Status" srLabel>{(id) => <Select id={id} value={f.status} onChange={(e) => setF({ status: e.target.value })}><option value="">All statuses</option>{BOOKING_STATUSES.map((s) => <option key={s} value={s}>{statusLabel(s)}</option>)}</Select>}</Field>
         {f.date !== 'any' && <Button size="sm" variant="link" onClick={() => setF({ date: 'any' })}>Any date</Button>}

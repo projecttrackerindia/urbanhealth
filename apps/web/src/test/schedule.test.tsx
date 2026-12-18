@@ -39,7 +39,7 @@ describe('schedule editor', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(upcoming()).toHaveLength(0);
     expect(mockDb().schedules.filter((s) => s.providerId === 'pr_1')).toHaveLength(0);
-    const cancelled = mockDb().bookings.filter((b) => b.providerId === 'pr_1' && b.status === 'cancelled_by_clinic' && b.cancelReason === 'Schedule changed by the hospital');
+    const cancelled = mockDb().bookings.filter((b) => b.providerId === 'pr_1' && b.status === 'cancelled_by_clinic' && b.cancelReason === 'Doctor schedule changed');
     expect(cancelled).toHaveLength(before);
     // every paid one got a full refund including the platform fee
     for (const b of cancelled.filter((x) => x.paid)) expect(mockDb().refunds.find((r) => r.bookingId === b.id)?.amountPaise).toBe(b.totalPaise);

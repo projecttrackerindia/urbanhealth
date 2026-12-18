@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { nextStatuses, type BookingStatus } from '@uh/shared';
 import { desk } from '@/api/endpoints';
 import { isApiError } from '@/api/http';
-import type { Booking, PatientBrief, QueueResponse, Slot } from '@/api/types';
+import type { Booking, DeskLookup, QueueResponse, Slot } from '@/api/types';
 import { SlotPicker, modeLabel, payLabel } from '@/components/bookings';
 import { BookingDrawer } from '@/components/BookingDrawer';
-import { Button, ConfirmDialog, Dialog, Empty, ErrorState, Field, Input, Kpi, PageHeader, Segmented, Select, SkeletonRows, StatusChip, errorText, useConfirm } from '@/components/ui';
+import { Button, Chip, ConfirmDialog, Dialog, Empty, ErrorState, Field, Input, Kpi, PageHeader, Segmented, Select, SkeletonRows, StatusChip, errorText, useConfirm } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { longDay, minutesSince, money, time, todayYmd, istToUtc } from '@/lib/format';
 import { useUrlState } from '@/lib/useUrlState';
@@ -108,7 +108,7 @@ export function DeskQueue() {
       )}
       {checkIn && <CheckInDialog booking={checkIn} onClose={() => setCheckIn(null)} onDone={refresh} />}
       {resched && <RescheduleDialog booking={resched} onClose={() => setResched(null)} onDone={refresh} />}
-      {walkIn && q.data && <WalkInDialog providers={q.data.providers} onClose={() => setWalkIn(false)} onDone={refresh} />}
+      {walkIn && q.data && <WalkInDialog providers={q.data.providers.filter((p) => p.kind === 'doctor')} onClose={() => setWalkIn(false)} onDone={refresh} />}
       <BookingDrawer booking={view} onClose={() => setView(null)} />
       <ConfirmDialog open={noShow.open} onOpenChange={noShow.setOpen} danger title={`Mark ${noShow.target?.patient.name ?? ''} as missed?`} confirmLabel="Mark no-show" loading={act.isPending}
         description="No refund is given for a no-show. The patient is told on WhatsApp. This cannot be undone." onConfirm={() => noShow.target && act.mutate({ b: noShow.target, kind: 'no_show' })} />
@@ -120,10 +120,9 @@ export function CheckInDialog({ booking, onClose, onDone }: { booking: Booking; 
   const toast = useToast();
   const qc = useQueryClient();
   const collect = booking.payMode === 'at_clinic' && !booking.paid && booking.totalPaise > 0;
-  const [method, setMethod] = useState<'cash' | 'upi' | 'card'>('cash');
   const [received, setReceived] = useState(false);
   const m = useMutation({
-    mutationFn: () => desk.checkIn(booking.id, collect ? { amountPaise: booking.totalPaise, method } : undefined),
+    mutationFn: () => desk.checkIn(booking.id, collect),
     onSuccess: (b) => { patchQueues(qc, b); toast.ok(`${b.patient.name} checked in · token ${b.tokenNo ?? '—'}`); onDone(); onClose(); },
     onError: (e) => toast.error(errorText(e)),
   });
@@ -136,9 +135,7 @@ export function CheckInDialog({ booking, onClose, onDone }: { booking: Booking; 
             <div className="kv"><span>Consultation fee</span><span className="num">{money(booking.feePaise)}</span></div>
             <div className="kv"><span>To collect at desk</span><span className="num">{money(booking.totalPaise)}</span></div>
           </div>
-          <div className="stack-sm"><span className="label">Paid by</span>
-            <Segmented label="Payment method" value={method} onChange={setMethod} options={[{ value: 'cash', label: 'Cash' }, { value: 'upi', label: 'UPI' }, { value: 'card', label: 'Card' }]} /></div>
-          <label className="check"><input type="checkbox" checked={received} onChange={(e) => setReceived(e.target.checked)} />I have received {money(booking.totalPaise)}</label>
+          <label className="check"><input type="checkbox" checked={received} onChange={(e) => setReceived(e.target.checked)} />I have received {money(booking.totalPaise)} (cash, UPI or card)</label>
         </div>
       ) : <div className="note info">{booking.totalPaise === 0 ? 'Free follow-up visit. Nothing to collect.' : 'Already paid in the app. Nothing to collect.'}</div>}
     </Dialog>
@@ -151,8 +148,8 @@ function RescheduleDialog({ booking, onClose, onDone }: { booking: Booking; onCl
   const [slot, setSlot] = useState<Slot | null>(null);
   const m = useMutation({
     mutationFn: () => desk.reschedule(booking.id, slot!.startsAt),
-    onSuccess: (r) => { patchQueues(qc, r.old); toast.ok(`Moved to ${time(r.booking.startsAt)}. Patient told on WhatsApp.`); onDone(); onClose(); },
-    onError: (e) => { toast.error(errorText(e)); if (isApiError(e) && e.code === 'slot_taken') { setSlot(null); void qc.invalidateQueries({ queryKey: ['slots'] }); } },
+    onSuccess: (nb) => { patchQueues(qc, { ...booking, status: 'rescheduled' }); toast.ok(`Moved to ${time(nb.startsAt)}. Patient told on WhatsApp.`); onDone(); onClose(); },
+    onError: (e) => { toast.error(errorText(e)); if (isApiError(e) && (e.code === 'slot_taken' || e.code === 'slot_full')) { setSlot(null); void qc.invalidateQueries({ queryKey: ['slots'] }); } },
   });
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()} wide title={`Reschedule ${booking.patient.name}`} description={`Now ${time(booking.startsAt)} with ${booking.providerName}. Payment moves to the new booking.`}
@@ -162,64 +159,104 @@ function RescheduleDialog({ booking, onClose, onDone }: { booking: Booking; onCl
   );
 }
 
+type Who = { kind: 'patient'; id: string; name: string } | { kind: 'new' };
+
 function WalkInDialog({ providers, onClose, onDone }: { providers: { id: string; name: string; specialty: string }[]; onClose: () => void; onDone: () => void }) {
   const toast = useToast();
   const qc = useQueryClient();
   const [phone, setPhone] = useState('');
-  const [found, setFound] = useState<PatientBrief[] | null>(null);
-  const [patientId, setPatientId] = useState<string>('new');
-  const [name, setName] = useState(''); const [age, setAge] = useState(''); const [gender, setGender] = useState('female');
+  const [lookup, setLookup] = useState<DeskLookup | null>(null);
+  const [who, setWho] = useState<Who>({ kind: 'new' });
+  const [askAccess, setAskAccess] = useState<string | null>(null); // reason text when the consent step is open
+  const [name, setName] = useState(''); const [gender, setGender] = useState('female');
   const [providerId, setProviderId] = useState(providers[0]?.id ?? '');
   const [slot, setSlot] = useState<Slot | null>(null);
   const [reason, setReason] = useState('');
   const [err, setErr] = useState<Record<string, string>>({});
-  const digits = phone.replace(/\D/g, '').slice(-10);
-  const lookup = useMutation({
-    mutationFn: () => desk.findPatients(digits),
-    onSuccess: (r) => { setFound(r); setPatientId(r[0]?.id ?? 'new'); },
-    onError: (e) => { if (isApiError(e) && e.status === 404) { setFound([]); setPatientId('new'); } else setErr({ phone: errorText(e) }); },
+  const digits = phone.replace(/\D/g, '');
+  const validPhone = digits.length === 10 || (digits.length >= 11 && digits.length <= 15);
+  const applyLookup = (r: DeskLookup) => {
+    setLookup(r);
+    setWho(r.patients[0] ? { kind: 'patient', id: r.patients[0].id, name: r.patients[0].name } : { kind: 'new' });
+    setAskAccess(null);
+  };
+  const find = useMutation({
+    mutationFn: () => desk.findPatients(phone),
+    onSuccess: applyLookup,
+    onError: (e) => setErr({ phone: errorText(e) }),
   });
   const create = useMutation({
-    mutationFn: () => desk.walkIn({ phone: digits, patientId: patientId === 'new' ? undefined : patientId, name: patientId === 'new' ? name : undefined, age: age ? Number(age) : undefined, gender, providerId, startsAt: slot!.startsAt, reason: reason || undefined }),
-    onSuccess: (b) => { toast.ok(`${b.patient.name} booked · token ${b.tokenNo} at ${time(b.startsAt)}${b.totalPaise === 0 ? ' · free follow-up' : ''}`); onDone(); onClose(); },
+    mutationFn: () => desk.walkIn({ phone, name: who.kind === 'patient' ? who.name : name.trim(), patientId: who.kind === 'patient' ? who.id : undefined, gender: who.kind === 'new' ? gender : undefined, providerId, startsAt: slot!.startsAt, notes: reason || undefined }),
+    onSuccess: ({ booking: b, customerCreated }) => { toast.ok(`${b.patient.name} booked · token ${b.tokenNo} at ${time(b.startsAt)}${b.totalPaise === 0 ? ' · free follow-up' : ''}${customerCreated ? ' · new account created' : ''}`); onDone(); onClose(); },
     onError: (e) => {
+      if (isApiError(e) && e.code === 'consent_required') { setAskAccess('To book someone who is not on the list, the account holder has to share their family list with your hospital first.'); return; }
+      if (isApiError(e) && (e.code === 'slot_taken' || e.code === 'slot_full')) { setSlot(null); void qc.invalidateQueries({ queryKey: ['slots'] }); }
       const fld = isApiError(e) ? e.field : undefined;
-      if (isApiError(e) && e.code === 'slot_taken') { setSlot(null); void qc.invalidateQueries({ queryKey: ['slots'] }); }
       if (fld) setErr({ [fld]: errorText(e) }); else toast.error(errorText(e));
     },
   });
+  const existing = !!lookup?.exists;
+  const needsConsent = existing && !lookup!.consent && who.kind === 'new';
   const submit = () => {
     const e: Record<string, string> = {};
-    if (digits.length !== 10) e.phone = 'Enter a 10-digit mobile number';
-    if (found === null) e.phone = e.phone ?? 'Look up the number first';
-    if (patientId === 'new' && name.trim().length < 2) e.name = 'Patient name is required';
+    if (!validPhone) e.phone = 'Enter a 10-digit mobile number';
+    else if (!lookup) e.phone = 'Look up the number first';
+    if (who.kind === 'new' && name.trim().length < 2) e.name = 'Patient name is required';
     if (!slot) e.startsAt = 'Pick a slot';
     setErr(e);
-    if (!Object.keys(e).length) create.mutate();
+    if (Object.keys(e).length) return;
+    if (needsConsent) { setAskAccess('This number already has an Urban Health account. Adding a new person to it needs the account holder\u2019s permission.'); return; }
+    create.mutate();
   };
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()} wide title="Add a walk-in" description="Look up the phone number. If they are new, we create their Urban Health account so the prescription reaches their app."
-      footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="primary" loading={create.isPending} onClick={submit}>Book and give token</Button></>}>
+    <Dialog open onOpenChange={(o) => !o && onClose()} wide title="Add a walk-in" description="Look up the patient's mobile number. New numbers get an Urban Health account so the prescription reaches their app."
+      footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="primary" loading={create.isPending} onClick={submit} disabled={!!askAccess}>Book and give token</Button></>}>
       <div className="stack">
         <div className="row" style={{ alignItems: 'flex-end' }}>
-          <div className="grow"><Field label="Mobile number" error={err.phone}>{(id) => <Input id={id} inputMode="tel" value={phone} onChange={(e) => { setPhone(e.target.value); setFound(null); }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (digits.length === 10) lookup.mutate(); } }} placeholder="98xxx xxxxx" invalid={!!err.phone} />}</Field></div>
-          <Button variant="dark" onClick={() => lookup.mutate()} disabled={digits.length !== 10} loading={lookup.isPending}>Look up</Button>
+          <div className="grow"><Field label="Mobile number" error={err.phone}>{(id) => <Input id={id} inputMode="tel" value={phone} onChange={(e) => { setPhone(e.target.value); setLookup(null); setAskAccess(null); }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (validPhone) find.mutate(); } }} placeholder="98xxx xxxxx" invalid={!!err.phone} />}</Field></div>
+          <Button variant="dark" onClick={() => { setErr({}); find.mutate(); }} disabled={!validPhone} loading={find.isPending}>Look up</Button>
         </div>
-        {found !== null && (
-          <fieldset className="stack-sm" style={{ border: 0, padding: 0, margin: 0 }}>
-            <legend className="label">{found.length ? 'Who is visiting?' : 'New customer'}</legend>
-            {found.map((p) => (
-              <label key={p.id} className="check"><input type="radio" name="pt" checked={patientId === p.id} onChange={() => setPatientId(p.id)} />{p.name}{p.age ? `, ${p.age}` : ''} <span className="muted small">({p.relation ?? 'self'})</span></label>
-            ))}
-            {found.length > 0 && <label className="check"><input type="radio" name="pt" checked={patientId === 'new'} onChange={() => setPatientId('new')} />Someone else on this number</label>}
-            {patientId === 'new' && (
-              <div className="grid-3">
-                <Field label="Patient name" error={err.name}>{(id) => <Input id={id} value={name} onChange={(e) => setName(e.target.value)} invalid={!!err.name} />}</Field>
-                <Field label="Age">{(id) => <Input id={id} type="number" min={0} max={120} value={age} onChange={(e) => setAge(e.target.value)} />}</Field>
-                <Field label="Gender">{(id) => <Select id={id} value={gender} onChange={(e) => setGender(e.target.value)}><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></Select>}</Field>
+
+        {lookup && !lookup.exists && <div className="note info" role="status">New customer. We'll create an Urban Health account for this number when you book.</div>}
+
+        {lookup?.exists && (
+          <section className="card flat tight" style={{ background: 'var(--surface-2)' }} aria-label="Account found">
+            <div className="row between" style={{ flexWrap: 'wrap' }}>
+              <div className="stack-sm" style={{ gap: 2 }}>
+                <span className="eyebrow">Urban Health account</span>
+                <strong>{lookup.customerName ?? lookup.maskedName}</strong>
+              </div>
+              {lookup.consent ? <Chip tone="ok">Family list shared</Chip> : <Chip tone="neutral">Family list private</Chip>}
+            </div>
+            {!lookup.consent && (
+              <div className="small muted strong">
+                {lookup.patients.length ? 'You can see family members who have visited your hospital before.' : 'No one on this account has visited your hospital yet.'}
+                {lookup.hiddenFamilyMembers > 0 && (lookup.patients.length
+                  ? ` ${lookup.hiddenFamilyMembers} other ${lookup.hiddenFamilyMembers === 1 ? 'person is' : 'people are'} private.`
+                  : ` ${lookup.hiddenFamilyMembers} ${lookup.hiddenFamilyMembers === 1 ? 'person' : 'people'} on this account ${lookup.hiddenFamilyMembers === 1 ? 'is' : 'are'} private.`)}
               </div>
             )}
-          </fieldset>
+            {!askAccess && (
+              <fieldset className="stack-sm" style={{ border: 0, padding: 0, margin: 0 }}>
+                <legend className="label" style={{ marginBottom: 4 }}>Who is visiting?</legend>
+                {lookup.patients.map((p) => (
+                  <label key={p.id} className="check"><input type="radio" name="pt" checked={who.kind === 'patient' && who.id === p.id} onChange={() => setWho({ kind: 'patient', id: p.id, name: p.name })} />
+                    {p.name}{p.age != null ? `, ${p.age}` : ''} <span className="muted small">({p.relation ?? 'self'}{p.visitsHere ? ` · ${p.visitsHere} visit${p.visitsHere > 1 ? 's' : ''} here` : ''})</span></label>
+                ))}
+                <label className="check"><input type="radio" name="pt" checked={who.kind === 'new'} onChange={() => setWho({ kind: 'new' })} />
+                  {lookup.patients.length ? 'Someone else on this account' : 'A person on this account'}{!lookup.consent && <span className="muted small"> (needs the account holder’s permission)</span>}</label>
+              </fieldset>
+            )}
+            {!lookup.consent && !askAccess && <Button size="sm" variant="dark" style={{ alignSelf: 'flex-start' }} onClick={() => setAskAccess('See every family member on this account and add new ones.')}>Ask customer for access</Button>}
+            {askAccess && <ConsentStep phone={phone} why={askAccess} onCancel={() => setAskAccess(null)} onGranted={(r) => { applyLookup(r); if (who.kind === 'new') setWho({ kind: 'new' }); toast.ok('Access granted. Full family list shown.'); }} />}
+          </section>
+        )}
+
+        {lookup && !askAccess && who.kind === 'new' && (
+          <div className="grid-2">
+            <Field label="Patient name" error={err.name}>{(id) => <Input id={id} value={name} onChange={(e) => setName(e.target.value)} invalid={!!err.name} />}</Field>
+            <Field label="Gender">{(id) => <Select id={id} value={gender} onChange={(e) => setGender(e.target.value)}><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></Select>}</Field>
+          </div>
         )}
         <div className="grid-2">
           <Field label="Doctor">{(id) => <Select id={id} value={providerId} onChange={(e) => { setProviderId(e.target.value); setSlot(null); }}>{providers.map((p) => <option key={p.id} value={p.id}>{p.name} · {p.specialty}</option>)}</Select>}</Field>
@@ -229,5 +266,60 @@ function WalkInDialog({ providers, onClose, onDone }: { providers: { id: string;
         <div className="note">Walk-ins pay at the desk on check-in. A visit to the same doctor within their free follow-up window is free.</div>
       </div>
     </Dialog>
+  );
+}
+
+/** Ask the account holder for a 6-digit code that shares their family list with this hospital (12 months). */
+function ConsentStep({ phone, why, onCancel, onGranted }: { phone: string; why: string; onCancel: () => void; onGranted: (r: DeskLookup) => void }) {
+  const [channel, setChannel] = useState<'whatsapp' | 'email'>('whatsapp');
+  const [challenge, setChallenge] = useState<{ id: string; to: string; channel: string } | null>(null);
+  const [code, setCode] = useState('');
+  const [left, setLeft] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => { if (left <= 0) return; const t = setTimeout(() => setLeft((x) => x - 1), 1000); return () => clearTimeout(t); }, [left]);
+  const send = useMutation({
+    mutationFn: (ch: 'whatsapp' | 'email') => desk.requestConsent(phone, ch),
+    onSuccess: (r) => { setChallenge({ id: r.challengeId, to: r.deliveredTo, channel: r.channel }); setLeft(r.resendAfterSec); setCode(''); setError(null); },
+    onError: (e) => {
+      if (isApiError(e) && e.code === 'resend_too_soon') setLeft((e.details as { retryAfterSec?: number })?.retryAfterSec ?? 30);
+      setError(errorText(e));
+    },
+  });
+  const verify = useMutation({
+    mutationFn: () => desk.verifyConsent(challenge!.id, code),
+    onSuccess: onGranted,
+    onError: (e) => {
+      if (isApiError(e) && ['too_many_attempts', 'otp_expired', 'invalid_challenge'].includes(e.code)) { setChallenge(null); setLeft(0); }
+      setError(errorText(e)); setCode('');
+    },
+  });
+  return (
+    <div className="stack" role="group" aria-label="Ask customer for access" style={{ borderTop: '1px solid var(--line)', paddingTop: 12 }}>
+      <div className="stack-sm">
+        <strong>Ask the customer for access</strong>
+        <div className="small muted strong">{why} Urban Health keeps each family’s list private. We send the account holder a 6-digit code; when they read it out to you, your hospital can see and add family members for 12 months. They can see this in their app.</div>
+      </div>
+      {!challenge ? (
+        <div className="row-wrap">
+          <Segmented label="Send code by" value={channel} onChange={setChannel} options={[{ value: 'whatsapp', label: 'WhatsApp' }, { value: 'email', label: 'Email on file' }]} />
+          <Button variant="dark" loading={send.isPending} disabled={left > 0} onClick={() => send.mutate(channel)}>{left > 0 ? `Send again in ${left}s` : 'Send code to customer'}</Button>
+          <Button variant="link" onClick={onCancel}>Not now</Button>
+        </div>
+      ) : (
+        <form className="stack-sm" onSubmit={(e) => { e.preventDefault(); if (/^\d{6}$/.test(code)) verify.mutate(); else setError('Enter the 6-digit code.'); }}>
+          <div className="note info">Code sent to {challenge.to} on {challenge.channel === 'whatsapp' ? 'WhatsApp' : 'email'}. It is valid for 5 minutes.</div>
+          <div className="row" style={{ alignItems: 'flex-end' }}>
+            <div style={{ width: 200 }}><Field label="Code from the customer" error={error ?? undefined}>{(id) => <Input id={id} className="otp-input" style={{ height: 48, fontSize: 20 }} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} invalid={!!error} />}</Field></div>
+            <Button type="submit" variant="primary" loading={verify.isPending}>Verify</Button>
+          </div>
+          <div className="row-wrap">
+            <Button variant="link" disabled={left > 0 || send.isPending} onClick={() => send.mutate(challenge.channel as 'whatsapp' | 'email')}>{left > 0 ? `Resend in ${left}s` : 'Resend code'}</Button>
+            {challenge.channel === 'whatsapp' && <Button variant="link" disabled={left > 0 || send.isPending} onClick={() => send.mutate('email')}>Send by email instead</Button>}
+            <Button variant="link" onClick={onCancel}>Cancel</Button>
+          </div>
+        </form>
+      )}
+      {!challenge && error && <div className="small" role="alert" style={{ color: 'var(--bad-fg)', fontWeight: 700 }}>{error}</div>}
+    </div>
   );
 }

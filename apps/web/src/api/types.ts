@@ -15,7 +15,7 @@ export type User = {
 };
 
 export type OtpChannel = 'whatsapp' | 'email';
-export type OtpSendResult = { challengeId: ID; channel: OtpChannel; resendAfterSec: number; expiresInSec: number; devCode?: string };
+export type OtpSendResult = { challengeId: ID; channel: OtpChannel; resendAfterSec: number; expiresInSec: number; deliveredTo?: string };
 export type OtpVerifyResult = { access: string; refresh?: string; user: User; isNew: boolean };
 
 export type HospitalType = 'hospital' | 'clinic' | 'lab' | 'diet_center';
@@ -70,7 +70,8 @@ export type Payment = { id: ID; bookingId: ID; gateway: 'razorpay' | 'cash'; ord
 export type RefundStatus = 'pending' | 'processed' | 'failed';
 export type Refund = { id: ID; paymentId: ID; bookingId: ID; bookingCode?: string; amountPaise: Paise; reason: string; initiatedBy: string; status: RefundStatus; gatewayRefundId?: string | null; utr?: string | null; createdAt: ISO };
 export type BookingDetail = { booking: Booking; events: BookingEvent[]; payments: Payment[]; refunds: Refund[] };
-export type AffectedBookingsError = { bookings: Booking[] };
+/** A booking listed in a 409 `affected_bookings` error. */
+export type AffectedBooking = { id: ID; code: string; startsAt: ISO; mode: string; status: import('@uh/shared').BookingStatus; patientName: string };
 
 export type Medicine = { name: string; dose: string; frequency: string; days: number; notes?: string };
 export type PrescriptionInput = { diagnosis: string; medicines: Medicine[]; advice: string; tests: string[]; followUpInDays?: number | null };
@@ -79,7 +80,7 @@ export type DietMeal = { slot: string; items: string };
 export type DietPlanInput = { goals: string; weekPlan: { day: string; meals: DietMeal[] }[]; videoIds: ID[] };
 export type DietPlan = DietPlanInput & { id: ID; bookingId: ID; providerId: ID; patientId: ID };
 export type HistoryItem = { id: ID; kind: 'prescription' | 'lab_report' | 'diet_plan' | 'visit'; title: string; date: ISO; summary?: string; flagged?: number };
-export type PatientHistory = { patient: PatientBrief; items: HistoryItem[]; grantExpiresAt?: ISO | null };
+export type PatientHistory = { patient: PatientBrief; items: HistoryItem[] };
 
 export type LabFlag = { name: string; value: string; range: string };
 export type LabReportSummary = { inRange: number; flagged: LabFlag[] };
@@ -92,19 +93,24 @@ export type Settlement = {
 };
 export type SettlementLine = { bookingId: ID; code: string; date: ISO; feePaise: Paise; commissionBps: number; taxable: boolean; refundPaise: Paise };
 export type SettlementDetail = { settlement: Settlement; lines: SettlementLine[] };
-export type Payouts = { next: { amountPaise: Paise; date: ISO } | null; settlements: Settlement[] };
+export type Payouts = { next: { amountPaise: Paise; date: ISO } | null; settlements: Settlement[]; unsettledPaise: Paise };
 
 export type HospitalDashboard = {
-  hospital: Hospital; bookingsToday: number; checkedIn: number; noShows: number; revenueWeekPaise: Paise;
+  hospital: { name: string; status: HospitalStatus; reviewFlag?: boolean }; bookingsToday: number; checkedIn: number; noShows: number; revenueWeekPaise: Paise;
   doctorsToday: { providerId: ID; name: string; specialty: string; slots: number; booked: number; status: 'on_duty' | 'video_only' | 'on_leave' | 'off' }[];
   lab: { homeVisits: number; collected: number; reportsDue: number };
   nextPayout: { amountPaise: Paise; date: ISO } | null;
 };
+export type OnboardingStep = { step: number; key: string; title: string; done: boolean };
 export type OnboardingState = {
-  hospital: Hospital; completed: number[]; documents: PartnerDocument[];
-  draft: { details?: Record<string, unknown>; doctors?: Record<string, unknown>; lab?: Record<string, unknown>; bank?: Record<string, unknown>; agreement?: Record<string, unknown> };
+  hospital: Hospital & { bankLinked: boolean; rejectReason?: string | null };
+  steps: OnboardingStep[]; completed: number[]; documents: PartnerDocument[];
 };
 export type Staff = User & { invitedAt?: ISO };
 export type QueueResponse = { providers: { id: ID; name: string; kind: ProviderKind; specialty: string }[]; bookings: Booking[] };
 export type Slot = { startsAt: ISO; endsAt: ISO; left: number };
+export type DeskLookup = {
+  exists: boolean; consent: boolean; maskedName: string | null; customerName: string | null;
+  patients: (PatientBrief & { visitsHere?: number; lastVisitHere?: ISO | null })[]; hiddenFamilyMembers: number;
+};
 export type DietVideo = { id: ID; title: string; dishName: string; region: string; dietTags: string[]; youtubeId: string; durationSec: number };

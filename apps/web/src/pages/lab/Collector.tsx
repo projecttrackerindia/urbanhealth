@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { nextStatuses, STATUS_LABEL, type BookingStatus } from '@uh/shared';
 import { lab } from '@/api/endpoints';
 import type { Booking } from '@/api/types';
-import { useAuth } from '@/auth';
 import { Button, Chip, ConfirmDialog, Empty, ErrorState, Kpi, PageSkeleton, StatusChip, errorText } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { fmt, time12 } from '@/lib/format';
@@ -14,7 +13,6 @@ const ARRIVED_KEY = 'uh_arrived';
 const readArrived = (): string[] => { try { return JSON.parse(localStorage.getItem(ARRIVED_KEY) ?? '[]'); } catch { return []; } };
 
 export function Collector() {
-  const { role } = useAuth();
   const qc = useQueryClient();
   const toast = useToast();
   const q = useQuery({ queryKey: ['lab', 'collector'], queryFn: lab.collectorToday, refetchInterval: 30_000 });
@@ -31,7 +29,7 @@ export function Collector() {
   const list = q.data;
   const next = list.find((b) => OPEN.includes(b.status));
   const later = list.filter((b) => b !== next);
-  const r = role === 'lab_staff' ? 'lab_staff' : 'collector';
+  const r = 'collector' as const;
   return (
     <div className="stack-lg" style={{ maxWidth: 640 }}>
       <div className="stack-sm"><div className="eyebrow">Home visits · {fmt(new Date(), 'EEE d MMM')}</div><h1>Today's collections</h1></div>

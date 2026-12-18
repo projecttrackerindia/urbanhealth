@@ -201,11 +201,11 @@ table.dt th.sortable button:focus-visible { box-shadow: var(--focus); border-rad
 .error-box .ic { background: var(--bad-bg); color: var(--bad-fg); }
 .empty h3, .error-box h3 { color: var(--navy); }
 
-.toasts { position: fixed; right: 20px; bottom: 20px; z-index: 100; display: flex; flex-direction: column; gap: 10px; max-width: 380px; }
+.toasts { position: fixed; right: 20px; top: 20px; z-index: 100; display: flex; flex-direction: column; gap: 10px; max-width: 380px; }
 .toast { padding: 12px 16px; border-radius: 16px; background: var(--navy); color: #fff; font-weight: 700; font-size: 14px; box-shadow: var(--shadow-pop); display: flex; gap: 12px; align-items: flex-start; animation: tin .18s ease-out; }
 .toast.ok { background: #0B5E33; } .toast.bad { background: #8E1218; }
 .toast button { background: transparent; border: 0; color: #fff; opacity: .8; cursor: pointer; font-size: 16px; margin-left: auto; }
-@keyframes tin { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes tin { from { transform: translateY(-8px); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* ---------- Dialogs ---------- */
 .overlay { position: fixed; inset: 0; background: rgba(7, 15, 46, 0.45); backdrop-filter: blur(2px); z-index: 50; }
@@ -248,8 +248,9 @@ table.dt th.sortable button:focus-visible { box-shadow: var(--focus); border-rad
 .legend { display: flex; gap: 16px; font-size: 12px; font-weight: 700; color: var(--muted); }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
 .board { display: grid; gap: 12px; align-items: start; overflow-x: auto; padding-bottom: 6px; }
-.board.c4 { grid-template-columns: repeat(4, minmax(230px, 1fr)); }
-.board.c5 { grid-template-columns: repeat(5, minmax(236px, 1fr)); }
+.board.c4 { grid-template-columns: repeat(4, minmax(220px, 1fr)); }
+.queue-card .chip { white-space: normal; }
+.board.c5 { grid-template-columns: repeat(5, minmax(178px, 1fr)); }
 .queue-col { background: var(--surface); border-radius: var(--r-xl); padding: 14px; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--shadow-kpi); min-width: 0; }
 .queue-card { border-radius: 16px; background: var(--surface-2); padding: 12px; display: flex; flex-direction: column; gap: 6px; }
 .queue-card .top { display: flex; justify-content: space-between; gap: 8px; font-weight: 800; }

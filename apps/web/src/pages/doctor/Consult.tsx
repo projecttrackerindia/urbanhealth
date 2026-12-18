@@ -85,7 +85,7 @@ export function Consult() {
 
 function History({ booking }: { booking: Booking }) {
   const q = useQuery({ queryKey: ['doctor', 'history', booking.patient.id], queryFn: () => doctor.history(booking.patient.id), retry: false });
-  const noConsent = q.isError && isApiError(q.error) && (q.error.code === 'no_consent' || q.error.status === 403);
+  const noConsent = q.isError && isApiError(q.error) && (q.error.code === 'no_share_grant' || q.error.status === 403);
   return (
     <Card title="History">
       {q.isPending ? <SkeletonRows rows={3} h={44} /> : noConsent ? (
@@ -189,7 +189,8 @@ export function PrescriptionWriter({ booking, onSaved }: { booking: Booking; onS
           <Field label="Tests to do" hint="Comma separated; the patient can book them in the app">{(id, d) => <Input id={id} aria-describedby={d} {...register('tests')} placeholder="HbA1c, Lipid profile" />}</Field>
           <Field label="Follow-up in (days)" error={errors.followUpInDays?.message}>{(id) => <Input id={id} type="number" min={0} {...register('followUpInDays')} />}</Field>
         </div>
-        <Button type="submit" variant="primary" size="lg" loading={m.isPending}>{m.isSuccess ? 'Update prescription' : 'Sign and send'}</Button>
+        {m.isSuccess ? <div className="note info" role="status">Signed and sent to the patient’s app. A prescription can be written once per visit.</div>
+          : <Button type="submit" variant="primary" size="lg" loading={m.isPending}>Sign and send</Button>}
       </form>
     </Card>
   );
@@ -232,7 +233,8 @@ export function DietPlanWriter({ booking, onSaved }: { booking: Booking; onSaved
             ))}</div>
           )}
         </fieldset>
-        <Button type="submit" variant="primary" size="lg" loading={m.isPending}>{m.isSuccess ? 'Update diet plan' : 'Send diet plan'}</Button>
+        {m.isSuccess ? <div className="note info" role="status">Sent to the patient’s app. A diet plan can be written once per call.</div>
+          : <Button type="submit" variant="primary" size="lg" loading={m.isPending}>Send diet plan</Button>}
       </form>
     </Card>
   );

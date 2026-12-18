@@ -32,7 +32,11 @@ export function AuthProvider({ children, initial }: { children: ReactNode; initi
     return () => setOnAuthLost(null);
   }, [qc]);
 
-  const signIn = useCallback((access: string, user: User) => { setAccess(access); setState({ status: 'signed_in', user }); }, []);
+  const signIn = useCallback((access: string, user: User) => {
+    setAccess(access); setState({ status: 'signed_in', user });
+    // The verify response has no hospital; /me does (name shown in the sidebar).
+    authApi.me().then((me) => setState((s) => (s.status === 'signed_in' && s.user?.id === me.id ? { status: 'signed_in', user: me } : s))).catch(() => {});
+  }, []);
   const signOut = useCallback(async () => {
     try { await authApi.logout(); } catch { /* best effort */ }
     setAccess(null); qc.clear(); setState({ status: 'signed_out', user: null });

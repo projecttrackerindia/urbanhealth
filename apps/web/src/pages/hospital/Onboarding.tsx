@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
-import { hospital } from '@/api/endpoints';
+import { hospital, toE164 } from '@/api/endpoints';
 import type { DocumentKind, OnboardingState, PartnerDocument } from '@/api/types';
 import { Button, Checkbox, Chip, ErrorState, Field, Input, PageSkeleton, Select, Textarea, errorText, type Tone } from '@/components/ui';
 import { useToast } from '@/components/toast';
@@ -11,7 +11,10 @@ import { date, pct } from '@/lib/format';
 import { S } from '@/strings';
 
 const STEPS = ['Hospital details', 'Licences and registrations', 'Doctors', 'Lab', 'Bank and GST', 'Agreement'];
-type StepProps = { state: OnboardingState; save: (data: Record<string, unknown>, submit: boolean) => Promise<void>; busy: boolean; back: () => void };
+type StepProps = { state: OnboardingState; save: (data: Record<string, unknown>, submit: boolean) => Promise<void>; busy: boolean; back: () => void; draft: Record<string, unknown> };
+// The API validates each step fully on PUT, so "Save for later" keeps a local draft on this device.
+const draftKey = (hid: string, step: number) => `uh_onboarding_${hid}_${step}`;
+const readDraft = (hid: string, step: number): Record<string, unknown> => { try { return JSON.parse(localStorage.getItem(draftKey(hid, step)) ?? '{}'); } catch { return {}; } };
 
 export function Onboarding() {
   const q = useQuery({ queryKey: ['hospital', 'onboarding'], queryFn: hospital.onboarding });
@@ -19,25 +22,28 @@ export function Onboarding() {
   const toast = useToast();
   const [{ step }, setUrl] = useUrlState({ step: '' });
   const m = useMutation({
-    mutationFn: (v: { step: number; data: Record<string, unknown>; submit: boolean }) => hospital.saveStep(v.step, v.data, v.submit),
+    mutationFn: (v: { step: number; data: Record<string, unknown> }) => hospital.saveStep(v.step, v.data),
     onSuccess: (s) => { qc.setQueryData(['hospital', 'onboarding'], s); void qc.invalidateQueries({ queryKey: ['hospital', 'dashboard'] }); },
   });
   if (q.isPending) return <PageSkeleton />;
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   const st = q.data;
-  const firstOpen = [1, 2, 3, 4, 5, 6].find((n) => !st.completed.includes(n)) ?? 6;
+  const firstOpen = st.steps.find((x) => !x.done)?.step ?? 6;
   const cur = Number(step) || firstOpen;
   const go = (n: number) => setUrl({ step: String(n) });
   const save = async (data: Record<string, unknown>, submit: boolean) => {
+    if (!submit) { localStorage.setItem(draftKey(st.hospital.id, cur), JSON.stringify(data)); toast.info('Saved on this device. You can come back any time.'); return; }
     try {
-      await m.mutateAsync({ step: cur, data, submit });
-      if (submit) {
-        toast.ok(cur === 6 ? 'Application sent for review' : `${STEPS[cur - 1]} saved`);
-        if (cur < 6) go(cur + 1);
-      } else toast.info('Saved. You can come back any time.');
+      if (cur === 2) { // documents are registered as they upload; continuing only needs the required ones
+        if (!st.steps.find((x) => x.step === 2)?.done) throw new Error('Upload the clinical establishment registration first.');
+      } else await m.mutateAsync({ step: cur, data });
+      localStorage.removeItem(draftKey(st.hospital.id, cur));
+      toast.ok(cur === 6 ? 'Application sent for review' : `${STEPS[cur - 1]} saved`);
+      if (cur < 6) go(cur + 1);
     } catch (e) { toast.error(errorText(e)); throw e; }
   };
-  const props: StepProps = { state: st, save, busy: m.isPending, back: () => go(Math.max(1, cur - 1)) };
+  const locked = st.hospital.status === 'in_review';
+  const props: StepProps = { state: st, save, busy: m.isPending, back: () => go(Math.max(1, cur - 1)), draft: readDraft(st.hospital.id, cur) };
   const statusTone: Record<string, Tone> = { draft: 'neutral', in_review: 'warn', live: 'ok', paused: 'warn', rejected: 'bad' };
 
   return (
@@ -48,7 +54,7 @@ export function Onboarding() {
           <div className="row between"><strong>{st.hospital.name}</strong><Chip tone={statusTone[st.hospital.status]}>{st.hospital.status.replace('_', ' ')}</Chip></div>
           <nav className="stepper" aria-label="Onboarding steps">
             {STEPS.map((s, i) => {
-              const n = i + 1; const done = st.completed.includes(n);
+              const n = i + 1; const done = st.steps.find((x) => x.step === n)?.done ?? false;
               return (
                 <button key={s} className={`${done ? 'done' : ''} ${n === cur ? 'cur' : ''}`} aria-current={n === cur ? 'step' : undefined} onClick={() => go(n)}>
                   <span className="n" aria-hidden="true">{done ? '✓' : n}</span><span>{s}{done && <span className="sr-only"> (done)</span>}</span>
@@ -60,6 +66,8 @@ export function Onboarding() {
         </aside>
         <div className="stack-lg" style={{ padding: 28, flex: '1 1 360px', minWidth: 0 }}>
           <div className="stack-sm"><div className="eyebrow">Step {cur} of 6</div><h1>{STEPS[cur - 1]}</h1></div>
+          {locked && <div className="note info" role="status">Your application is in review. Our partner team usually replies within 2 working days; changes are locked until then.</div>}
+          {st.hospital.rejectReason && <div className="note bad" role="alert">Changes requested: {st.hospital.rejectReason}</div>}
           {cur === 1 && <Details {...props} />}
           {cur === 2 && <Licences {...props} />}
           {cur === 3 && <DoctorsStep {...props} />}
@@ -83,18 +91,33 @@ function Actions({ busy, back, onLater, first, submitLabel = 'Save and continue'
 }
 const swallow = (p: Promise<void>) => { p.catch(() => {}); };
 
-function Details({ state, save, busy, back }: StepProps) {
-  const d = (state.draft.details ?? {}) as Record<string, string>;
-  const { register, handleSubmit, getValues, formState: { errors } } = useForm({ defaultValues: { name: d.name ?? state.hospital.name, type: d.type ?? state.hospital.type, city: d.city ?? state.hospital.city, area: d.area ?? state.hospital.area, phone: d.phone ?? '', about: d.about ?? state.hospital.about ?? '' } });
+function Details({ state, save, busy, back, draft }: StepProps) {
+  const d = draft as Record<string, string>;
+  const { register, handleSubmit, getValues, formState: { errors } } = useForm({ defaultValues: {
+    name: d.name ?? state.hospital.name, type: d.type ?? state.hospital.type, city: d.city ?? state.hospital.city, area: d.area ?? state.hospital.area,
+    phone: d.phone ?? '', email: d.email ?? '', about: d.about ?? state.hospital.about ?? '',
+    branchName: d.branchName ?? 'Main branch', line1: d.line1 ?? '', pincode: d.pincode ?? '' } });
   return (
-    <form className="stack" noValidate onSubmit={handleSubmit((v) => swallow(save(v, true)))}>
+    <form className="stack" noValidate onSubmit={handleSubmit((v) => swallow(save({
+      name: v.name, type: v.type, city: v.city, area: v.area, about: v.about || undefined, phone: v.phone ? toE164(v.phone) : undefined, email: v.email || undefined,
+      branch: { name: v.branchName, line1: v.line1, area: v.area, city: v.city, pincode: v.pincode, phone: v.phone ? toE164(v.phone) : undefined },
+    }, true)))}>
       <div className="grid-2">
-        <Field label="Hospital or clinic name" error={errors.name?.message}>{(id) => <Input id={id} {...register('name', { required: 'Name is required' })} invalid={!!errors.name} />}</Field>
+        <Field label="Hospital or clinic name" error={errors.name?.message}>{(id) => <Input id={id} {...register('name', { required: 'Name is required', minLength: { value: 2, message: 'Name is required' } })} invalid={!!errors.name} />}</Field>
         <Field label="Type">{(id) => <Select id={id} {...register('type')}><option value="hospital">Hospital</option><option value="clinic">Clinic</option><option value="lab">Diagnostic lab</option><option value="diet_center">Diet centre</option></Select>}</Field>
         <Field label="City" error={errors.city?.message}>{(id) => <Input id={id} {...register('city', { required: 'City is required' })} invalid={!!errors.city} />}</Field>
         <Field label="Area" error={errors.area?.message}>{(id) => <Input id={id} {...register('area', { required: 'Area is required' })} invalid={!!errors.area} />}</Field>
         <Field label="Reception phone" error={errors.phone?.message}>{(id) => <Input id={id} inputMode="tel" {...register('phone', { pattern: { value: /^\+?[0-9 ]{10,14}$/, message: 'Enter a valid phone number' } })} invalid={!!errors.phone} />}</Field>
+        <Field label="Email (optional)" error={errors.email?.message}>{(id) => <Input id={id} type="email" {...register('email', { pattern: { value: /^\S+@\S+\.\S+$/, message: 'Enter a valid email' } })} invalid={!!errors.email} />}</Field>
       </div>
+      <fieldset className="stack-sm" style={{ border: 0, padding: 0, margin: 0 }}>
+        <legend className="label" style={{ marginBottom: 6 }}>Main branch address</legend>
+        <div className="grid-3">
+          <Field label="Branch name" error={errors.branchName?.message}>{(id) => <Input id={id} {...register('branchName', { required: 'Branch name is required' })} invalid={!!errors.branchName} />}</Field>
+          <Field label="Street address" error={errors.line1?.message}>{(id) => <Input id={id} {...register('line1', { required: 'Street address is required' })} invalid={!!errors.line1} />}</Field>
+          <Field label="Pincode" error={errors.pincode?.message}>{(id) => <Input id={id} inputMode="numeric" {...register('pincode', { required: 'Pincode is required', pattern: { value: /^\d{6}$/, message: '6 digits' } })} invalid={!!errors.pincode} />}</Field>
+        </div>
+      </fieldset>
       <Field label="About (shown to patients)">{(id) => <Textarea id={id} rows={3} {...register('about')} />}</Field>
       <Actions first busy={busy} back={back} onLater={() => swallow(save(getValues(), false))} />
     </form>
@@ -121,12 +144,7 @@ function Licences({ state, save, busy, back }: StepProps) {
     if (!/pdf|image\//.test(file.type)) { toast.error('Upload a PDF or a photo.'); return; }
     setUploading(kind);
     try {
-      const { uploadUrl, fileKey } = await hospital.presignDocument(kind, file.name, file.type);
-      if (!uploadUrl.startsWith('mock://')) {
-        const r = await fetch(uploadUrl, { method: 'PUT', body: file, headers: { 'Content-Type': file.type } });
-        if (!r.ok) throw new Error('Upload failed. Try again.');
-      }
-      await hospital.addDocument({ kind, fileKey, fileName: file.name });
+      await hospital.uploadDocument(kind, file);
       await qc.invalidateQueries({ queryKey: ['hospital', 'onboarding'] });
       toast.ok(`${S.docs[kind]} uploaded`);
     } catch (e) { toast.error(errorText(e)); } finally { setUploading(null); }
@@ -144,7 +162,7 @@ function Licences({ state, save, busy, back }: StepProps) {
             <div className="grow stack-sm" style={{ gap: 2 }}>
               <div className="row" style={{ gap: 8 }}><strong>{S.docs[r.kind]}</strong>{r.required(state.hospital.type) && <span className="sr-only">(required)</span>}</div>
               <div className="small muted" style={{ fontWeight: 600 }}>
-                {d ? `${d.fileName ?? 'document'} · ${d.expiresAt ? 'expires ' + date(d.expiresAt) : 'uploaded ' + date(d.uploadedAt)}` : r.hint}
+                {d ? `${d.fileName ?? 'document'}${d.expiresAt ? ' · expires ' + date(d.expiresAt) : ''}` : r.hint}
               </div>
               {d?.status === 'rejected' && d.note && <div className="small" style={{ color: 'var(--bad-fg)', fontWeight: 700 }}>Rejected: {d.note}</div>}
             </div>
@@ -164,32 +182,41 @@ function DoctorsStep({ save, busy, back }: StepProps) {
   const count = q.data?.items.filter((p) => p.status !== 'inactive').length ?? 0;
   const [err, setErr] = useState<string | null>(null);
   return (
-    <form className="stack" onSubmit={(e) => { e.preventDefault(); if (!count) { setErr('Add at least one doctor or dietitian.'); return; } swallow(save({ count }, true)); }}>
+    <form className="stack" onSubmit={(e) => { e.preventDefault(); if (!count) { setErr('Add at least one doctor or dietitian.'); return; } swallow(save({ providerIds: q.data?.items.map((p) => p.id) ?? [], done: true }, true)); }}>
       <p className="muted" style={{ margin: 0, fontWeight: 600 }}>Add each doctor or dietitian with their fees, languages and specialities. You set their weekly schedules after this.</p>
       <div className="card flat tight" style={{ background: 'var(--surface-2)' }}>
         <div className="row between"><strong>{q.isPending ? '…' : `${count} added`}</strong><Link className="btn sm primary" to="/hospital/doctors?new=1">+ Add doctor</Link></div>
         {q.data?.items.slice(0, 6).map((p) => <div key={p.id} className="kv small"><span>{p.name}</span><span>{p.qualification}</span></div>)}
       </div>
       {err && <div className="note bad" role="alert">{err}</div>}
-      <Actions busy={busy} back={back} onLater={() => swallow(save({ count }, false))} />
+      <Actions busy={busy} back={back} onLater={() => swallow(save({}, false))} />
     </form>
   );
 }
 
-function LabStep({ state, save, busy, back }: StepProps) {
-  const d = (state.draft.lab ?? {}) as Record<string, unknown>;
-  const q = useQuery({ queryKey: ['hospital', 'lab-tests', { all: 1 }], queryFn: () => hospital.labTests({ limit: 200 }) });
-  const { register, handleSubmit, watch, getValues } = useForm({ defaultValues: { offersLab: (d.offersLab as boolean) ?? state.hospital.type !== 'clinic', homeCollection: (d.homeCollection as boolean) ?? true, pincodes: (d.pincodes as string) ?? '', collectors: (d.collectors as number) ?? 1 } });
-  const offers = watch('offersLab');
+function LabStep({ state, save, busy, back, draft }: StepProps) {
+  const d = draft as Record<string, unknown>;
+  const q = useQuery({ queryKey: ['hospital', 'lab-tests', { all: 1 }], queryFn: () => hospital.labTests({ limit: 100 }) });
+  const { register, handleSubmit, watch, getValues, formState: { errors } } = useForm({ defaultValues: {
+    offersLab: (d.offersLab as boolean) ?? state.hospital.type !== 'clinic', homeCollection: (d.homeCollection as boolean) ?? true, pincodes: (d.pincodes as string) ?? '',
+    labSlotMinutes: (d.labSlotMinutes as number) ?? 30, labPerSlot: (d.labPerSlot as number) ?? 3, homePerSlot: (d.homePerSlot as number) ?? 2 } });
+  const offers = watch('offersLab'); const home = watch('homeCollection');
   return (
-    <form className="stack" onSubmit={handleSubmit((v) => swallow(save(v, true)))}>
+    <form className="stack" noValidate onSubmit={handleSubmit((v) => swallow(save({
+      offersLab: v.offersLab, homeCollection: v.offersLab && v.homeCollection, homePincodes: v.offersLab && v.homeCollection ? v.pincodes.split(/[,\s]+/).filter(Boolean) : [],
+      labSlotMinutes: Number(v.labSlotMinutes), labPerSlot: Number(v.labPerSlot), homePerSlot: Number(v.homePerSlot),
+    }, true)))}>
       <Checkbox label="We offer lab tests" {...register('offersLab')} />
       {offers && (<>
-        <Checkbox label="We do home sample collection" {...register('homeCollection')} />
-        <div className="grid-2">
-          <Field label="Pincodes served for home collection" hint="Comma separated">{(id) => <Input id={id} {...register('pincodes')} placeholder="682020, 682024" />}</Field>
-          <Field label="Number of collectors">{(id) => <Input id={id} type="number" min={0} {...register('collectors', { valueAsNumber: true })} />}</Field>
+        <div className="grid-3">
+          <Field label="Lab slot length (minutes)">{(id) => <Input id={id} type="number" min={10} max={120} {...register('labSlotMinutes', { valueAsNumber: true })} />}</Field>
+          <Field label="Patients per lab slot">{(id) => <Input id={id} type="number" min={1} max={50} {...register('labPerSlot', { valueAsNumber: true })} />}</Field>
         </div>
+        <Checkbox label="We do home sample collection" {...register('homeCollection')} />
+        {home && <div className="grid-2">
+          <Field label="Pincodes served for home collection" hint="6-digit pincodes, comma separated" error={errors.pincodes?.message}>{(id, dd) => <Input id={id} aria-describedby={dd} {...register('pincodes', { validate: (x) => x.split(/[,\s]+/).filter(Boolean).every((p) => /^\d{6}$/.test(p)) || 'Each pincode must be 6 digits' })} placeholder="682020, 682024" invalid={!!errors.pincodes} />}</Field>
+          <Field label="Home visits per slot">{(id) => <Input id={id} type="number" min={1} max={50} {...register('homePerSlot', { valueAsNumber: true })} />}</Field>
+        </div>}
         <div className="card flat tight" style={{ background: 'var(--surface-2)' }}>
           <div className="row between"><strong>{q.isPending ? '…' : `${q.data?.items.length ?? 0} tests listed`}</strong><Link className="btn sm" to="/hospital/lab-tests">Manage lab tests ›</Link></div>
         </div>
@@ -199,32 +226,34 @@ function LabStep({ state, save, busy, back }: StepProps) {
   );
 }
 
-function Bank({ state, save, busy, back }: StepProps) {
-  const d = (state.draft.bank ?? {}) as Record<string, string>;
-  const { register, handleSubmit, getValues, formState: { errors } } = useForm({ defaultValues: { holder: d.holder ?? '', accountNumber: '', confirm: '', ifsc: d.ifsc ?? '', gstin: d.gstin ?? state.hospital.gstin ?? '', pan: d.pan ?? state.hospital.pan ?? '' } });
-  const linked = !!state.hospital.bankAccountRef;
+function Bank({ state, save, busy, back, draft }: StepProps) {
+  const d = draft as Record<string, string>;
+  const { register, handleSubmit, getValues, formState: { errors } } = useForm({ defaultValues: { gstin: d.gstin ?? state.hospital.gstin ?? '', pan: d.pan ?? state.hospital.pan ?? '' } });
+  const cheque = state.documents.find((x) => x.kind === 'cancelled_cheque');
   return (
-    <form className="stack" noValidate onSubmit={handleSubmit(({ confirm: _c, ...v }) => swallow(save(v, true)))}>
-      {linked && <div className="note info">A bank account is already linked for payouts ({state.hospital.bankAccountRef}). Fill the account fields only to change it.</div>}
+    <form className="stack" noValidate onSubmit={handleSubmit((v) => swallow(save({ gstin: v.gstin.toUpperCase(), pan: v.pan.toUpperCase() }, true)))}>
       <div className="grid-2">
-        <Field label="Account holder name" error={errors.holder?.message}>{(id) => <Input id={id} {...register('holder', { required: !linked && 'Required' })} invalid={!!errors.holder} />}</Field>
-        <Field label="IFSC" error={errors.ifsc?.message}>{(id) => <Input id={id} {...register('ifsc', { required: !linked && 'Required', pattern: { value: /^[A-Z]{4}0[A-Z0-9]{6}$/i, message: 'IFSC looks like HDFC0001234' } })} invalid={!!errors.ifsc} />}</Field>
-        <Field label="Account number" error={errors.accountNumber?.message} hint="Sent once to our payment partner; we never store it.">{(id, dd) => <Input id={id} aria-describedby={dd} inputMode="numeric" autoComplete="off" {...register('accountNumber', { required: !linked && 'Required', pattern: { value: /^\d{9,18}$/, message: '9 to 18 digits' } })} invalid={!!errors.accountNumber} />}</Field>
-        <Field label="Confirm account number" error={errors.confirm?.message}>{(id) => <Input id={id} inputMode="numeric" autoComplete="off" {...register('confirm', { validate: (v, all) => v === all.accountNumber || 'Numbers do not match' })} invalid={!!errors.confirm} />}</Field>
-        <Field label="GSTIN" error={errors.gstin?.message}>{(id) => <Input id={id} {...register('gstin', { required: 'GSTIN is required', pattern: { value: /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, message: 'Enter a valid 15-character GSTIN' } })} invalid={!!errors.gstin} />}</Field>
-        <Field label="PAN" error={errors.pan?.message}>{(id) => <Input id={id} {...register('pan', { required: 'PAN is required', pattern: { value: /^[A-Z]{5}[0-9]{4}[A-Z]$/, message: 'Enter a valid PAN' } })} invalid={!!errors.pan} />}</Field>
+        <Field label="GSTIN" error={errors.gstin?.message}>{(id) => <Input id={id} {...register('gstin', { required: 'GSTIN is required', pattern: { value: /^\d{2}[A-Za-z]{5}\d{4}[A-Za-z][1-9A-Za-z][Zz][0-9A-Za-z]$/, message: 'Enter a valid 15-character GSTIN' } })} invalid={!!errors.gstin} />}</Field>
+        <Field label="PAN" error={errors.pan?.message}>{(id) => <Input id={id} {...register('pan', { required: 'PAN is required', pattern: { value: /^[A-Za-z]{5}\d{4}[A-Za-z]$/, message: 'Enter a valid PAN' } })} invalid={!!errors.pan} />}</Field>
       </div>
-      <Actions busy={busy} back={back} onLater={() => { const { accountNumber: _a, confirm: _c, ...v } = getValues(); swallow(save(v, false)); }} />
+      <div className="card flat tight" style={{ background: 'var(--surface-2)' }}>
+        <div className="row between" style={{ flexWrap: 'wrap' }}>
+          <div className="stack-sm" style={{ gap: 2 }}><strong>Bank account for payouts</strong>
+            <span className="small muted strong">{state.hospital.bankLinked ? 'Linked and verified for weekly payouts.' : 'Our partner team links your account after a penny-drop check of the cancelled cheque. We never store account numbers.'}</span></div>
+          <Chip tone={state.hospital.bankLinked ? 'ok' : cheque ? 'warn' : 'neutral'}>{state.hospital.bankLinked ? 'Linked' : cheque ? 'Cheque in review' : 'Upload cancelled cheque'}</Chip>
+        </div>
+      </div>
+      <Actions busy={busy} back={back} onLater={() => swallow(save(getValues(), false))} />
     </form>
   );
 }
 
-function Agreement({ state, save, busy, back }: StepProps) {
-  const d = (state.draft.agreement ?? {}) as Record<string, unknown>;
-  const { register, handleSubmit, getValues, formState: { errors } } = useForm({ defaultValues: { signer: (d.signer as string) ?? '', designation: (d.designation as string) ?? '', accepted: false } });
-  const ready = [1, 2, 3, 4, 5].every((n) => state.completed.includes(n));
+function Agreement({ state, save, busy, back, draft }: StepProps) {
+  const d = draft as Record<string, unknown>;
+  const { register, handleSubmit, getValues, formState: { errors } } = useForm({ defaultValues: { signer: (d.signer as string) ?? '', accepted: false } });
+  const missing = state.steps.filter((x) => x.step < 6 && !x.done).map((x) => x.title);
   return (
-    <form className="stack" noValidate onSubmit={handleSubmit((v) => { if (ready) swallow(save(v, true)); })}>
+    <form className="stack" noValidate onSubmit={handleSubmit((v) => { if (!missing.length) swallow(save({ acceptAgreement: true, signatoryName: v.signer }, true)); })}>
       <div className="card flat tight" style={{ background: 'var(--surface-2)' }}>
         <h3>Commercial terms</h3>
         <div className="kv"><span>Commission on consult and test fees</span><span>{pct(state.hospital.commissionBps)}</span></div>
@@ -233,14 +262,11 @@ function Agreement({ state, save, busy, back }: StepProps) {
         <div className="kv"><span>Payout cycle</span><span>Weekly, Tuesday</span></div>
         <div className="kv"><span>Clinic cancellations</span><span>Patient refunded in full</span></div>
       </div>
-      <div className="grid-2">
-        <Field label="Signed by (full name)" error={errors.signer?.message}>{(id) => <Input id={id} {...register('signer', { required: 'Name of the signer is required' })} invalid={!!errors.signer} />}</Field>
-        <Field label="Designation">{(id) => <Input id={id} {...register('designation')} />}</Field>
-      </div>
+      <Field label="Signed by (full name)" error={errors.signer?.message}>{(id) => <Input id={id} {...register('signer', { required: 'Name of the signer is required', minLength: { value: 2, message: 'Name of the signer is required' } })} invalid={!!errors.signer} />}</Field>
       <Checkbox label="I accept the Urban Health partner agreement on behalf of the hospital." {...register('accepted', { required: 'You need to accept the agreement' })} />
       {errors.accepted && <div className="err small" role="alert" style={{ color: 'var(--bad-fg)', fontWeight: 700 }}>{errors.accepted.message}</div>}
-      {!ready && <div className="note warn">Finish steps 1–5 before sending for review.</div>}
-      <Actions busy={busy} back={back} onLater={() => swallow(save({ signer: getValues('signer'), designation: getValues('designation') }, false))} submitLabel="Send for review" />
+      {missing.length > 0 && <div className="note warn">Finish these before sending for review: {missing.join(', ')}.</div>}
+      <Actions busy={busy} back={back} onLater={() => swallow(save({ signer: getValues('signer') }, false))} submitLabel="Send for review" />
     </form>
   );
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { canTransition } from '@uh/shared';
-import { auth, desk, doctor, hospital, lab } from '@/api/endpoints';
+import { auth, catalog, desk, doctor, hospital, lab } from '@/api/endpoints';
 import { ApiError } from '@/api/http';
 import { mockDb } from '@/mock/server';
 import { istToUtc, shiftYmd, todayYmd } from '@/lib/format';
@@ -14,8 +14,8 @@ describe('mock backend: OTP sign-in (§3)', () => {
     const ch = await auth.sendOtp('desk@lakeshore.in', 'email');
     expect((await fail(auth.sendOtp('desk@lakeshore.in', 'email'))).code).toBe('resend_too_soon');
     for (let i = 0; i < 4; i++) expect((await fail(auth.verifyOtp(ch.challengeId, '000000'))).code).toBe('invalid_code');
-    expect((await fail(auth.verifyOtp(ch.challengeId, '000000'))).code).toBe('locked');
-    expect((await fail(auth.verifyOtp(ch.challengeId, '123456'))).code).toBe('locked');
+    expect((await fail(auth.verifyOtp(ch.challengeId, '000000'))).code).toBe('invalid_code'); // 0 tries left
+    expect((await fail(auth.verifyOtp(ch.challengeId, '123456'))).code).toBe('too_many_attempts');
   });
   it('rejects unknown and disabled staff, and reports a failed WhatsApp channel', async () => {
     expect((await fail(auth.sendOtp('nobody@x.in', 'email'))).status).toBe(404);
@@ -25,15 +25,15 @@ describe('mock backend: OTP sign-in (§3)', () => {
 });
 
 describe('mock backend: state machine (§5)', () => {
-  it('front desk check-in of a pay-at-clinic booking requires collecting the fee', async () => {
+  it('front desk check-in records pay-at-clinic collection (paidAtClinic) and returns the wire booking', async () => {
     await signInAs('desk@lakeshore.in');
-    const b = find((x) => x.hospitalId === 'h_lakeshore' && x.payMode === 'at_clinic' && x.status === 'confirmed' && !x.paid && x.totalPaise > 0);
-    expect((await fail(desk.checkIn(b.id))).code).toBe('payment_required');
-    const r = await desk.checkIn(b.id, { amountPaise: b.totalPaise, method: 'upi' });
+    const [b, b2] = mockDb().bookings.filter((x) => x.hospitalId === 'h_lakeshore' && x.payMode === 'at_clinic' && x.status === 'confirmed' && !x.paid && x.totalPaise > 0);
+    const r = await desk.checkIn(b!.id, true);
     expect(r.status).toBe('checked_in');
     expect(r.paid).toBe(true);
-    expect(mockDb().payments.some((p) => p.bookingId === b.id && p.method === 'upi' && p.status === 'captured')).toBe(true);
-    expect(mockDb().events.filter((e) => e.bookingId === b.id).at(-1)).toMatchObject({ from: 'confirmed', to: 'checked_in', actorRole: 'front_desk' });
+    expect(mockDb().payments.some((p) => p.bookingId === b!.id && p.status === 'captured')).toBe(true);
+    expect((await desk.checkIn(b2!.id)).paid).toBe(false); // checked in, still to collect
+    expect(mockDb().events.filter((e) => e.bookingId === b!.id).at(-1)).toMatchObject({ from: 'confirmed', to: 'checked_in', actorRole: 'front_desk' });
   });
 
   it('follows the clinic flow and refuses moves the shared table forbids', async () => {
@@ -52,7 +52,7 @@ describe('mock backend: state machine (§5)', () => {
     await signInAs('desk@lakeshore.in');
     const b = find((x) => x.hospitalId === 'h_lakeshore' && x.mode === 'clinic' && x.status === 'confirmed');
     expect((await desk.noShow(b.id)).status).toBe('no_show');
-    expect((await fail(desk.checkIn(b.id, { amountPaise: b.totalPaise, method: 'cash' }))).status).toBeGreaterThanOrEqual(400);
+    expect((await fail(desk.checkIn(b.id, true))).code).toBe('invalid_transition');
   });
 
   it('lab home collection: staff assigns, collector moves, staff uploads report', async () => {
@@ -66,10 +66,11 @@ describe('mock backend: state machine (§5)', () => {
     expect((await lab.status(b.id, 'sample_collected')).status).toBe('sample_collected');
     expect((await fail(lab.status(b.id, 'processing'))).code).toBe('forbidden'); // only lab staff processes
     await signInAs('lab@lakeshore.in');
-    await lab.status(b.id, 'processing');
+    expect((await fail(lab.status(b.id, 'report_ready'))).code).toBe('upload_report');
     const file = new File(['%PDF-1.4'], 'report.pdf', { type: 'application/pdf' });
     const rep = await lab.uploadReport(b.id, file, { inRange: 18, flagged: [{ name: 'TSH', value: '6.2', range: '0.4–4.0' }] });
-    expect(rep.summary.flagged).toHaveLength(1);
+    expect(rep.booking.status).toBe('report_ready');
+    expect(mockDb().reports.find((r) => r.bookingId === b.id)!.summary.flagged).toHaveLength(1);
     expect(mockDb().bookings.find((x) => x.id === b.id)!.status).toBe('report_ready');
   });
 
@@ -78,7 +79,7 @@ describe('mock backend: state machine (§5)', () => {
     const b = find((x) => x.type === 'lab' && x.mode === 'home' && x.status === 'confirmed');
     await lab.assign(b.id, 'u_coll2');
     await signInAs('collector@lakeshore.in');
-    expect((await fail(lab.status(b.id, 'collector_on_way'))).status).toBe(404);
+    expect((await fail(lab.status(b.id, 'collector_on_way'))).status).toBe(403);
   });
 
   it('leave with apply cancels as clinic, refunds in full, and 409s without apply', async () => {
@@ -98,15 +99,58 @@ describe('mock backend: state machine (§5)', () => {
     }
   });
 
-  it('walk-in creates the customer and books a free slot', async () => {
+  it('walk-in for a new number creates the customer and books the slot', async () => {
     await signInAs('desk@lakeshore.in');
-    expect((await fail(desk.findPatients('9000000001'))).status).toBe(404);
+    expect(await desk.findPatients('9000000001')).toMatchObject({ exists: false, patients: [] });
     const day = shiftYmd(todayYmd(), 1);
-    const slot = (await (await import('@/api/endpoints')).catalog.slots('pr_2', day, 'clinic'))[0]!;
-    const b = await desk.walkIn({ phone: '9000000001', name: 'New Walkin', providerId: 'pr_2', startsAt: slot.startsAt });
-    expect(b).toMatchObject({ status: 'confirmed', payMode: 'at_clinic', mode: 'clinic' });
-    expect((await desk.findPatients('9000000001'))[0]!.name).toBe('New Walkin');
-    expect((await fail(desk.walkIn({ phone: '9000000001', name: 'Again', providerId: 'pr_2', startsAt: slot.startsAt }))).code).toBe('slot_taken');
+    const slot = (await catalog.slots('pr_2', day, 'clinic'))[0]!;
+    const r = await desk.walkIn({ phone: '9000000001', name: 'New Walkin', providerId: 'pr_2', startsAt: slot.startsAt });
+    expect(r.customerCreated).toBe(true);
+    expect(r.booking).toMatchObject({ status: 'confirmed', payMode: 'at_clinic', mode: 'clinic' });
+    expect((await fail(desk.walkIn({ phone: '9000000001', name: 'New Walkin', providerId: 'pr_2', startsAt: slot.startsAt }))).code).toBe('slot_full');
+  });
+});
+
+describe('mock backend: walk-in privacy (consent)', () => {
+  const tomorrowSlot = async () => (await catalog.slots('pr_2', shiftYmd(todayYmd(), 1), 'clinic'))[0]!.startsAt;
+  it('masks an account with no visits here and hides its family', async () => {
+    await signInAs('desk@lakeshore.in');
+    const r = await desk.findPatients('9900011109'); // Neha Varma: never visited Lakeshore
+    expect(r).toMatchObject({ exists: true, consent: false, maskedName: 'N*** V***', customerName: null, patients: [], hiddenFamilyMembers: 3 });
+  });
+  it('shows only family members who booked here, and needs consent for anyone else', async () => {
+    await signInAs('desk@lakeshore.in');
+    const r = await desk.findPatients('+91 99000 11101'); // Arun Kumar
+    expect(r.customerName).toBe('Arun Kumar');
+    expect(r.patients.map((p) => p.name)).not.toContain('Rohan Kumar');
+    expect(r.hiddenFamilyMembers).toBe(1);
+    const startsAt = await tomorrowSlot();
+    expect((await fail(desk.walkIn({ phone: '9900011101', name: 'Rohan Kumar', providerId: 'pr_2', startsAt }))).code).toBe('consent_required');
+    // a listed member can be booked without consent
+    const listed = r.patients[0]!;
+    expect((await desk.walkIn({ phone: '9900011101', name: listed.name, patientId: listed.id, providerId: 'pr_2', startsAt })).booking.patient.id).toBe(listed.id);
+  });
+  it('consent code unlocks the full family list and the booking', async () => {
+    await signInAs('desk@lakeshore.in');
+    const ch = await desk.requestConsent('9900011109');
+    expect(ch.channel).toBe('whatsapp');
+    expect((await fail(desk.requestConsent('9900011109'))).code).toBe('resend_too_soon');
+    expect((await fail(desk.verifyConsent(ch.challengeId, '000000'))).code).toBe('invalid_code');
+    // a sign-in challenge cannot be used as a consent code (and vice versa)
+    expect((await fail(auth.verifyOtp(ch.challengeId, '123456'))).code).toBe('invalid_challenge');
+    const r = await desk.verifyConsent(ch.challengeId, '123456');
+    expect(r).toMatchObject({ consent: true, customerName: 'Neha Varma' });
+    expect(r.patients.map((p) => p.name).sort()).toEqual(['Isha Varma', 'Neha Varma', 'Ravi Varma']);
+    const b = await desk.walkIn({ phone: '9900011109', name: 'Isha Varma', patientId: r.patients.find((p) => p.name === 'Isha Varma')!.id, providerId: 'pr_2', startsAt: await tomorrowSlot() });
+    expect(b.customerCreated).toBe(false);
+    expect((await desk.findPatients('9900011109')).consent).toBe(true);
+  });
+  it('consent is per hospital', async () => {
+    await signInAs('desk@lakeshore.in');
+    const ch = await desk.requestConsent('9900011109');
+    await desk.verifyConsent(ch.challengeId, '123456');
+    await signInAs('desk@indirafamily.in');
+    expect((await desk.findPatients('9900011109')).consent).toBe(false);
   });
 });
 
@@ -115,10 +159,10 @@ describe('mock backend: hospital scope (§2)', () => {
     await signInAs('admin@indirafamily.in');
     const other = find((x) => x.hospitalId === 'h_lakeshore');
     expect((await hospital.bookings({ q: other.code })).items).toHaveLength(0);
-    expect((await fail(hospital.schedule('pr_1'))).status).toBe(404);
-    expect((await fail(hospital.updateProvider('pr_1', { name: 'Hacked' }))).status).toBe(404);
+    expect((await fail(hospital.schedule('pr_1'))).code).toBe('out_of_scope');
+    expect((await fail(hospital.updateProvider('pr_1', { name: 'Hacked' }))).code).toBe('out_of_scope');
     await signInAs('desk@indirafamily.in');
-    expect((await fail(desk.checkIn(other.id))).status).toBe(404);
+    expect((await fail(desk.checkIn(other.id))).code).toBe('out_of_scope');
   });
   it('role checks: front desk cannot edit doctors', async () => {
     await signInAs('desk@lakeshore.in');
@@ -130,6 +174,6 @@ describe('mock backend: hospital scope (§2)', () => {
     expect((await doctor.history(withGrant.patientId)).patient.id).toBe(withGrant.patientId);
     // consent switched off by the patient → history is refused
     mockDb().grants.splice(mockDb().grants.indexOf(withGrant), 1);
-    expect((await fail(doctor.history(withGrant.patientId))).code).toBe('no_consent');
+    expect((await fail(doctor.history(withGrant.patientId))).code).toBe('no_share_grant');
   });
 });

@@ -1,18 +1,19 @@
 // In-memory fake backend that obeys CONTRACT §3, §5, §6, §7 and the shared state machine.
 // Enabled with VITE_API_MOCK=1. Every handler is scoped to the caller's hospital.
-import { canTransition, CODE_PREFIX, DEFAULTS, refundFor, TERMINAL, type BookingStatus, type Role } from '@uh/shared';
+import { canTransition, CODE_PREFIX, DEFAULTS, nextStatuses, quote, refundFor, STATUS_LABEL, TERMINAL, type BookingStatus, type Role } from '@uh/shared';
 import type * as T from '@/api/types';
+import type * as W from '@/api/wire';
 import type { Transport } from '@/api/http';
 import { dayRange, istToUtc, istWeekday, shiftYmd, todayYmd, ymd } from '@/lib/format';
 import { settlementTotals } from '@/lib/settlement';
 import { toCsv } from '@/lib/csv';
 import { HOSPITAL_STAFF_ROLES } from '@/lib/roles';
-import { nextId, seed, type DB } from './db';
+import { nextId, seed, type DB, type DbPatient } from './db';
 
 export const MOCK_OTP = '123456';
 const REFRESH_KEY = 'uh_mock_refresh';
 
-const DB_KEY = 'uh_mock_db_v1';
+const DB_KEY = 'uh_mock_db_v2';
 const PERSIST = import.meta.env.MODE !== 'test' && typeof sessionStorage !== 'undefined';
 function load(): DB {
   if (PERSIST) {
@@ -55,42 +56,64 @@ function route(spec: string, h: Handler, auth = true) {
 const now = () => new Date();
 const iso = () => now().toISOString();
 const user = (c: Ctx) => c.user!;
-const need = (c: Ctx, roles: Role[]) => { if (!roles.includes(user(c).role)) throw err(403, 'forbidden', 'Your role cannot do this.'); };
+const need = (c: Ctx, roles: Role[]) => { if (!roles.includes(user(c).role)) throw err(403, 'forbidden', 'You cannot do this'); };
 const hid = (c: Ctx) => { const h = user(c).hospitalId; if (!h) throw err(403, 'forbidden', 'No hospital on this account.'); return h; };
-const audit = (_c: Ctx, _action: string, _entity: string, _id: string) => { /* AuditLog lives in the API; admin console reads it */ };
-function page<X>(items: X[], q: Record<string, string>): T.Page<X> {
-  const limit = Math.min(Number(q.limit) || 25, 200);
-  const off = Number(q.cursor) || 0;
-  const slice = items.slice(off, off + limit);
-  return { items: slice, nextCursor: off + limit < items.length ? String(off + limit) : null, total: items.length };
+const outOfScope = () => err(403, 'out_of_scope', 'This belongs to another hospital');
+/** Cursor = id of the last item (like the API's paginate()). */
+function page<X extends { id: string }>(items: X[], q: Record<string, string>): W.WPage<X> {
+  if (q.limit && !(Number(q.limit) >= 1 && Number(q.limit) <= 100)) throw err(400, 'validation_error', 'limit must be 1–100', 'limit');
+  const limit = Number(q.limit) || 20;
+  const start = q.cursor ? items.findIndex((x) => x.id === q.cursor) + 1 : 0;
+  const slice = items.slice(start, start + limit);
+  return { items: slice, nextCursor: start + limit < items.length ? slice[slice.length - 1]!.id : null };
 }
 const like = (s: string | null | undefined, q: string) => !!s && s.toLowerCase().includes(q.toLowerCase());
-function scopedBooking(c: Ctx, id: string) {
+const findBooking = (c: Ctx, id: string) => {
   const b = db.bookings.find((x) => x.id === id);
-  if (!b || b.hospitalId !== user(c).hospitalId) throw err(404, 'not_found', 'Booking not found.');
+  if (!b) throw err(404, 'not_found', 'Booking not found');
+  if (b.hospitalId !== user(c).hospitalId) throw outOfScope();
   return b;
-}
-function scopedProvider(c: Ctx, id: string) {
+};
+function ownProvider(c: Ctx, id: string) {
   const p = db.providers.find((x) => x.id === id);
-  if (!p || p.hospitalId !== hid(c)) throw err(404, 'not_found', 'Doctor not found.');
+  if (!p) throw err(404, 'not_found', 'Provider not found');
+  if (p.hospitalId !== hid(c)) throw outOfScope();
   return p;
 }
 const onDay = (b: T.Booking, day: string) => { const r = dayRange(day); const t = new Date(b.startsAt); return t >= r.from && t <= r.to; };
 const ACTIVE: BookingStatus[] = ['pending_payment', 'confirmed', 'collector_assigned'];
-/** Payouts go out on Tuesday: the first Tuesday on or after both the settlement week + 2 days and today. */
-const payoutDate = (periodTo: string) => {
-  let d = shiftYmd(ymd(periodTo), 2);
-  const t = todayYmd(); if (d < t) d = t;
-  while (istWeekday(istToUtc(d, '12:00')) !== 2) d = shiftYmd(d, 1);
-  return istToUtc(d, '11:00');
-};
 const minsOf = (hhmm: string) => { const [h, m] = hhmm.split(':').map(Number); return h! * 60 + m!; };
 const istMins = (isoStr: string) => { const [h, m] = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(isoStr)).split(':').map(Number); return h! * 60 + m!; };
+const dobFromAge = (age?: number) => (age == null ? null : `${now().getFullYear() - age - 1}-${String(now().getMonth() + 1).padStart(2, '0')}-01`);
+const e164 = (p: string) => `+${String(p).replace(/[^\d]/g, '')}`;
+const PHONE_RE = /^\+?[1-9][\d\s-]{9,16}$/;
+
+/** bookingDTO() of services/api/src/lib/dto.ts, plus per-endpoint extras. */
+function wb(b: T.Booking, role?: Role, extra: Partial<W.WBooking> = {}): W.WBooking {
+  const prov = b.providerId ? db.providers.find((p) => p.id === b.providerId) : undefined;
+  const h = db.hospitals.find((x) => x.id === b.hospitalId)!;
+  return {
+    id: b.id, code: b.code, type: b.type, mode: b.mode, status: b.status, statusLabel: STATUS_LABEL[b.status], patientId: b.patient.id, customerId: b.customerId,
+    hospitalId: b.hospitalId, branchId: b.branchId ?? null, providerId: b.providerId ?? null, labTestIds: b.labTestIds, startsAt: b.startsAt, endsAt: b.endsAt,
+    addressId: null, payMode: b.payMode, feePaise: b.feePaise, platformFeePaise: b.platformFeePaise, discountPaise: b.discountPaise, totalPaise: b.totalPaise,
+    paidAtClinic: b.payMode === 'at_clinic' && b.paid, notes: b.reason ?? b.notes ?? null, cancelReason: b.cancelReason ?? null, cancelledBy: b.cancelledBy ?? null,
+    followUpOfId: b.followUpOfId ?? null, rescheduledFromId: b.rescheduledFromId ?? null, rescheduleCount: 0, tokenNo: b.tokenNo ?? null, videoRoomId: b.videoRoomId ?? null,
+    collectorUserId: b.collectorUserId ?? null, collectorEtaMin: null, createdAt: b.createdAt,
+    patient: { id: b.patient.id, name: b.patient.name, relation: b.patient.relation ?? 'self' },
+    provider: prov ? { id: prov.id, name: prov.name, kind: prov.kind, qualification: prov.qualification, photoUrl: null } : null,
+    hospital: { id: h.id, name: h.name, area: h.area, city: h.city },
+    ...(b.labTestIds.length ? { labTests: b.labTestIds.map((i) => db.labTests.find((t) => t.id === i)!).filter(Boolean).map((t) => ({ id: t.id, name: t.name, priceP: t.priceP })) } : {}),
+    ...(role ? { nextActions: nextStatuses(b.type, b.mode, b.status, role) } : {}),
+    ...extra,
+  };
+}
+const wAddr = (b: T.Booking) => (b.address ? { line1: b.address, area: '', city: '', pincode: '' } : null);
+const affected = (b: T.Booking): W.WAffected => ({ id: b.id, code: b.code, startsAt: b.startsAt, mode: b.mode, status: b.status, patientName: b.patient.name });
 
 /** The single gate for every state change (§5). Writes a BookingEvent and runs side effects. */
 export function transition(b: T.Booking, to: BookingStatus, actor: { id: string | null; role: Role; name?: string }, reason?: string) {
   const chk = canTransition(b.type, b.mode, b.status, to, actor.role);
-  if (!chk.ok) throw err(chk.code === 'forbidden' ? 403 : 409, chk.code, chk.code === 'forbidden' ? `A ${actor.role.replace('_', ' ')} cannot move this booking to ${to}.` : `Cannot move from ${b.status} to ${to}.`);
+  if (!chk.ok) throw err(chk.code === 'forbidden' ? 403 : 409, chk.code, chk.code === 'forbidden' ? `A ${actor.role.replace('_', ' ')} cannot move this booking to ${to}` : `Cannot move from ${b.status} to ${to}`);
   db.events.push({ id: nextId(db, 'ev'), bookingId: b.id, from: b.status, to, actorUserId: actor.id, actorName: actor.name, actorRole: actor.role, reason: reason ?? null, at: iso() });
   b.status = to;
   if (to === 'checked_in') b.checkedInAt = iso();
@@ -102,28 +125,25 @@ export function transition(b: T.Booking, to: BookingStatus, actor: { id: string 
       db.refunds.push({ id: nextId(db, 'rf'), paymentId: pay.id, bookingId: b.id, bookingCode: b.code, amountPaise: r.refundPaise, reason: r.rule, initiatedBy: actor.id ?? 'system', status: 'pending', gatewayRefundId: null, utr: null, createdAt: iso() });
       pay.status = 'refunded';
     }
-    const weekAgo = now().getTime() - 7 * 86400000;
-    const recent = db.events.filter((e) => e.to === 'cancelled_by_clinic' && new Date(e.at).getTime() > weekAgo && db.bookings.find((x) => x.id === e.bookingId)?.hospitalId === b.hospitalId).length;
-    if (recent >= 3) db.hospitals.find((h) => h.id === b.hospitalId)!.review = true;
   }
   return b;
 }
 const actorOf = (c: Ctx) => ({ id: user(c).id, role: user(c).role, name: user(c).name });
 
 // ---------------------------------------------------------------- slots & conflicts
-function slotsFor(providerId: string, day: string, mode: 'clinic' | 'video'): T.Slot[] {
+function slotsFor(providerId: string, day: string, mode: 'clinic' | 'video', blocksOverride?: T.ScheduleBlock[]): W.WSlot[] {
   const wd = istWeekday(istToUtc(day, '12:00'));
-  const blocks = db.schedules.filter((s) => s.providerId === providerId && s.weekday === wd && s.mode === mode);
+  const blocks = (blocksOverride ?? db.schedules.filter((s) => s.providerId === providerId)).filter((s) => s.weekday === wd && s.mode === mode);
   const leaves = db.leaves.filter((l) => l.providerId === providerId);
-  const out: T.Slot[] = [];
+  const out: W.WSlot[] = [];
   for (const bl of blocks) {
     for (let m = minsOf(bl.start); m + bl.slotMinutes <= minsOf(bl.end); m += bl.slotMinutes) {
       const hh = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
       const s = istToUtc(day, hh); const e = new Date(new Date(s).getTime() + bl.slotMinutes * 60000).toISOString();
-      if (new Date(s) < now()) continue;
-      if (leaves.some((l) => new Date(s) < new Date(l.to) && new Date(e) > new Date(l.from))) continue;
-      const taken = db.bookings.filter((b) => b.providerId === providerId && b.startsAt === s && !TERMINAL.includes(b.status)).length;
-      if (taken < bl.perSlot) out.push({ startsAt: s, endsAt: e, left: bl.perSlot - taken });
+      const past = new Date(s) < now();
+      const onLeave = leaves.some((l) => new Date(s) < new Date(l.to) && new Date(e) > new Date(l.from));
+      const booked = db.bookings.filter((b) => b.providerId === providerId && b.startsAt === s && !TERMINAL.includes(b.status)).length;
+      out.push({ startsAt: s, endsAt: e, mode, branchId: bl.branchId ?? null, capacity: bl.perSlot, booked, available: !past && !onLeave && booked < bl.perSlot });
     }
   }
   return out.sort((a, b) => a.startsAt.localeCompare(b.startsAt));
@@ -133,18 +153,15 @@ const fitsBlocks = (b: T.Booking, blocks: T.ScheduleBlock[]) => {
   return blocks.some((bl) => bl.weekday === wd && bl.mode === (b.mode === 'video' ? 'video' : 'clinic') && m >= minsOf(bl.start) && m < minsOf(bl.end));
 };
 const upcomingFor = (providerId: string) => db.bookings.filter((b) => b.providerId === providerId && ACTIVE.includes(b.status) && new Date(b.startsAt) > now());
-function cancelAffected(list: T.Booking[], c: Ctx, reason: string) {
-  for (const b of list) transition(b, 'cancelled_by_clinic', actorOf(c), reason); // WhatsApp + refund are outbox side effects in the real API
-  return list.length;
-}
-function addLeave(c: Ctx, providerId: string, body: { from: string; to: string; reason: string }, apply: boolean) {
-  if (!body.from || !body.to || new Date(body.to) <= new Date(body.from)) throw err(400, 'validation', 'End must be after start.', 'to');
+const cancelAsClinic = (list: T.Booking[], c: Ctx, reason: string) => list.map((b) => transition(b, 'cancelled_by_clinic', actorOf(c), reason).id);
+function addLeave(c: Ctx, providerId: string, body: { from: string; to: string; reason?: string }, apply: boolean): W.WLeaveResult {
+  if (!body?.from || !body?.to || !(new Date(body.to) > new Date(body.from))) throw err(400, 'validation_error', 'from must be before to', 'to');
   const hit = upcomingFor(providerId).filter((b) => new Date(b.startsAt) < new Date(body.to) && new Date(b.endsAt) > new Date(body.from));
-  if (hit.length && !apply) throw err(409, 'affected_bookings', `${hit.length} booking(s) fall inside this leave.`, undefined, { bookings: hit });
-  const leave: T.Leave = { id: nextId(db, 'lv'), providerId, from: body.from, to: body.to, reason: body.reason || 'Leave' };
+  if (hit.length && !apply) throw err(409, 'affected_bookings', `${hit.length} booking(s) fall in this leave`, undefined, { bookings: hit.map(affected) });
+  const leave: T.Leave = { id: nextId(db, 'lv'), providerId, from: body.from, to: body.to, reason: body.reason ?? '' };
   db.leaves.push(leave);
-  const cancelled = cancelAffected(hit, c, `Doctor on leave: ${leave.reason}`);
-  return { leave, cancelled };
+  const cancelled = cancelAsClinic(hit, c, `Doctor on leave${body.reason ? `: ${body.reason}` : ''}`);
+  return { id: leave.id, from: leave.from, to: leave.to, reason: leave.reason || null, cancelledBookingIds: cancelled };
 }
 
 // ---------------------------------------------------------------- settlements (for hospital payouts)
@@ -167,430 +184,553 @@ function buildSettlements(d: DB, at: Date) {
 }
 
 // ---------------------------------------------------------------- auth (§3)
+const userDTO = (u: T.User): W.WUser => ({ id: u.id, phone: u.phone ?? null, email: u.email ?? null, name: u.name, role: u.role, hospitalId: u.hospitalId ?? null, gender: null, dob: null, city: null, profileComplete: true });
 const findStaff = (target: string) => {
   const t = target.trim().toLowerCase();
   const digits = t.replace(/\D/g, '');
   return db.users.find((u) => u.role !== 'customer' && ((u.email && u.email.toLowerCase() === t) || (u.phone && digits.length >= 10 && u.phone.replace(/\D/g, '').endsWith(digits.slice(-10)))));
 };
+/** sendOtp() of services/api/src/services/otp.ts (purpose sign_in or desk_consent). */
+function sendOtp(userId: string, target: string, channel: T.OtpChannel, deliveredTo: string, purpose: string, hospitalId?: string): W.WOtpSend {
+  const t = Date.now();
+  const recent = db.otps.filter((o) => o.target === target && t - o.createdAt < 3600_000);
+  const last = recent[recent.length - 1];
+  if (last && t - last.createdAt < 30_000) { const wait = Math.ceil((30_000 - (t - last.createdAt)) / 1000); throw err(429, 'resend_too_soon', `Please wait ${wait}s before asking for a new code`, undefined, { retryAfterSec: wait }); }
+  if (recent.length >= 5) throw err(429, 'otp_limit', 'Too many codes requested. Try again in an hour.');
+  const o = { id: nextId(db, 'otp'), target, channel, userId, attempts: 0, createdAt: t, expiresAt: t + 5 * 60_000, purpose, hospitalId } as DB['otps'][number];
+  db.otps.push(o);
+  return { challengeId: o.id, channel, deliveredTo, expiresAt: new Date(o.expiresAt).toISOString(), resendAfterSec: 30 };
+}
+function verifyOtp(challengeId: string, code: string, purpose: string, hospitalId?: string) {
+  const o = db.otps.find((x) => x.id === challengeId) as (DB['otps'][number] & { purpose?: string; hospitalId?: string }) | undefined;
+  if (!o || o.consumedAt || (o.purpose ?? 'sign_in') !== purpose || (hospitalId && o.hospitalId !== hospitalId)) throw err(400, 'invalid_challenge', 'This code is no longer valid. Ask for a new one.');
+  if (Date.now() > o.expiresAt) throw err(400, 'otp_expired', 'This code has expired. Ask for a new one.');
+  if (o.attempts >= 5) throw err(429, 'too_many_attempts', 'Too many wrong tries. Ask for a new code.');
+  if (!/^\d{6}$/.test(String(code))) throw err(400, 'validation_error', 'Enter the 6-digit code', 'code');
+  if (String(code) !== MOCK_OTP) {
+    o.attempts++;
+    const left = 5 - o.attempts;
+    throw err(400, 'invalid_code', left > 0 ? `Wrong code. ${left} ${left === 1 ? 'try' : 'tries'} left.` : 'Wrong code. Ask for a new one.', 'code', { attemptsLeft: left });
+  }
+  o.consumedAt = Date.now();
+  return o;
+}
+const mask = (t: string) => (t.includes('@') ? t.replace(/^(.).*(@.*)$/, '$1***$2') : t.replace(/^(\+\d{2})\d+(\d{3})$/, '$1•••••$2'));
 route('POST /auth/otp/send', (c) => {
-  const { target, channel } = c.body ?? {};
-  if (!target || typeof target !== 'string') throw err(400, 'validation', 'Enter your phone number or email.', 'target');
-  if (channel !== 'whatsapp' && channel !== 'email') throw err(400, 'validation', 'Pick WhatsApp or email.', 'channel');
+  const { target, channel = 'whatsapp' } = c.body ?? {};
+  if (!target || typeof target !== 'string') throw err(400, 'validation_error', 'Enter your phone number or email', 'target');
   const u = findStaff(target);
   if (!u) throw err(404, 'not_found', 'No staff account uses this phone or email. Ask your admin to invite you.', 'target');
   if (u.status === 'disabled') throw err(403, 'account_disabled', 'This account has been disabled. Ask your admin.');
-  if (channel === 'email' && !u.email) throw err(400, 'validation', 'No email on this account. Use WhatsApp.', 'channel');
-  if (channel === 'whatsapp' && u.phone?.endsWith('0005')) throw err(502, 'channel_failed', 'WhatsApp could not deliver the code. Try email instead.');
-  const t = Date.now();
-  const recent = db.otps.filter((o) => o.userId === u.id && t - o.createdAt < 3600_000);
-  const last = recent[recent.length - 1];
-  if (last && t - last.createdAt < 30_000) throw err(429, 'resend_too_soon', 'Please wait before asking for a new code.', undefined, { retryAfterSec: Math.ceil((30_000 - (t - last.createdAt)) / 1000) });
-  if (recent.length >= 5) throw err(429, 'rate_limited', 'Too many codes this hour. Try again later.');
-  const o = { id: nextId(db, 'otp'), target, channel, userId: u.id, attempts: 0, createdAt: t, expiresAt: t + 5 * 60_000 } as DB['otps'][number];
-  db.otps.push(o);
-  return { challengeId: o.id, channel, resendAfterSec: 30, expiresInSec: 300, devCode: MOCK_OTP } satisfies T.OtpSendResult;
+  if (channel === 'whatsapp' && target.includes('@')) throw err(400, 'phone_required', 'WhatsApp codes need a phone number', 'target');
+  if (channel === 'email' && !u.email) throw err(400, 'email_required', 'Enter the email address to send the code to', 'email');
+  if (channel === 'whatsapp' && u.phone?.endsWith('0005')) throw err(502, 'channel_failed', 'We could not send the code on WhatsApp. Try email instead.');
+  return sendOtp(u.id, target.trim().toLowerCase(), channel, mask(channel === 'email' ? u.email! : u.phone!), 'sign_in');
 }, false);
-route('POST /auth/otp/verify', (c) => {
-  const o = db.otps.find((x) => x.id === c.body?.challengeId);
-  if (!o || o.consumedAt) throw err(400, 'invalid_challenge', 'This code has expired. Ask for a new one.');
-  if (Date.now() > o.expiresAt) throw err(410, 'expired', 'This code has expired. Ask for a new one.');
-  if (o.attempts >= 5) throw err(423, 'locked', 'Too many wrong codes. Ask for a new code.');
-  if (String(c.body?.code) !== MOCK_OTP) {
-    o.attempts++;
-    if (o.attempts >= 5) throw err(423, 'locked', 'Too many wrong codes. Ask for a new code.');
-    throw err(400, 'invalid_code', `Wrong code. ${5 - o.attempts} tries left.`, 'code', { attemptsLeft: 5 - o.attempts });
-  }
-  o.consumedAt = Date.now();
-  const s = { id: nextId(db, 'ses'), userId: o.userId };
+const issue = (userId: string) => {
+  const s = { id: nextId(db, 'ses'), userId };
   db.sessions.push(s);
   refreshCookie = s.id; try { sessionStorage.setItem(REFRESH_KEY, s.id); } catch { /* */ }
-  return { access: `mock.${s.id}`, user: db.users.find((u) => u.id === o.userId)!, isNew: false } satisfies T.OtpVerifyResult;
+  return { access: `mock.${s.id}`, refresh: `r.${s.id}`, accessExpiresIn: 900 };
+};
+route('POST /auth/otp/verify', (c) => {
+  const o = verifyOtp(c.body?.challengeId, c.body?.code, 'sign_in');
+  return { ...issue(o.userId), user: userDTO(db.users.find((u) => u.id === o.userId)!), isNew: false } satisfies W.WAuth;
 }, false);
 route('POST /auth/refresh', () => {
   const s = db.sessions.find((x) => x.id === refreshCookie && !x.revoked);
-  if (!s) throw err(401, 'unauthenticated', 'Session expired.');
+  if (!s) throw err(401, 'unauthorized', 'No refresh token');
   const u = db.users.find((x) => x.id === s.userId);
-  if (!u || u.status !== 'active') throw err(401, 'unauthenticated', 'Session expired.');
-  // rotate
+  if (!u || u.status !== 'active') throw err(401, 'unauthorized', 'Session expired');
   s.revoked = true;
-  const n = { id: nextId(db, 'ses'), userId: s.userId };
-  db.sessions.push(n); refreshCookie = n.id; try { sessionStorage.setItem(REFRESH_KEY, n.id); } catch { /* */ }
-  return { access: `mock.${n.id}` };
+  return { ...issue(s.userId), user: userDTO(u), isNew: false };
 }, false);
-route('POST /auth/logout', (c) => {
+route('POST /auth/logout', () => {
   const s = db.sessions.find((x) => x.id === refreshCookie); if (s) s.revoked = true;
   refreshCookie = null; try { sessionStorage.removeItem(REFRESH_KEY); } catch { /* */ }
-  void c; return null;
+  return { ok: true };
 }, false);
-route('GET /me', (c) => user(c));
-route('PATCH /me', (c) => Object.assign(user(c), { name: c.body.name ?? user(c).name, email: c.body.email ?? user(c).email }));
+route('GET /me', (c): W.WMe => { const h = db.hospitals.find((x) => x.id === user(c).hospitalId); return { ...userDTO(user(c)), hospital: h ? { id: h.id, name: h.name, status: h.status, type: h.type } : null }; });
 
 // ---------------------------------------------------------------- catalog
-route('GET /specialties', () => db.specialties);
+route('GET /specialties', () => ({ items: db.specialties.map((s) => ({ ...s, icon: null })), nextCursor: null }), false);
 const DIET_VIDEOS: T.DietVideo[] = [
   ['Ragi dosa', 'Karnataka', ['diabetes', 'veg']], ['Kerala fish curry, less oil', 'Kerala', ['heart', 'nonveg']], ['Moong dal chilla', 'North', ['weight', 'veg']],
   ['Avial', 'Kerala', ['veg']], ['Sprouts poha', 'Maharashtra', ['weight', 'veg']], ['Sambar with red rice', 'Kerala', ['diabetes', 'veg']], ['Oats upma', 'South', ['weight', 'veg']],
   ['Light chicken stew', 'Kerala', ['nonveg']], ['Methi thepla', 'Gujarat', ['diabetes', 'veg']], ['Sunday meal prep: 5 lunches', 'South', ['weight']],
 ].map(([d, r, t], i) => ({ id: `dv_${i + 1}`, title: `${d} in 10 minutes`, dishName: d as string, region: r as string, dietTags: t as string[], youtubeId: `uhdiet${i + 1}`, durationSec: 300 + i * 40 }));
-route('GET /diet/videos', (c) => page(DIET_VIDEOS.filter((v) => !c.query.q || like(v.title, c.query.q) || v.dietTags.includes(c.query.q)), c.query));
-route('GET /providers/:id/slots', (c) => slotsFor(c.params.id!, c.query.date || todayYmd(), (c.query.mode as 'clinic' | 'video') || 'clinic'));
+route('GET /diet/videos', (c) => page(DIET_VIDEOS.filter((v) => !c.query.q || like(v.title, c.query.q) || v.dietTags.includes(c.query.q)), c.query), false);
+route('GET /providers/:id/slots', (c) => {
+  if (!db.providers.some((p) => p.id === c.params.id)) throw err(404, 'not_found', 'Provider not found');
+  const date = c.query.date || todayYmd();
+  return { date, slots: slotsFor(c.params.id!, date, (c.query.mode as 'clinic' | 'video') || 'clinic') };
+}, false);
 
 // ---------------------------------------------------------------- hospital (§7, scoped)
 const HADMIN: Role[] = ['hospital_admin'];
-function onboardingState(h: string): T.OnboardingState {
+const STAFF_READ: Role[] = ['hospital_admin', 'front_desk', 'lab_staff'];
+function onboardingState(h: string): W.WOnboarding {
   const ob = db.onboarding[h] ?? (db.onboarding[h] = { completed: [], draft: {} });
-  return { hospital: db.hospitals.find((x) => x.id === h)!, completed: [...ob.completed].sort(), documents: db.documents.filter((d) => d.hospitalId === h), draft: ob.draft };
+  const hosp = db.hospitals.find((x) => x.id === h)!;
+  const docs = db.documents.filter((d) => d.hospitalId === h);
+  const has = (k: string) => docs.some((d) => d.kind === k && d.status !== 'rejected');
+  const steps = [
+    { step: 1, key: 'details', title: 'Hospital details', done: ob.completed.includes(1) },
+    { step: 2, key: 'licences', title: 'Licences and registrations', done: has('clinical_establishment') || (hosp.type === 'lab' && has('lab_accreditation')) },
+    { step: 3, key: 'doctors', title: 'Doctors', done: hosp.type === 'lab' ? true : db.providers.some((p) => p.hospitalId === h) },
+    { step: 4, key: 'lab', title: 'Lab', done: ob.completed.includes(4) },
+    { step: 5, key: 'bank', title: 'Bank and GST', done: !!(hosp.gstin && hosp.pan) },
+    { step: 6, key: 'agreement', title: 'Agreement', done: ob.completed.includes(6) },
+  ];
+  return {
+    hospital: { id: hosp.id, name: hosp.name, slug: hosp.slug, type: hosp.type, status: hosp.status, city: hosp.city, area: hosp.area, gstin: hosp.gstin ?? null, pan: hosp.pan ?? null, bankLinked: !!hosp.bankAccountRef, rejectReason: null, commissionBps: hosp.commissionBps },
+    steps, documents: docs.map((d) => ({ id: d.id, kind: d.kind, fileName: d.fileName ?? null, status: d.status, expiresAt: d.expiresAt ?? null, note: d.note ?? null })),
+  };
 }
+const v = (cond: unknown, msg: string, field: string) => { if (!cond) throw err(400, 'validation_error', msg, field); };
 route('GET /hospital/onboarding', (c) => { need(c, HADMIN); return onboardingState(hid(c)); });
 route('PUT /hospital/onboarding/:step', (c) => {
   need(c, HADMIN);
-  const h = hid(c); const step = Number(c.params.step);
-  if (!(step >= 1 && step <= 6)) throw err(404, 'not_found', 'Unknown step.');
+  const h = hid(c); const step = Number(c.params.step); const b = c.body ?? {};
+  if (!(step >= 1 && step <= 6)) throw err(400, 'validation_error', 'Unknown step', 'step');
   const hosp = db.hospitals.find((x) => x.id === h)!;
+  if (hosp.status === 'in_review') throw err(422, 'in_review', 'Your application is being reviewed; changes are locked');
   const ob = db.onboarding[h] ?? (db.onboarding[h] = { completed: [], draft: {} });
-  const key = (['details', 'details', 'doctors', 'lab', 'bank', 'agreement'] as const)[step - 1];
-  const data = c.body?.data ?? {};
-  if (step !== 2) ob.draft[key] = { ...(ob.draft[key] ?? {}), ...data };
-  if (c.body?.submit) {
-    if (step === 1 && !data.name) throw err(400, 'validation', 'Hospital name is required.', 'name');
-    if (step === 2) {
-      const docs = db.documents.filter((d) => d.hospitalId === h && d.status !== 'rejected');
-      for (const k of ['clinical_establishment', 'pan'] as const) if (!docs.some((d) => d.kind === k)) throw err(400, 'validation', 'Upload all required documents first.', k);
-    }
-    if (step === 5) {
-      if (!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(String(data.gstin ?? ''))) throw err(400, 'validation', 'Enter a valid 15-character GSTIN.', 'gstin');
-      hosp.gstin = String(data.gstin); hosp.pan = String(data.pan ?? hosp.pan ?? '') || null;
-      hosp.bankAccountRef = hosp.bankAccountRef ?? `acc_${h.slice(2, 8)}${db.n}`; // the API creates the Razorpay linked account; raw numbers never stored
-      delete (ob.draft.bank as Record<string, unknown>).accountNumber;
-    }
-    if (step === 1) Object.assign(hosp, { name: data.name, type: data.type ?? hosp.type, city: data.city ?? hosp.city, area: data.area ?? hosp.area, about: data.about ?? hosp.about });
-    if (step === 6) {
-      if (!data.accepted) throw err(400, 'validation', 'Accept the partner agreement to finish.', 'accepted');
-      if (hosp.status === 'draft' || hosp.status === 'rejected') hosp.status = 'in_review';
-    }
-    if (!ob.completed.includes(step)) ob.completed.push(step);
+  if (step === 1) {
+    v(typeof b.name === 'string' && b.name.trim().length >= 2, 'Hospital name is required', 'name');
+    v(['hospital', 'clinic', 'lab', 'diet_center'].includes(b.type), 'Pick a type', 'type');
+    v(b.city && b.area, 'City and area are required', 'city');
+    Object.assign(hosp, { name: b.name, type: b.type, city: b.city, area: b.area, about: b.about ?? hosp.about });
+  } else if (step === 2) {
+    v(Array.isArray(b.documents) && b.documents.length, 'Add at least one document', 'documents');
+  } else if (step === 4) {
+    v(typeof b.offersLab === 'boolean', 'offersLab is required', 'offersLab');
+    for (const p of b.homePincodes ?? []) v(/^\d{6}$/.test(p), `Pincode ${p} is not 6 digits`, 'homePincodes');
+  } else if (step === 5) {
+    v(/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(String(b.gstin ?? '')), 'Invalid GSTIN', 'gstin');
+    v(/^[A-Z]{5}\d{4}[A-Z]$/.test(String(b.pan ?? '')), 'Invalid PAN', 'pan');
+    hosp.gstin = b.gstin; hosp.pan = b.pan;
+  } else if (step === 6) {
+    v(b.acceptAgreement === true, 'Accept the partner agreement', 'acceptAgreement');
+    v(typeof b.signatoryName === 'string' && b.signatoryName.trim().length >= 2, 'Signatory name is required', 'signatoryName');
+    const missing = onboardingState(h).steps.filter((s) => s.step < 6 && !s.done).map((s) => s.title);
+    if (missing.length) throw err(422, 'onboarding_incomplete', `Finish these first: ${missing.join(', ')}`, undefined, { missing });
+    hosp.status = 'in_review';
   }
-  audit(c, 'onboarding.save', 'Hospital', h);
+  if (!ob.completed.includes(step)) ob.completed.push(step);
   return onboardingState(h);
 });
-route('POST /hospital/documents/presign', (c) => { need(c, HADMIN); const key = `partners/${hid(c)}/${c.body.kind}-${Date.now()}-${c.body.fileName}`; return { uploadUrl: `mock://upload/${key}`, fileKey: key }; });
+route('POST /uploads/presign', (c) => {
+  v(['partner_document', 'lab_report', 'provider_photo', 'hospital_photo'].includes(c.body?.purpose), 'Unknown purpose', 'purpose');
+  v(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'].includes(c.body?.contentType), 'Unsupported file type', 'contentType');
+  const key = `${c.body.purpose}/${user(c).hospitalId ?? user(c).id}/${Date.now()}-${c.body.fileName ?? 'file'}`;
+  return { key, uploadUrl: `mock://upload/${key}`, method: 'PUT', headers: { 'content-type': c.body.contentType }, expiresInSec: 300 } satisfies W.WPresign;
+});
 route('POST /hospital/documents', (c) => {
   need(c, HADMIN);
   const h = hid(c);
-  db.documents = db.documents.filter((d) => !(d.hospitalId === h && d.kind === c.body.kind));
+  if (!String(c.body?.fileKey ?? '').includes(`/${h}/`)) throw err(403, 'out_of_scope', 'That file was not uploaded by your hospital');
   const d: T.PartnerDocument = { id: nextId(db, 'doc'), hospitalId: h, kind: c.body.kind, fileKey: c.body.fileKey, fileName: c.body.fileName, status: 'uploaded', expiresAt: c.body.expiresAt ?? null, note: null, uploadedAt: iso() };
-  db.documents.push(d); return d;
+  db.documents.push(d);
+  return { id: d.id, kind: d.kind, status: d.status };
 });
-route('GET /hospital/dashboard', (c): T.HospitalDashboard => {
-  need(c, HADMIN);
+route('GET /hospital/documents', (c) => { need(c, HADMIN); return { items: onboardingState(hid(c)).documents, nextCursor: null }; });
+route('GET /hospital/dashboard', (c): W.WDashboard => {
+  need(c, STAFF_READ);
   const h = hid(c); const day = todayYmd();
   const todays = db.bookings.filter((b) => b.hospitalId === h && onDay(b, day));
-  const wk = now().getTime() - 7 * 86400000;
-  const revenue = db.bookings.filter((b) => b.hospitalId === h && b.paid && new Date(b.startsAt).getTime() > wk && !['cancelled_by_clinic', 'cancelled_by_patient'].includes(b.status)).reduce((a, b) => a + b.feePaise - b.discountPaise, 0);
-  const next = db.settlements.filter((s) => s.hospitalId === h && s.status === 'approved').sort((a, b) => b.periodFrom.localeCompare(a.periodFrom))[0];
-  const wd = istWeekday(istToUtc(day, '12:00'));
+  const byStatus: Record<string, number> = {};
+  for (const b of todays) byStatus[b.status] = (byStatus[b.status] ?? 0) + 1;
+  const wkStart = (() => { const wd = istWeekday(istToUtc(day, '12:00')); return dayRange(shiftYmd(day, -((wd + 6) % 7))).from; })();
+  const weekGross = db.bookings.filter((b) => b.hospitalId === h && b.paid && new Date(b.startsAt) >= wkStart && ['completed', 'report_ready'].includes(b.status)).reduce((a, b) => a + b.feePaise - b.discountPaise, 0);
+  const last = db.settlements.filter((s) => s.hospitalId === h).sort((a, b) => b.periodFrom.localeCompare(a.periodFrom))[0];
+  const hosp = db.hospitals.find((x) => x.id === h)!;
   return {
-    hospital: db.hospitals.find((x) => x.id === h)!,
-    bookingsToday: todays.filter((b) => !['cancelled_by_patient', 'cancelled_by_clinic', 'payment_failed'].includes(b.status)).length,
-    checkedIn: todays.filter((b) => b.checkedInAt).length, noShows: todays.filter((b) => b.status === 'no_show').length, revenueWeekPaise: revenue,
-    doctorsToday: db.providers.filter((p) => p.hospitalId === h && p.status !== 'inactive').map((p) => {
-      const blocks = db.schedules.filter((s) => s.providerId === p.id && s.weekday === wd);
-      const slots = blocks.reduce((a, s) => a + Math.floor((minsOf(s.end) - minsOf(s.start)) / s.slotMinutes) * s.perSlot, 0);
-      const onLeave = p.status === 'on_leave' || db.leaves.some((l) => l.providerId === p.id && new Date(l.from) <= now() && new Date(l.to) >= now());
-      return { providerId: p.id, name: p.name, specialty: db.specialties.find((s) => s.id === p.specialtyIds[0])?.name ?? '—', slots: onLeave ? 0 : slots,
-        booked: todays.filter((b) => b.providerId === p.id && !['cancelled_by_patient', 'cancelled_by_clinic'].includes(b.status)).length,
-        status: onLeave ? 'on_leave' : !blocks.length ? 'off' : blocks.every((b) => b.mode === 'video') ? 'video_only' : 'on_duty' };
-    }),
-    lab: { homeVisits: todays.filter((b) => b.type === 'lab' && b.mode === 'home').length, collected: todays.filter((b) => b.type === 'lab' && ['sample_collected', 'processing', 'report_ready'].includes(b.status)).length,
-      reportsDue: todays.filter((b) => b.type === 'lab' && ['sample_collected', 'processing'].includes(b.status)).length },
-    nextPayout: next ? { amountPaise: next.netPaise, date: payoutDate(next.periodTo) } : null,
+    hospital: { name: hosp.name, status: hosp.status, reviewFlag: !!hosp.review },
+    today: { bookings: todays.filter((b) => !['payment_failed', 'rescheduled', 'pending_payment'].includes(b.status)).length, byStatus },
+    weekGrossPaise: weekGross, unsettledPaise: Math.round(weekGross * 0.88),
+    lastSettlement: last ? { id: last.id, periodFrom: last.periodFrom, netPaise: last.netPaise, status: last.status } : null, rating: 4.6,
   };
 });
+const providerDTO = (p: T.Provider): W.WProvider => ({ ...p, userId: p.userId ?? null, about: p.about ?? null, photoUrl: p.photoUrl ?? null });
 route('GET /hospital/providers', (c) => {
-  need(c, HADMIN.concat(['front_desk', 'lab_staff']));
+  need(c, STAFF_READ);
   let list = db.providers.filter((p) => p.hospitalId === hid(c));
-  if (c.query.q) list = list.filter((p) => like(p.name, c.query.q!) || like(p.qualification, c.query.q!));
+  if (c.query.q) list = list.filter((p) => like(p.name, c.query.q!));
   if (c.query.kind) list = list.filter((p) => p.kind === c.query.kind);
-  if (c.query.status) list = list.filter((p) => p.status === c.query.status);
-  return page(list, c.query);
+  return page([...list].sort((a, b) => a.name.localeCompare(b.name)).map(providerDTO), c.query);
 });
-route('GET /hospital/providers/:id', (c) => { need(c, HADMIN); return scopedProvider(c, c.params.id!); });
+route('GET /hospital/providers/:id', (c) => { need(c, STAFF_READ); const p = ownProvider(c, c.params.id!); return { ...providerDTO(p), schedule: db.schedules.filter((s) => s.providerId === p.id) }; });
 const validateProvider = (b: Partial<T.ProviderInput>, partial: boolean) => {
-  if (!partial || b.name !== undefined) if (!b.name || b.name.trim().length < 3) throw err(400, 'validation', 'Name is required.', 'name');
-  if (b.clinicFeePaise !== undefined && (b.clinicFeePaise < 0 || !Number.isInteger(b.clinicFeePaise))) throw err(400, 'validation', 'Fee must be a whole number of paise.', 'clinicFeePaise');
-  if (b.videoFeePaise !== undefined && b.videoFeePaise < 0) throw err(400, 'validation', 'Fee cannot be negative.', 'videoFeePaise');
+  if (!partial || b.name !== undefined) v(b.name && b.name.trim().length >= 2, 'Name is required', 'name');
+  if (!partial || b.qualification !== undefined) v(b.qualification && b.qualification.trim().length >= 2, 'Qualification is required', 'qualification');
+  if (!partial || b.registrationNo !== undefined) v(b.registrationNo && b.registrationNo.trim().length >= 2, 'Registration number is required', 'registrationNo');
+  for (const k of ['clinicFeePaise', 'videoFeePaise'] as const) if (b[k] !== undefined) v(Number.isInteger(b[k]) && b[k]! >= 0, 'Fee must be whole paise', k);
+  for (const s of b.specialtyIds ?? []) if (!db.specialties.some((x) => x.id === s)) throw err(400, 'unknown_specialty', 'Unknown specialty', 'specialtyIds');
 };
 route('POST /hospital/providers', (c) => {
   need(c, HADMIN); validateProvider(c.body, false);
-  const p: T.Provider = { ...c.body, id: nextId(db, 'pr'), hospitalId: hid(c), ratingAvg: 0, ratingCount: 0, userId: null, photoUrl: null };
-  db.providers.push(p); audit(c, 'provider.create', 'Provider', p.id); return p;
+  const { phone: _p, email: _e, ...b } = c.body;
+  const p: T.Provider = { experienceYears: 0, languages: ['en'], specialtyIds: [], clinicFeePaise: 0, videoFeePaise: 0, freeFollowUpDays: 7, status: 'active', ...b, id: nextId(db, 'pr'), hospitalId: hid(c), ratingAvg: 0, ratingCount: 0, userId: null, photoUrl: null };
+  db.providers.push(p); return providerDTO(p);
 });
-route('PATCH /hospital/providers/:id', (c) => { need(c, HADMIN); validateProvider(c.body, true); const p = scopedProvider(c, c.params.id!); Object.assign(p, c.body); return p; });
-route('DELETE /hospital/providers/:id', (c) => {
-  need(c, HADMIN); const p = scopedProvider(c, c.params.id!);
-  if (upcomingFor(p.id).length) throw err(409, 'has_bookings', 'This doctor has upcoming bookings. Mark them inactive or add leave first.');
-  p.status = 'inactive'; return null;
+route('PATCH /hospital/providers/:id', (c) => {
+  need(c, HADMIN);
+  const { kind: _k, phone: _p, email: _e, ...b } = c.body ?? {};
+  validateProvider(b, true);
+  return providerDTO(Object.assign(ownProvider(c, c.params.id!), b));
 });
-route('GET /hospital/providers/:id/schedule', (c) => { need(c, HADMIN); scopedProvider(c, c.params.id!); return { blocks: db.schedules.filter((s) => s.providerId === c.params.id) }; });
+route('DELETE /hospital/providers/:id', (c) => { need(c, HADMIN); ownProvider(c, c.params.id!).status = 'inactive'; return { ok: true }; });
+const scheduleDTO = (s: T.ScheduleBlock & { id: string }): W.WScheduleRow => ({ id: s.id, weekday: s.weekday, start: s.start, end: s.end, mode: s.mode, slotMinutes: s.slotMinutes, perSlot: s.perSlot, branchId: s.branchId ?? null });
+route('GET /hospital/providers/:id/schedule', (c): W.WSchedule => {
+  need(c, STAFF_READ); const p = ownProvider(c, c.params.id!);
+  return {
+    week: db.schedules.filter((s) => s.providerId === p.id).sort((a, b) => a.weekday - b.weekday || a.start.localeCompare(b.start)).map(scheduleDTO),
+    leaves: db.leaves.filter((l) => l.providerId === p.id && new Date(l.to) > now()).sort((a, b) => a.from.localeCompare(b.from)).map((l) => ({ id: l.id, from: l.from, to: l.to, reason: l.reason || null })),
+  };
+});
 route('PUT /hospital/providers/:id/schedule', (c) => {
-  need(c, HADMIN); const p = scopedProvider(c, c.params.id!);
-  const blocks: T.ScheduleBlock[] = c.body?.blocks ?? [];
-  for (const b of blocks) {
-    if (!(b.weekday >= 0 && b.weekday <= 6)) throw err(400, 'validation', 'Bad weekday.', 'weekday');
-    if (minsOf(b.end) <= minsOf(b.start)) throw err(400, 'validation', `End must be after start (${b.start}–${b.end}).`, 'end');
-    if (![10, 15, 20, 30, 45, 60].includes(b.slotMinutes)) throw err(400, 'validation', 'Slot length must be 10–60 minutes.', 'slotMinutes');
-    if (!(b.perSlot >= 1 && b.perSlot <= 10)) throw err(400, 'validation', 'Patients per slot must be 1–10.', 'perSlot');
+  need(c, HADMIN); const p = ownProvider(c, c.params.id!);
+  const week: T.ScheduleBlock[] = (c.body?.week ?? []).map((w: T.ScheduleBlock) => ({ ...w, slotMinutes: w.slotMinutes ?? 15, perSlot: w.perSlot ?? 1, branchId: w.branchId ?? null }));
+  for (const b of week) {
+    v(b.weekday >= 0 && b.weekday <= 6, 'Bad weekday', 'week');
+    v(/^\d{2}:\d{2}$/.test(b.start) && /^\d{2}:\d{2}$/.test(b.end), 'Use HH:MM', 'week');
+    v(b.slotMinutes >= 5 && b.slotMinutes <= 120, 'Slot length must be 5–120 minutes', 'week');
+    v(b.perSlot >= 1 && b.perSlot <= 20, 'Patients per slot must be 1–20', 'week');
   }
-  for (const a of blocks) for (const b of blocks) if (a !== b && a.weekday === b.weekday && minsOf(a.start) < minsOf(b.end) && minsOf(b.start) < minsOf(a.end))
-    throw err(400, 'validation', 'Two blocks overlap on the same day.', 'blocks');
-  const affected = upcomingFor(p.id).filter((b) => !fitsBlocks(b, blocks));
-  if (affected.length && c.query.apply !== '1') throw err(409, 'affected_bookings', `${affected.length} booked patient(s) fall outside the new schedule.`, undefined, { bookings: affected });
-  db.schedules = db.schedules.filter((s) => s.providerId !== p.id).concat(blocks.map((b) => ({ ...b, id: nextId(db, 'sch'), providerId: p.id })));
-  const cancelled = cancelAffected(affected, c, 'Schedule changed by the hospital');
-  return { blocks: db.schedules.filter((s) => s.providerId === p.id), cancelled };
+  for (const d of [0, 1, 2, 3, 4, 5, 6]) {
+    const rows = week.filter((w) => w.weekday === d).sort((x, y) => x.start.localeCompare(y.start));
+    for (let i = 1; i < rows.length; i++) if (rows[i]!.start < rows[i - 1]!.end) throw err(400, 'overlapping_hours', `Hours overlap on weekday ${d}`, 'week');
+  }
+  const hit = upcomingFor(p.id).filter((b) => !fitsBlocks(b, week));
+  if (hit.length && !['1', 'true'].includes(c.query.apply ?? '')) throw err(409, 'affected_bookings', `${hit.length} booking(s) fall outside the new hours`, undefined, { bookings: hit.map(affected) });
+  db.schedules = db.schedules.filter((s) => s.providerId !== p.id).concat(week.map((b) => ({ ...b, id: nextId(db, 'sch'), providerId: p.id })));
+  const cancelled = cancelAsClinic(hit, c, 'Doctor schedule changed');
+  return { week: db.schedules.filter((s) => s.providerId === p.id).map(scheduleDTO), cancelledBookingIds: cancelled };
 });
-route('GET /hospital/providers/:id/leave', (c) => { need(c, HADMIN); scopedProvider(c, c.params.id!); return db.leaves.filter((l) => l.providerId === c.params.id).sort((a, b) => b.from.localeCompare(a.from)); });
-route('POST /hospital/providers/:id/leave', (c) => { need(c, HADMIN); scopedProvider(c, c.params.id!); return addLeave(c, c.params.id!, c.body, c.query.apply === '1'); });
-route('DELETE /hospital/providers/:id/leave/:lid', (c) => { need(c, HADMIN); scopedProvider(c, c.params.id!); db.leaves = db.leaves.filter((l) => l.id !== c.params.lid); return null; });
+route('POST /hospital/providers/:id/leave', (c) => { need(c, HADMIN); ownProvider(c, c.params.id!); return addLeave(c, c.params.id!, c.body, ['1', 'true'].includes(c.query.apply ?? '')); });
+route('DELETE /hospital/providers/:id/leave/:leaveId', (c) => { need(c, HADMIN); ownProvider(c, c.params.id!); db.leaves = db.leaves.filter((l) => !(l.id === c.params.leaveId && l.providerId === c.params.id)); return { ok: true }; });
+type DbTest = T.LabTest & { active?: boolean };
+const labTestDTO = (t: DbTest): W.WLabTest => ({ id: t.id, name: t.name, code: t.code, includes: t.includes, sampleType: t.sampleType, fastingHours: t.fastingHours, priceP: t.priceP, homeCollection: t.homeCollection, tatHours: t.tatHours, active: t.active !== false });
+const ownTest = (c: Ctx, id: string) => { const t = db.labTests.find((x) => x.id === id) as DbTest | undefined; if (!t) throw err(404, 'not_found', 'Lab test not found'); if (t.hospitalId !== hid(c)) throw outOfScope(); return t; };
 route('GET /hospital/lab-tests', (c) => {
-  need(c, HADMIN.concat(['lab_staff']));
+  need(c, STAFF_READ);
   let list = db.labTests.filter((t) => t.hospitalId === hid(c));
-  if (c.query.q) list = list.filter((t) => like(t.name, c.query.q!) || like(t.code, c.query.q!) || t.includes.some((i) => like(i, c.query.q!)));
-  return page(list, c.query);
+  if (c.query.q) list = list.filter((t) => like(t.name, c.query.q!));
+  return page([...list].sort((a, b) => a.name.localeCompare(b.name)).map(labTestDTO), c.query);
 });
 const validateTest = (b: Partial<T.LabTestInput>, partial: boolean) => {
-  if (!partial || b.name !== undefined) if (!b.name?.trim()) throw err(400, 'validation', 'Test name is required.', 'name');
-  if (!partial || b.priceP !== undefined) if (!(Number.isInteger(b.priceP) && b.priceP! > 0)) throw err(400, 'validation', 'Price must be more than ₹0.', 'priceP');
+  if (!partial || b.name !== undefined) v(b.name && b.name.trim().length >= 2, 'Test name is required', 'name');
+  if (!partial || b.code !== undefined) v(b.code && b.code.trim().length >= 1, 'Code is required', 'code');
+  if (!partial || b.priceP !== undefined) v(Number.isInteger(b.priceP) && b.priceP! >= 0, 'Price must be whole paise', 'priceP');
 };
-route('POST /hospital/lab-tests', (c) => { need(c, HADMIN); validateTest(c.body, false); const t = { ...c.body, id: nextId(db, 'lt'), hospitalId: hid(c) }; db.labTests.push(t); return t; });
-route('PATCH /hospital/lab-tests/:id', (c) => {
-  need(c, HADMIN); validateTest(c.body, true);
-  const t = db.labTests.find((x) => x.id === c.params.id && x.hospitalId === hid(c)); if (!t) throw err(404, 'not_found', 'Test not found.');
-  return Object.assign(t, c.body);
-});
-route('DELETE /hospital/lab-tests/:id', (c) => {
-  need(c, HADMIN);
-  const t = db.labTests.find((x) => x.id === c.params.id && x.hospitalId === hid(c)); if (!t) throw err(404, 'not_found', 'Test not found.');
-  db.labTests = db.labTests.filter((x) => x !== t); return null;
-});
+route('POST /hospital/lab-tests', (c) => { need(c, HADMIN); validateTest(c.body, false); const t: DbTest = { includes: [], fastingHours: 0, homeCollection: false, tatHours: 24, ...c.body, id: nextId(db, 'lt'), hospitalId: hid(c), active: true }; db.labTests.push(t); return labTestDTO(t); });
+route('GET /hospital/lab-tests/:id', (c) => { need(c, STAFF_READ); return labTestDTO(ownTest(c, c.params.id!)); });
+route('PATCH /hospital/lab-tests/:id', (c) => { need(c, HADMIN); validateTest(c.body, true); return labTestDTO(Object.assign(ownTest(c, c.params.id!), c.body)); });
+route('DELETE /hospital/lab-tests/:id', (c) => { need(c, HADMIN); ownTest(c, c.params.id!).active = false; return { ok: true }; });
+const staffDTO = (u: T.User): W.WStaff => ({ id: u.id, name: u.name, phone: u.phone ?? null, email: u.email ?? null, role: u.role, status: u.status, createdAt: u.createdAt });
 route('GET /hospital/staff', (c) => {
-  need(c, HADMIN.concat(['lab_staff']));
+  need(c, HADMIN);
   let list = db.users.filter((u) => u.hospitalId === hid(c));
-  if (user(c).role === 'lab_staff') list = list.filter((u) => u.role === 'collector');
   if (c.query.role) list = list.filter((u) => u.role === c.query.role);
-  if (c.query.status) list = list.filter((u) => u.status === c.query.status);
-  if (c.query.q) list = list.filter((u) => like(u.name, c.query.q!) || like(u.email, c.query.q!) || like(u.phone, c.query.q!));
-  return page(list, c.query);
+  return page(list.map(staffDTO), c.query);
 });
 route('POST /hospital/staff', (c) => {
   need(c, HADMIN);
   const { name, phone, email, role } = c.body ?? {};
-  if (!name?.trim()) throw err(400, 'validation', 'Name is required.', 'name');
-  if (!phone && !email) throw err(400, 'validation', 'Give a phone number or an email.', 'phone');
-  if (!HOSPITAL_STAFF_ROLES.includes(role)) throw err(400, 'validation', 'Pick a role.', 'role');
-  if ((email && db.users.some((u) => u.email === email)) || (phone && db.users.some((u) => u.phone === phone))) throw err(409, 'conflict', 'Someone already uses this phone or email.', email ? 'email' : 'phone');
-  const u: T.Staff = { id: nextId(db, 'u'), name, phone: phone || null, email: email || null, role, hospitalId: hid(c), hospitalName: db.hospitals.find((h) => h.id === hid(c))!.name, status: 'active', createdAt: iso(), invitedAt: iso() };
-  db.users.push(u); return u;
+  v(name?.trim(), 'Name is required', 'name');
+  v(phone || email, 'Phone or email is required', 'phone');
+  if (phone) v(/^\+?[1-9]\d{9,14}$/.test(phone), 'Phone number must be in international format, e.g. +919876543210', 'phone');
+  v(HOSPITAL_STAFF_ROLES.includes(role), 'Pick a role', 'role');
+  const ph = phone ? e164(phone) : undefined;
+  if ((email && db.users.some((u) => u.email === email)) || (ph && db.users.some((u) => u.phone === ph))) throw err(409, 'user_exists', 'That phone or email already has an account');
+  const u: T.User = { id: nextId(db, 'u'), name, phone: ph ?? null, email: email || null, role, hospitalId: hid(c), hospitalName: db.hospitals.find((h) => h.id === hid(c))!.name, status: 'active', createdAt: iso() };
+  db.users.push(u); return staffDTO(u);
 });
-route('PATCH /hospital/staff/:id', (c) => {
+const setStaff = (status: 'active' | 'disabled') => (c: Ctx) => {
   need(c, HADMIN);
-  const u = db.users.find((x) => x.id === c.params.id && x.hospitalId === hid(c)); if (!u) throw err(404, 'not_found', 'Staff not found.');
-  if (u.id === user(c).id) throw err(400, 'validation', 'You cannot disable your own account.');
-  u.status = c.body.status;
-  if (u.status === 'disabled') db.sessions.filter((s) => s.userId === u.id).forEach((s) => { s.revoked = true; });
-  return u;
-});
+  const u = db.users.find((x) => x.id === c.params.id);
+  if (!u) throw err(404, 'not_found', 'User not found');
+  if (u.hospitalId !== hid(c)) throw outOfScope();
+  if (u.id === user(c).id) throw err(422, 'self', 'You cannot change your own access');
+  u.status = status;
+  if (status === 'disabled') db.sessions.filter((s) => s.userId === u.id).forEach((s) => { s.revoked = true; });
+  return staffDTO(u);
+};
+route('POST /hospital/staff/:id/disable', setStaff('disabled'));
+route('POST /hospital/staff/:id/enable', setStaff('active'));
 route('GET /hospital/bookings', (c) => {
-  need(c, HADMIN);
+  need(c, STAFF_READ);
   let list = db.bookings.filter((b) => b.hospitalId === hid(c));
   if (c.query.date) list = list.filter((b) => onDay(b, c.query.date!));
   if (c.query.status) list = list.filter((b) => b.status === c.query.status);
   if (c.query.type) list = list.filter((b) => b.type === c.query.type);
-  if (c.query.providerId) list = list.filter((b) => b.providerId === c.query.providerId);
-  if (c.query.q) { const q = c.query.q; list = list.filter((b) => like(b.code, q) || like(b.patient.name, q) || like(b.patient.phone, q.replace(/\s/g, '')) || like(b.providerName, q)); }
-  list.sort((a, b) => b.startsAt.localeCompare(a.startsAt));
-  return page(list, c.query);
+  if (c.query.q) { const q = c.query.q; list = list.filter((b) => like(b.code, q) || like(b.patient.name, q) || like(b.patient.phone, q.replace(/\s/g, ''))); }
+  list.sort((a, b) => b.startsAt.localeCompare(a.startsAt) || b.id.localeCompare(a.id));
+  return page(list.map((b) => wb(b, user(c).role)), c.query);
 });
-route('GET /hospital/payouts', (c): T.Payouts => {
+const settlementDTO = (s: T.Settlement): W.WSettlement => ({ ...s, bookingCount: s.bookings, adjustmentsPaise: 0 });
+route('GET /hospital/payouts', (c): W.WPayouts => {
   need(c, HADMIN);
   const list = db.settlements.filter((s) => s.hospitalId === hid(c)).sort((a, b) => b.periodFrom.localeCompare(a.periodFrom));
-  const next = list.find((s) => s.status === 'approved' || s.status === 'draft');
-  return { next: next ? { amountPaise: next.netPaise, date: payoutDate(next.periodTo) } : null, settlements: list };
+  return { unsettledPaise: 0, ...page(list.map(settlementDTO), c.query) };
 });
 route('GET /hospital/settlements/:id/statement.csv', (c) => {
   need(c, HADMIN);
-  const s = db.settlements.find((x) => x.id === c.params.id && x.hospitalId === hid(c)); if (!s) throw err(404, 'not_found', 'Statement not found.');
+  const s = db.settlements.find((x) => x.id === c.params.id);
+  if (!s) throw err(404, 'not_found', 'Settlement not found');
+  if (s.hospitalId !== hid(c)) throw outOfScope();
   const rows: (string | number)[][] = [['booking', 'date', 'fee_paise', 'commission_bps', 'refund_paise']];
   for (const l of db.settlementLines[s.id] ?? []) rows.push([l.code, ymd(l.date), l.feePaise, l.commissionBps, l.refundPaise]);
   rows.push([], ['gross_paise', s.grossPaise], ['commission_paise', s.commissionPaise], ['gst_on_commission_paise', s.gstPaise], ['tcs_paise', s.tcsPaise], ['tds_paise', s.tdsPaise], ['refunds_paise', s.refundsPaise], ['net_paise', s.netPaise], ['utr', s.utr ?? '']);
   return { __csv: toCsv(rows) };
 });
 
-// ---------------------------------------------------------------- desk
+// ---------------------------------------------------------------- desk (privacy-scoped walk-in lookup)
 const DESK: Role[] = ['front_desk', 'hospital_admin'];
-route('GET /desk/queue', (c): T.QueueResponse => {
+const maskName = (n: string | null) => (n ?? '').trim().split(/\s+/).filter(Boolean).map((w) => `${w[0]}***`).join(' ') || null;
+/** What this hospital may see of a customer's family: everyone (consent) or patients with a booking here. */
+function visibility(hospitalId: string, customerUserId: string) {
+  const g = db.access.find((a) => a.hospitalId === hospitalId && a.customerUserId === customerUserId);
+  const all = !!g && new Date(g.expiresAt) > now();
+  const bookedHere = new Map<string, { visits: number; last: string | null }>();
+  for (const b of db.bookings.filter((x) => x.hospitalId === hospitalId && x.customerId === customerUserId)) {
+    const cur = bookedHere.get(b.patient.id) ?? { visits: 0, last: null };
+    if (['completed', 'report_ready'].includes(b.status)) cur.visits++;
+    if (!cur.last || b.startsAt > cur.last) cur.last = b.startsAt;
+    bookedHere.set(b.patient.id, cur);
+  }
+  return { all, bookedHere };
+}
+const deskPatient = (p: DbPatient, v?: { visits: number; last: string | null }): W.WDeskPatient => ({ id: p.id, name: p.name, relation: p.relation ?? 'self', gender: p.gender ?? null, dob: dobFromAge(p.age), ...(v ? { visitsHere: v.visits, lastVisitHere: v.last } : {}) });
+const customerByPhone = (phone: string) => db.users.find((u) => u.phone === phone && u.role === 'customer' && u.status === 'active');
+route('GET /desk/queue', (c): W.WQueue => {
   need(c, DESK);
-  const h = hid(c); const day = c.query.date || todayYmd();
-  let list = db.bookings.filter((b) => b.hospitalId === h && b.type !== 'lab' && onDay(b, day));
+  const h = hid(c); const date = c.query.date || todayYmd();
+  let list = db.bookings.filter((b) => b.hospitalId === h && !!b.providerId && onDay(b, date) && !['payment_failed', 'rescheduled', 'pending_payment'].includes(b.status));
   if (c.query.providerId) list = list.filter((b) => b.providerId === c.query.providerId);
-  if (c.query.q) list = list.filter((b) => like(b.patient.name, c.query.q!) || like(b.patient.phone, c.query.q!) || like(b.code, c.query.q!));
+  list.sort((a, b) => a.startsAt.localeCompare(b.startsAt) || (a.tokenNo ?? 0) - (b.tokenNo ?? 0));
+  const counts: Record<string, number> = {};
+  for (const b of list) counts[b.status] = (counts[b.status] ?? 0) + 1;
+  return { date, counts, items: list.map((b) => wb(b, user(c).role, { customerPhone: db.users.find((u) => u.id === b.customerId)?.phone ?? null })), nextCursor: null };
+});
+route('GET /desk/patients', (c): W.WDeskLookup => {
+  need(c, DESK); const h = hid(c);
+  v(PHONE_RE.test(c.query.phone ?? ''), 'Enter a valid phone number', 'phone');
+  const u = customerByPhone(e164(c.query.phone!));
+  if (!u) return { exists: false, customer: null, consent: false, items: [], nextCursor: null };
+  const vis = visibility(h, u.id);
+  const all = db.patients.filter((p) => p.ownerUserId === u.id);
+  const shown = vis.all ? all : all.filter((p) => vis.bookedHere.has(p.id));
+  const known = vis.all || vis.bookedHere.size > 0;
   return {
-    providers: db.providers.filter((p) => p.hospitalId === h && p.status !== 'inactive').map((p) => ({ id: p.id, name: p.name, kind: p.kind, specialty: db.specialties.find((s) => s.id === p.specialtyIds[0])?.name ?? '' })),
-    bookings: list.sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
+    exists: true, consent: vis.all,
+    customer: { maskedName: maskName(u.name), ...(known ? { id: u.id, name: u.name, phone: u.phone } : {}) },
+    items: shown.map((p) => deskPatient(p, vis.bookedHere.get(p.id) ?? { visits: 0, last: null })),
+    hiddenFamilyMembers: vis.all ? 0 : all.length - shown.length, nextCursor: null,
   };
 });
-route('GET /desk/patients', (c) => {
-  need(c, DESK);
-  const d = (c.query.phone ?? '').replace(/\D/g, '').slice(-10);
-  if (d.length < 10) throw err(400, 'validation', 'Enter a 10-digit mobile number.', 'phone');
-  const found = db.patients.filter((p) => p.phone?.replace(/\D/g, '').endsWith(d));
-  if (!found.length) throw err(404, 'not_found', 'No customer with this number yet.');
-  return found.map(({ ownerUserId: _o, ...p }) => p);
+route('POST /desk/patients/consent', (c) => {
+  need(c, DESK); const h = hid(c);
+  v(PHONE_RE.test(c.body?.phone ?? ''), 'Enter a valid phone number', 'phone');
+  const phone = e164(c.body.phone);
+  const u = customerByPhone(phone);
+  if (!u) throw err(404, 'not_found', 'Customer not found');
+  const channel: T.OtpChannel = c.body.channel ?? 'whatsapp';
+  if (channel === 'email' && !u.email) throw err(400, 'email_required', 'This customer has no email on file. Use WhatsApp.', 'channel');
+  return sendOtp(u.id, `consent:${h}:${phone}`, channel, mask(channel === 'email' ? u.email! : phone), 'desk_consent', h);
+});
+route('POST /desk/patients/consent/verify', (c) => {
+  need(c, DESK); const h = hid(c);
+  const o = verifyOtp(c.body?.challengeId, c.body?.code, 'desk_consent', h);
+  const u = db.users.find((x) => x.id === o.userId)!;
+  db.access = db.access.filter((a) => !(a.hospitalId === h && a.customerUserId === u.id));
+  db.access.push({ hospitalId: h, customerUserId: u.id, expiresAt: new Date(now().getTime() + 365 * 86400000).toISOString() });
+  return { exists: true, consent: true, customer: { id: u.id, name: u.name, phone: u.phone, maskedName: maskName(u.name) },
+    items: db.patients.filter((p) => p.ownerUserId === u.id).map((p) => deskPatient(p)), nextCursor: null };
 });
 route('POST /desk/bookings', (c) => {
   need(c, DESK);
-  const b = c.body ?? {};
-  const digits = String(b.phone ?? '').replace(/\D/g, '').slice(-10);
-  if (digits.length !== 10) throw err(400, 'validation', 'Enter a 10-digit mobile number.', 'phone');
-  const prov = scopedProvider(c, b.providerId);
-  if (!b.startsAt) throw err(400, 'validation', 'Pick a slot.', 'startsAt');
-  const slot = slotsFor(prov.id, ymd(b.startsAt), 'clinic').find((s) => s.startsAt === b.startsAt);
-  if (!slot) throw err(409, 'slot_taken', 'That slot was just taken. Pick another.', 'startsAt');
-  let patient = b.patientId ? db.patients.find((p) => p.id === b.patientId) : undefined;
+  const b = c.body ?? {}; const h = hid(c);
+  v(/^\+?[1-9]\d{9,14}$/.test(String(b.phone ?? '')), 'Phone number must be in international format, e.g. +919876543210', 'phone');
+  v(typeof b.name === 'string' && b.name.trim().length >= 1, 'Patient name is required', 'name');
+  const prov = db.providers.find((p) => p.id === b.providerId);
+  if (!prov) throw err(404, 'not_found', 'Provider not found');
+  if (prov.hospitalId !== h) throw outOfScope();
+  const phone = e164(b.phone);
+  let cust = db.users.find((u) => u.phone === phone);
+  if (cust && cust.role !== 'customer') throw err(409, 'not_a_customer', 'That phone belongs to a staff account');
+  const createdNow = !cust;
+  if (!cust) { cust = { id: nextId(db, 'cu'), name: b.name, role: 'customer', phone, status: 'active', createdAt: iso() }; db.users.push(cust); }
+  let patient = b.patientId ? db.patients.find((p) => p.id === b.patientId && p.ownerUserId === cust!.id)
+    : db.patients.find((p) => p.ownerUserId === cust!.id && p.name.toLowerCase() === String(b.name).toLowerCase());
+  if (b.patientId && !patient) throw err(404, 'not_found', 'Patient not found');
+  if (!createdNow) {
+    const vis = visibility(h, cust.id);
+    if (!(vis.all || (patient && vis.bookedHere.has(patient.id)))) throw err(403, 'consent_required', 'Ask the customer for a code (POST /desk/patients/consent) to book a new or unlisted family member');
+  }
   if (!patient) {
-    if (!b.name?.trim()) throw err(400, 'validation', 'Patient name is required for a new customer.', 'name');
-    const cu: T.User = { id: nextId(db, 'cu'), name: b.name, role: 'customer', phone: `+91${digits}`, status: 'active', createdAt: iso() };
-    db.users.push(cu);
-    patient = { id: nextId(db, 'pt'), ownerUserId: cu.id, name: b.name, phone: cu.phone, gender: b.gender, age: b.age ? Number(b.age) : undefined, relation: 'self' };
+    const hasSelf = db.patients.some((p) => p.ownerUserId === cust!.id && p.relation === 'self');
+    patient = { id: nextId(db, 'pt'), ownerUserId: cust.id, name: b.name, phone, gender: b.gender, relation: hasSelf ? 'other' : 'self' };
     db.patients.push(patient);
   }
+  const day = b.startsAt ? ymd(b.startsAt) : todayYmd();
+  const free = slotsFor(prov.id, day, 'clinic').filter((s) => s.available);
+  const slot = b.startsAt ? free.find((s) => s.startsAt === b.startsAt) : free[0];
+  if (!slot) throw b.startsAt ? err(409, 'slot_full', 'That slot is full. Pick another.', 'startsAt') : err(422, 'no_slot_today', 'No free clinic slot left today for this doctor');
   const lastDone = db.bookings.filter((x) => x.patient.id === patient!.id && x.providerId === prov.id && x.status === 'completed').sort((a, z) => z.startsAt.localeCompare(a.startsAt))[0];
-  const free = !!lastDone && (new Date(b.startsAt).getTime() - new Date(lastDone.startsAt).getTime()) / 86400000 <= prov.freeFollowUpDays;
-  const fee = free ? 0 : prov.clinicFeePaise;
-  const tok = Math.max(0, ...db.bookings.filter((x) => x.providerId === prov.id && onDay(x, ymd(b.startsAt))).map((x) => x.tokenNo ?? 0)) + 1;
+  const followUp = !!lastDone && (new Date(slot.startsAt).getTime() - new Date(lastDone.startsAt).getTime()) / 86400000 <= prov.freeFollowUpDays;
+  const payMode: T.PayMode = b.payMode ?? 'at_clinic';
+  const q = quote(prov.clinicFeePaise, { payMode, freeFollowUp: followUp });
+  const type = prov.kind === 'dietitian' ? 'diet' : 'doctor';
+  const tok = Math.max(0, ...db.bookings.filter((x) => x.providerId === prov.id && onDay(x, day)).map((x) => x.tokenNo ?? 0)) + 1;
   const bk: T.Booking = {
-    id: nextId(db, 'bk'), code: CODE_PREFIX[prov.kind === 'dietitian' ? 'diet' : 'doctor'] + String(++db.seq[prov.kind === 'dietitian' ? 'diet' : 'doctor']!), type: prov.kind === 'dietitian' ? 'diet' : 'doctor', mode: 'clinic', status: 'confirmed',
-    patient: { id: patient.id, name: patient.name, phone: patient.phone, gender: patient.gender, age: patient.age }, customerId: patient.ownerUserId, hospitalId: prov.hospitalId,
-    hospitalName: db.hospitals.find((h) => h.id === prov.hospitalId)!.name, providerId: prov.id, providerName: prov.name, labTestIds: [], startsAt: slot.startsAt, endsAt: slot.endsAt,
-    payMode: 'at_clinic', paid: fee === 0, paymentMethod: null, feePaise: fee, platformFeePaise: 0, discountPaise: 0, totalPaise: fee, reason: b.reason || 'Walk-in', tokenNo: tok,
-    followUpOfId: free ? lastDone!.id : null, createdAt: iso(), visitCount: 1, hasConsent: false,
+    id: nextId(db, 'bk'), code: CODE_PREFIX[type] + String(++db.seq[type]!), type, mode: 'clinic', status: payMode === 'online' && q.totalPaise > 0 ? 'pending_payment' : 'confirmed',
+    patient: { id: patient.id, name: patient.name, phone, gender: patient.gender, age: patient.age, relation: patient.relation }, customerId: cust.id, hospitalId: h,
+    hospitalName: db.hospitals.find((x) => x.id === h)!.name, providerId: prov.id, providerName: prov.name, labTestIds: [], startsAt: slot.startsAt, endsAt: slot.endsAt,
+    payMode, paid: false, paymentMethod: null, ...q, reason: b.notes ?? 'Walk-in', tokenNo: tok, followUpOfId: followUp ? lastDone!.id : null, createdAt: iso(),
   };
   db.bookings.push(bk);
-  db.events.push({ id: nextId(db, 'ev'), bookingId: bk.id, from: null, to: 'confirmed', actorUserId: user(c).id, actorName: user(c).name, actorRole: user(c).role, reason: 'Walk-in', at: iso() });
-  return bk;
+  db.events.push({ id: nextId(db, 'ev'), bookingId: bk.id, from: null, to: bk.status, actorUserId: user(c).id, actorName: user(c).name, actorRole: user(c).role, reason: 'Walk-in', at: iso() });
+  return { booking: wb(bk, user(c).role), payment: null, customerCreated: createdNow };
 });
 route('POST /desk/bookings/:id/check-in', (c) => {
-  need(c, DESK);
-  const b = scopedBooking(c, c.params.id!);
-  const paid = c.body?.paidAtClinic;
-  if (b.payMode === 'at_clinic' && !b.paid && b.totalPaise > 0) {
-    if (!paid) throw err(400, 'payment_required', `Collect ${b.totalPaise / 100} at the desk before check-in.`, 'paidAtClinic');
-    if (paid.amountPaise !== b.totalPaise) throw err(400, 'validation', 'Amount must match the fee.', 'amountPaise');
+  need(c, [...DESK, 'lab_staff']);
+  const b = findBooking(c, c.params.id!);
+  const collect = b.payMode === 'at_clinic' && !!c.body?.paidAtClinic && !b.paid && b.totalPaise > 0;
+  transition(b, 'checked_in', actorOf(c), collect ? 'checked in, paid at clinic' : 'checked in');
+  if (collect) {
+    b.paid = true; b.paymentMethod = 'desk';
+    db.payments.push({ id: nextId(db, 'pay'), bookingId: b.id, gateway: 'cash', orderId: `desk_${b.code}`, status: 'captured', amountPaise: b.totalPaise, method: 'desk', capturedAt: iso() });
   }
-  transition(b, 'checked_in', actorOf(c));
-  if (paid && !b.paid) {
-    b.paid = true; b.paymentMethod = paid.method;
-    db.payments.push({ id: nextId(db, 'pay'), bookingId: b.id, gateway: 'cash', orderId: `desk_${b.code}`, status: 'captured', amountPaise: paid.amountPaise, method: paid.method, capturedAt: iso() });
-  }
-  if (!b.tokenNo) b.tokenNo = Math.max(0, ...db.bookings.filter((x) => x.providerId === b.providerId && onDay(x, ymd(b.startsAt))).map((x) => x.tokenNo ?? 0)) + 1;
-  return b;
+  return { booking: wb(b, user(c).role) };
 });
-route('POST /desk/bookings/:id/no-show', (c) => { need(c, DESK); return transition(scopedBooking(c, c.params.id!), 'no_show', actorOf(c)); });
-route('POST /desk/bookings/:id/send-in', (c) => { need(c, DESK); return transition(scopedBooking(c, c.params.id!), 'with_doctor', actorOf(c)); });
+route('POST /desk/bookings/:id/no-show', (c) => { need(c, DESK); return { booking: wb(transition(findBooking(c, c.params.id!), 'no_show', actorOf(c), c.body?.reason ?? 'did not arrive'), user(c).role) }; });
+route('POST /desk/bookings/:id/send-in', (c) => { need(c, DESK); return { booking: wb(transition(findBooking(c, c.params.id!), 'with_doctor', actorOf(c), 'sent in by desk'), user(c).role) }; });
 route('POST /desk/bookings/:id/reschedule', (c) => {
   need(c, DESK);
-  const old = scopedBooking(c, c.params.id!);
+  const old = findBooking(c, c.params.id!);
   const s = c.body?.startsAt;
-  if (!s) throw err(400, 'validation', 'Pick a new slot.', 'startsAt');
-  const slot = slotsFor(old.providerId!, ymd(s), old.mode === 'video' ? 'video' : 'clinic').find((x) => x.startsAt === s);
-  if (!slot) throw err(409, 'slot_taken', 'That slot is no longer free.', 'startsAt');
+  v(s, 'Pick a new slot', 'startsAt');
+  const slot = slotsFor(old.providerId!, ymd(s), old.mode === 'video' ? 'video' : 'clinic').find((x) => x.startsAt === s && x.available);
+  if (!slot) throw err(409, 'slot_full', 'That slot is no longer free', 'startsAt');
   transition(old, 'rescheduled', actorOf(c), `Moved to ${s}`);
   const nb: T.Booking = { ...old, id: nextId(db, 'bk'), code: old.code + 'R', status: 'confirmed', startsAt: slot.startsAt, endsAt: slot.endsAt, rescheduledFromId: old.id, checkedInAt: null, tokenNo: null, createdAt: iso() };
   db.bookings.push(nb);
-  db.events.push({ id: nextId(db, 'ev'), bookingId: nb.id, from: null, to: 'confirmed', actorUserId: user(c).id, actorName: user(c).name, actorRole: user(c).role, reason: `Rescheduled from ${old.code}`, at: iso() });
   for (const p of db.payments.filter((p) => p.bookingId === old.id)) db.payments.push({ ...p, id: nextId(db, 'pay'), bookingId: nb.id });
-  return { old, booking: nb };
+  return { booking: wb(nb, user(c).role) };
 });
 
 // ---------------------------------------------------------------- doctor
 const DOC: Role[] = ['doctor', 'dietitian'];
-const myProvider = (c: Ctx) => { const p = db.providers.find((x) => x.userId === user(c).id); if (!p) throw err(403, 'forbidden', 'No provider profile is linked to this login.'); return p; };
-const myBooking = (c: Ctx, id: string) => { const b = db.bookings.find((x) => x.id === id); if (!b || b.providerId !== myProvider(c).id) throw err(404, 'not_found', 'Booking not found.'); return b; };
-route('GET /doctor/queue', (c) => {
-  need(c, DOC); const p = myProvider(c);
-  return db.bookings.filter((b) => b.providerId === p.id && onDay(b, c.query.date || todayYmd())).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+const myProvider = (c: Ctx) => { const p = db.providers.find((x) => x.userId === user(c).id); if (!p) throw err(403, 'forbidden', 'No provider profile is linked to this login'); return p; };
+const myBooking = (c: Ctx, id: string) => { const b = db.bookings.find((x) => x.id === id); if (!b || b.providerId !== myProvider(c).id) throw err(404, 'not_found', 'Booking not found'); return b; };
+const hasGrant = (patientId: string, providerId: string) => db.grants.some((g) => g.patientId === patientId && g.providerId === providerId && (!g.expiresAt || new Date(g.expiresAt) > now()));
+route('GET /doctor/me', (c) => { need(c, DOC); return providerDTO(myProvider(c)); });
+route('GET /doctor/queue', (c): W.WQueue => {
+  need(c, DOC); const p = myProvider(c); const date = c.query.date || todayYmd();
+  const rows = db.bookings.filter((b) => b.providerId === p.id && onDay(b, date) && !['payment_failed', 'rescheduled', 'pending_payment'].includes(b.status)).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  return { date, counts: {}, items: rows.map((b) => wb(b, user(c).role, { canSeeHistory: hasGrant(b.patient.id, p.id), patientGender: b.patient.gender ?? null, patientDob: dobFromAge(b.patient.age) })), nextCursor: null };
 });
-route('POST /doctor/bookings/:id/start', (c) => { need(c, DOC); const b = myBooking(c, c.params.id!); return transition(b, b.mode === 'video' ? 'in_call' : 'with_doctor', actorOf(c)); });
-route('POST /doctor/bookings/:id/complete', (c) => { need(c, DOC); return transition(myBooking(c, c.params.id!), 'completed', actorOf(c)); });
-route('GET /bookings/:id/video-token', (c) => { need(c, DOC); const b = myBooking(c, c.params.id!); if (b.mode !== 'video') throw err(400, 'not_video', 'Not a video booking.'); return { roomId: b.videoRoomId ?? `room_${b.id}`, token: `mock-video-token.${b.id}` }; });
-route('GET /doctor/patients/:pid/history', (c): T.PatientHistory => {
+route('POST /doctor/bookings/:id/start', (c) => { need(c, DOC); const b = myBooking(c, c.params.id!); return { booking: wb(transition(b, b.mode === 'video' ? 'in_call' : 'with_doctor', actorOf(c), 'consult started'), user(c).role) }; });
+route('POST /doctor/bookings/:id/complete', (c) => { need(c, DOC); return { booking: wb(transition(myBooking(c, c.params.id!), 'completed', actorOf(c), 'consult completed'), user(c).role) }; });
+route('GET /bookings/:id/video-token', (c) => { need(c, DOC); const b = myBooking(c, c.params.id!); if (b.mode !== 'video') throw err(422, 'not_video', 'Not a video booking'); return { roomId: b.videoRoomId ?? `room_${b.id}`, token: `mock-video-token.${b.id}` }; });
+route('GET /doctor/patients/:pid/history', (c): W.WHistory => {
   need(c, DOC); const p = myProvider(c);
-  const g = db.grants.find((x) => x.patientId === c.params.pid && x.providerId === p.id && (!x.expiresAt || new Date(x.expiresAt) > now()));
-  if (!g) throw err(403, 'no_consent', 'The patient has not shared their records with you.');
+  if (!hasGrant(c.params.pid!, p.id)) throw err(403, 'no_share_grant', 'The patient has not shared their records with you');
   const pt = db.patients.find((x) => x.id === c.params.pid)!;
-  const items: T.HistoryItem[] = [];
-  for (const rx of db.prescriptions.filter((x) => x.patientId === pt.id)) items.push({ id: rx.id, kind: 'prescription', title: `Prescription · ${rx.diagnosis}`, date: rx.signedAt, summary: rx.medicines.map((m) => m.name).join(', ') });
-  for (const r of db.reports.filter((x) => x.patientId === pt.id)) { const b = db.bookings.find((x) => x.id === r.bookingId); items.push({ id: r.id, kind: 'lab_report', title: `Lab report · ${b?.testNames?.join(', ') ?? ''}`, date: r.releasedAt ?? b!.endsAt, summary: `${r.summary.inRange} in range, ${r.summary.flagged.length} flagged`, flagged: r.summary.flagged.length }); }
-  for (const d of db.dietPlans.filter((x) => x.patientId === pt.id)) items.push({ id: d.id, kind: 'diet_plan', title: 'Diet plan', date: iso(), summary: d.goals });
-  const { ownerUserId: _o, ...brief } = pt;
-  return { patient: brief, items: items.sort((a, b) => b.date.localeCompare(a.date)), grantExpiresAt: g.expiresAt ?? null };
+  return {
+    patient: { id: pt.id, name: pt.name, gender: pt.gender ?? null, dob: dobFromAge(pt.age), bloodGroup: null },
+    visits: db.bookings.filter((b) => b.patient.id === pt.id && b.providerId === p.id && b.status === 'completed').sort((a, b) => b.startsAt.localeCompare(a.startsAt)).slice(0, 20).map((b) => ({ id: b.id, code: b.code, startsAt: b.startsAt, mode: b.mode })),
+    prescriptions: db.prescriptions.filter((x) => x.patientId === pt.id).sort((a, b) => b.signedAt.localeCompare(a.signedAt)).slice(0, 20)
+      .map((r) => ({ id: r.id, diagnosis: r.diagnosis, medicines: r.medicines, provider: db.providers.find((x) => x.id === r.providerId)?.name ?? '', signedAt: r.signedAt })),
+    labReports: db.reports.filter((x) => x.patientId === pt.id && x.status === 'ready').slice(0, 20)
+      .map((l) => ({ id: l.id, bookingCode: db.bookings.find((b) => b.id === l.bookingId)?.code ?? '', summary: { inRange: l.summary.inRange, flagged: l.summary.flagged.length, flaggedTests: l.summary.flagged.map((f) => f.name) }, releasedAt: l.releasedAt ?? null })),
+    dietPlans: db.dietPlans.filter((x) => x.patientId === pt.id).map((d) => ({ id: d.id, goals: d.goals, createdAt: iso() })),
+  };
 });
 route('POST /doctor/bookings/:id/prescription', (c) => {
   need(c, ['doctor']); const b = myBooking(c, c.params.id!);
-  if (!['with_doctor', 'in_call', 'completed'].includes(b.status)) throw err(409, 'invalid_state', 'Start the consult before writing a prescription.');
-  const body = c.body as T.PrescriptionInput;
-  if (!body.diagnosis?.trim()) throw err(400, 'validation', 'Diagnosis is required.', 'diagnosis');
-  body.medicines.forEach((m, i) => { if (!m.name || !m.dose || !m.frequency || !(m.days > 0)) throw err(400, 'validation', `Medicine ${i + 1} is incomplete.`, `medicines.${i}`); });
-  const rx: T.Prescription = { ...body, id: nextId(db, 'rx'), bookingId: b.id, providerId: b.providerId!, patientId: b.patient.id, signedAt: iso(), pdfKey: `rx/${b.code}.pdf` };
-  db.prescriptions = db.prescriptions.filter((x) => x.bookingId !== b.id).concat(rx); return rx;
+  if (b.type !== 'doctor') throw err(422, 'wrong_type', 'Prescriptions are for doctor consults');
+  if (!['with_doctor', 'in_call', 'completed'].includes(b.status)) throw err(422, 'not_in_consult', 'Write the prescription during or after the consult');
+  if (db.prescriptions.some((x) => x.bookingId === b.id)) throw err(409, 'already_written', 'A prescription already exists for this booking');
+  const body = c.body ?? {};
+  v(typeof body.diagnosis === 'string' && body.diagnosis.trim(), 'Diagnosis is required', 'diagnosis');
+  (body.medicines ?? []).forEach((m: T.Medicine, i: number) => v(m.name && Number.isInteger(m.days) && m.days >= 0, `Medicine ${i + 1} is incomplete`, `medicines.${i}`));
+  const rx: T.Prescription = { diagnosis: body.diagnosis, medicines: body.medicines ?? [], advice: body.advice ?? '', tests: body.tests ?? [], followUpInDays: body.followUpInDays ?? null, id: nextId(db, 'rx'), bookingId: b.id, providerId: b.providerId!, patientId: b.patient.id, signedAt: iso() };
+  db.prescriptions.push(rx);
+  return { id: rx.id, bookingId: b.id, signedAt: rx.signedAt };
 });
 route('POST /doctor/bookings/:id/diet-plan', (c) => {
   need(c, ['dietitian']); const b = myBooking(c, c.params.id!);
-  if (!['with_doctor', 'in_call', 'completed'].includes(b.status)) throw err(409, 'invalid_state', 'Start the consult first.');
-  if (!c.body?.goals?.trim()) throw err(400, 'validation', 'Goals are required.', 'goals');
-  const d: T.DietPlan = { ...c.body, id: nextId(db, 'dp'), bookingId: b.id, providerId: b.providerId!, patientId: b.patient.id };
-  db.dietPlans = db.dietPlans.filter((x) => x.bookingId !== b.id).concat(d); return d;
+  if (b.type !== 'diet') throw err(422, 'wrong_type', 'Diet plans are for dietitian calls');
+  if (!['with_doctor', 'in_call', 'completed'].includes(b.status)) throw err(422, 'not_in_consult', 'Write the plan during or after the call');
+  if (db.dietPlans.some((x) => x.bookingId === b.id)) throw err(409, 'already_written', 'A diet plan already exists for this booking');
+  v(typeof c.body?.goals === 'string' && c.body.goals.trim(), 'Goals are required', 'goals');
+  v(c.body.weekPlan && typeof c.body.weekPlan === 'object' && !Array.isArray(c.body.weekPlan), 'weekPlan must be an object of day → meals', 'weekPlan');
+  for (const id of c.body.videoIds ?? []) if (!DIET_VIDEOS.some((x) => x.id === id)) throw err(422, 'unknown_video', 'Unknown diet video');
+  const weekPlan = Object.entries(c.body.weekPlan as Record<string, { meal: string; items: string[] }[]>).map(([day, meals]) => ({ day, meals: meals.map((m) => ({ slot: m.meal, items: m.items.join(', ') })) }));
+  const d: T.DietPlan = { goals: c.body.goals, weekPlan, videoIds: c.body.videoIds ?? [], id: nextId(db, 'dp'), bookingId: b.id, providerId: b.providerId!, patientId: b.patient.id };
+  db.dietPlans.push(d);
+  return { id: d.id, bookingId: b.id };
 });
-route('POST /doctor/leave', (c) => { need(c, DOC); return addLeave(c, myProvider(c).id, c.body, true); });
+route('POST /doctor/leave', (c) => { need(c, DOC); return addLeave(c, myProvider(c).id, c.body, ['1', 'true'].includes(c.query.apply ?? '')); });
 
 // ---------------------------------------------------------------- lab
 const LAB: Role[] = ['lab_staff', 'hospital_admin'];
+function labBooking(c: Ctx, id: string) {
+  const b = db.bookings.find((x) => x.id === id);
+  if (!b || b.type !== 'lab') throw err(404, 'not_found', 'Booking not found');
+  if (b.hospitalId !== user(c).hospitalId) throw outOfScope();
+  if (user(c).role === 'collector' && b.collectorUserId !== user(c).id) throw err(403, 'forbidden', 'This visit is assigned to another collector');
+  return b;
+}
+const labExtra = (b: T.Booking): Partial<W.WBooking> => ({ collector: b.collectorUserId ? { id: b.collectorUserId, name: b.collectorName ?? '' } : null, address: wAddr(b) });
 route('GET /lab/bookings', (c) => {
   need(c, LAB);
   let list = db.bookings.filter((b) => b.hospitalId === hid(c) && b.type === 'lab');
+  list = c.query.status ? list.filter((b) => b.status === c.query.status) : list.filter((b) => !['payment_failed', 'rescheduled'].includes(b.status));
   if (c.query.date) list = list.filter((b) => onDay(b, c.query.date!));
-  if (c.query.status) list = list.filter((b) => b.status === c.query.status);
-  if (c.query.q) list = list.filter((b) => like(b.code, c.query.q!) || like(b.patient.name, c.query.q!));
-  return list.sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  list.sort((a, b) => a.startsAt.localeCompare(b.startsAt) || a.id.localeCompare(b.id));
+  return page(list.map((b) => wb(b, user(c).role, labExtra(b))), c.query);
 });
+route('GET /lab/collectors', (c) => { need(c, LAB); return { items: db.users.filter((u) => u.hospitalId === hid(c) && u.role === 'collector' && u.status === 'active').map((u) => ({ id: u.id, name: u.name, phone: u.phone ?? null })), nextCursor: null }; });
 route('POST /lab/bookings/:id/assign', (c) => {
-  need(c, LAB); const b = scopedBooking(c, c.params.id!);
-  const col = db.users.find((u) => u.id === c.body?.collectorUserId && u.role === 'collector' && u.hospitalId === b.hospitalId && u.status === 'active');
-  if (!col) throw err(400, 'validation', 'Pick an active collector.', 'collectorUserId');
-  transition(b, 'collector_assigned', actorOf(c), `Assigned to ${col.name}`);
-  b.collectorUserId = col.id; b.collectorName = col.name; return b;
+  need(c, LAB); const b = labBooking(c, c.params.id!);
+  const col = db.users.find((u) => u.id === c.body?.collectorUserId);
+  if (!col || col.role !== 'collector' || col.status !== 'active') throw err(400, 'not_a_collector', 'Pick an active collector', 'collectorUserId');
+  if (col.hospitalId !== b.hospitalId) throw outOfScope();
+  transition(b, 'collector_assigned', actorOf(c), `assigned to ${col.name}`);
+  b.collectorUserId = col.id; b.collectorName = col.name;
+  return { booking: wb(b, user(c).role) };
 });
 route('POST /lab/bookings/:id/status', (c) => {
-  need(c, ['lab_staff', 'collector']);
-  const b = scopedBooking(c, c.params.id!);
-  if (user(c).role === 'collector' && b.collectorUserId !== user(c).id) throw err(404, 'not_found', 'Booking not found.');
-  return transition(b, c.body?.to, actorOf(c));
+  need(c, [...LAB, 'collector']); const b = labBooking(c, c.params.id!);
+  if (c.body?.to === 'report_ready') throw err(422, 'upload_report', 'Upload the report to mark it ready');
+  return { booking: wb(transition(b, c.body?.to, actorOf(c), c.body?.reason), user(c).role) };
 });
 route('POST /lab/bookings/:id/report', (c) => {
-  need(c, ['lab_staff']); const b = scopedBooking(c, c.params.id!);
+  need(c, ['lab_staff']); const b = labBooking(c, c.params.id!);
   const fd = c.body as FormData;
   const file = fd?.get?.('file') as File | null;
-  if (!file) throw err(400, 'validation', 'Attach the report PDF.', 'file');
-  let summary: T.LabReportSummary;
-  try { summary = JSON.parse(String(fd.get('summary'))); } catch { throw err(400, 'validation', 'Summary is not valid.', 'summary'); }
-  transition(b, 'report_ready', actorOf(c));
-  const r: T.LabReport = { id: nextId(db, 'rp'), bookingId: b.id, patientId: b.patient.id, fileKey: `reports/${b.code}-${file.name}`, summary, status: 'ready', releasedAt: iso() };
-  db.reports.push(r); return r;
+  let summary: { inRange: number; flagged: number; flaggedTests?: string[]; notes?: string };
+  try { summary = JSON.parse(String(fd?.get?.('summary'))); } catch { throw err(400, 'validation_error', 'summary must be JSON', 'summary'); }
+  if (!(Number.isInteger(summary?.inRange) && summary.inRange >= 0 && Number.isInteger(summary.flagged) && summary.flagged >= 0)) throw err(400, 'validation_error', 'summary needs inRange and flagged counts', 'summary');
+  if (!file || !file.size) throw err(400, 'empty_file', 'The report file is empty', 'file');
+  if (b.status !== 'processing' && b.status !== 'sample_collected') throw err(422, 'not_processing', 'The sample must be collected and processing');
+  if (b.status === 'sample_collected') transition(b, 'processing', actorOf(c), 'report uploaded');
+  db.events.push({ id: nextId(db, 'ev'), bookingId: b.id, from: b.status, to: 'report_ready', actorUserId: user(c).id, actorRole: user(c).role, reason: 'report uploaded', at: iso() });
+  b.status = 'report_ready';
+  const r: T.LabReport = { id: nextId(db, 'rp'), bookingId: b.id, patientId: b.patient.id, fileKey: `lab_report/${b.hospitalId}/${b.id}.pdf`, status: 'ready', releasedAt: iso(),
+    summary: { inRange: summary.inRange, flagged: (summary.flaggedTests ?? []).map((n) => ({ name: n, value: '', range: '' })) } };
+  db.reports.push(r);
+  return { booking: wb(b, user(c).role), report: { id: r.id, status: r.status, summary } };
 });
 route('GET /lab/collector/today', (c) => {
-  need(c, ['collector', 'lab_staff']);
-  return db.bookings.filter((b) => b.type === 'lab' && b.mode === 'home' && b.hospitalId === hid(c) && (user(c).role === 'lab_staff' || b.collectorUserId === user(c).id) && onDay(b, todayYmd()))
-    .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  need(c, ['collector']);
+  const rows = db.bookings.filter((b) => b.collectorUserId === user(c).id && onDay(b, todayYmd()) && ['collector_assigned', 'collector_on_way', 'sample_collected'].includes(b.status)).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  return { items: rows.map((b) => wb(b, user(c).role, { customerPhone: db.users.find((u) => u.id === b.customerId)?.phone ?? null, address: wAddr(b),
+    fastingHours: Math.max(0, ...b.labTestIds.map((i) => db.labTests.find((t) => t.id === i)?.fastingHours ?? 0)) })), nextCursor: null };
 });
 
 // ---------------------------------------------------------------- transport
@@ -612,7 +752,7 @@ export const mockTransport: Transport = async (method, path, opts) => {
     const params: Record<string, string> = {};
     r.keys.forEach((k, i) => { params[k] = decodeURIComponent(m[i + 1]!); });
     try {
-      if (r.auth && (!u || u.status !== 'active')) throw err(401, 'unauthenticated', 'Please sign in again.');
+      if (r.auth && (!u || u.status !== 'active')) throw err(401, 'unauthorized', 'Sign in required');
       const body = opts.body instanceof FormData ? opts.body : clone(opts.body);
       const out = r.h({ method, path, params, query, body, user: u });
       if (out && typeof out === 'object' && '__csv' in (out as object)) return { status: 200, body: null, text: (out as { __csv: string }).__csv };
