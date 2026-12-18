@@ -19,7 +19,7 @@ import { withTx } from '../lib/effects.js';
 import { transition } from '../services/transition.js';
 import { createRefund, refundCapFor } from '../services/refunds.js';
 import { runSettlements, approveSettlement, holdSettlement, paySettlement, statementCsv, previousWeek, gstr8Csv, tdsCsv, invoiceHtml } from '../services/settlements.js';
-import { allSettings, SETTING_DEFAULTS } from '../services/settings.js';
+import { allSettings, SETTING_DEFAULTS, invalidateSettings } from '../services/settings.js';
 import { notify, notifyHospitalRoles } from '../notify/index.js';
 import { refreshHospitalSearch } from '../services/search.js';
 import { revokeAllSessions } from '../services/sessions.js';
@@ -348,6 +348,7 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
     }
     const before = await allSettings();
     await prisma.$transaction(Object.entries(values).map(([key, value]) => prisma.setting.upsert({ where: { key }, create: { key, value: value as number }, update: { value: value as number } })));
+    invalidateSettings();
     await audit(prisma, a, req, 'settings.update', 'Setting', null, Object.fromEntries(Object.keys(values).map((k) => [k, before[k]])), { ...values, ...(reason ? { reason } : {}) });
     return allSettings();
   });

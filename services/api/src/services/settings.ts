@@ -18,10 +18,28 @@ export const SETTING_DEFAULTS = {
 } as const;
 export type SettingKey = keyof typeof SETTING_DEFAULTS;
 
+/** Settings are read through a per-process cache of at most 60 s; admin writes clear it at once on this instance. */
+const TTL_MS = 60_000;
+let cache: { at: number; values: Map<string, unknown> } | null = null;
+export function invalidateSettings() { cache = null; }
+
+async function loadAll(db: Db) {
+  if (cache && Date.now() - cache.at < TTL_MS) return cache.values;
+  const rows = await db.setting.findMany();
+  const values = new Map(rows.map((r) => [r.key, r.value as unknown]));
+  // Only cache reads made outside a transaction, so a rolled-back write is never cached.
+  if (db === prisma) cache = { at: Date.now(), values };
+  return values;
+}
+
 export async function getSetting<K extends SettingKey>(key: K, db: Db = prisma): Promise<number> {
-  const row = await db.setting.findUnique({ where: { key } });
-  const v = row?.value as unknown;
+  const v = (await loadAll(db)).get(key);
   return typeof v === 'number' ? v : SETTING_DEFAULTS[key];
+}
+
+/** Refund windows for the shared refundFor(). */
+export async function refundWindows(db: Db = prisma) {
+  return { fullRefundHours: await getSetting('full_refund_hours', db), halfRefundHours: await getSetting('half_refund_hours', db) };
 }
 
 export async function allSettings(db: Db = prisma) {

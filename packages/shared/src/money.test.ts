@@ -53,6 +53,15 @@ describe('money', () => {
     expect(refundFor({ feePaise: 50000, platformFeePaise: 1900, discountPaise: 10000 }, start, new Date(start.getTime() - 5 * H), 'patient').refundPaise).toBe(40000);
   });
 
+  it('refund windows can be overridden (admin settings); omitted fields fall back to defaults', () => {
+    const now = new Date(start.getTime() - 10 * H);
+    expect(refundFor(q, start, now, 'patient').percent).toBe(100);
+    expect(refundFor(q, start, now, 'patient', { fullRefundHours: 24 }).percent).toBe(50);
+    expect(refundFor(q, start, now, 'patient', { fullRefundHours: 24, halfRefundHours: 12 }).percent).toBe(0);
+    expect(refundFor(q, start, new Date(start.getTime() - 2 * H), 'patient', { halfRefundHours: 3 }).percent).toBe(0);
+    expect(refundFor(q, start, now, 'clinic', { fullRefundHours: 999 }).percent).toBe(100);
+  });
+
   it('defaults match the contract', () => {
     expect(DEFAULTS).toMatchObject({ platformFeePaise: 1900, commissionBps: 1000, gstOnCommissionBps: 1800, tcsBps: 50, tdsBps: 10, supportBotRefundCapPaise: 50000, supportAgentRefundCapPaise: 200000, freeFollowUpDays: 7 });
   });

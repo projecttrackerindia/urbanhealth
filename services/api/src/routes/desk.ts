@@ -2,10 +2,12 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import type { Prisma } from '@prisma/client';
 import { QueueQuery, WalkInBody, CheckInBody, ReasonBody, RescheduleBody } from '@uh/shared';
 import { z } from 'zod';
+import { sendOtp, verifyOtp } from '../services/otp.js';
+import { audit } from '../lib/audit.js';
 import { prisma } from '../db.js';
 import { bookingDetail } from './bookings.js';
 import { actor, requireRoles, requireHospitalId, assertHospital } from '../lib/auth.js';
-import { conflict, forbidden, notFound, unprocessable } from '../lib/errors.js';
+import { AppError, conflict, forbidden, notFound, unprocessable } from '../lib/errors.js';
 import { IdParam } from '../lib/http.js';
 import { bookingDTO, bookingInclude } from '../lib/dto.js';
 import { clock } from '../lib/clock.js';
@@ -51,11 +53,18 @@ export const deskRoutes: FastifyPluginAsyncZod = async (app) => {
     const phone = `+${req.body.phone.replace(/[^\d]/g, '')}`;
     let user = await prisma.user.findUnique({ where: { phone } });
     if (user && user.role !== 'customer') throw conflict('not_a_customer', 'That phone belongs to a staff account');
+    const createdNow = !user;
     if (!user) user = await prisma.user.create({ data: { phone, name: req.body.name, gender: req.body.gender, role: 'customer' } });
     let patient = req.body.patientId
       ? await prisma.patient.findFirst({ where: { id: req.body.patientId, ownerUserId: user.id, deletedAt: null } })
       : await prisma.patient.findFirst({ where: { ownerUserId: user.id, deletedAt: null, name: { equals: req.body.name, mode: 'insensitive' } } });
     if (req.body.patientId && !patient) throw notFound('Patient');
+    // An existing account's family is private: without consent the desk may only book patients who visited here before.
+    if (!createdNow) {
+      const v = await visibility(hid, user.id);
+      const ok = v.all || (patient && v.bookedHere.has(patient.id));
+      if (!ok) throw new AppError(403, 'consent_required', 'Ask the customer for a code (POST /desk/patients/consent) to book a new or unlisted family member');
+    }
     if (!patient) {
       const hasSelf = await prisma.patient.findFirst({ where: { ownerUserId: user.id, relation: 'self', deletedAt: null } });
       patient = await prisma.patient.create({ data: { ownerUserId: user.id, name: req.body.name, relation: hasSelf ? 'other' : 'self', gender: req.body.gender } });
@@ -70,23 +79,62 @@ export const deskRoutes: FastifyPluginAsyncZod = async (app) => {
       type: p.kind === 'dietitian' ? 'diet' : 'doctor', mode: 'clinic', patientId: patient.id, providerId: p.id, startsAt, payMode: req.body.payMode, notes: req.body.notes ?? 'Walk-in',
     });
     const full = await prisma.booking.findUniqueOrThrow({ where: { id: booking.id }, include: bookingInclude });
-    return reply.code(201).send({ booking: bookingDTO(full, { role: a.role }), payment, customerCreated: !user.name || user.createdAt > new Date(clock.now().getTime() - 5000) });
+    return reply.code(201).send({ booking: bookingDTO(full, { role: a.role }), payment, customerCreated: createdNow });
   });
 
   /**
-   * Walk-in lookup by phone: the customer and their family members, so the desk can pick who is visiting.
-   * Visit history is limited to this hospital.
+   * Walk-in lookup by phone. Without the customer's consent the desk learns only that the number has an account
+   * (masked name) and sees the family members who have booked at THIS hospital before. Anyone else needs
+   * POST /desk/patients/consent (an OTP to the customer).
    */
   app.get('/desk/patients', { onRequest: desk, schema: { tags: ['desk'], querystring: z.object({ phone: z.string().regex(/^\+?[1-9][\d\s-]{9,16}$/) }) } }, async (req) => {
     const hid = requireHospitalId(actor(req));
-    const phone = `+${req.query.phone.replace(/[^\d]/g, '')}`;
-    const user = await prisma.user.findUnique({ where: { phone }, include: { patients: { where: { deletedAt: null }, orderBy: { createdAt: 'asc' } } } });
-    if (!user || user.role !== 'customer' || user.status !== 'active') return { customer: null, items: [], nextCursor: null };
-    const visits = await prisma.booking.groupBy({ by: ['patientId'], where: { hospitalId: hid, customerId: user.id, status: { in: ['completed', 'report_ready'] } }, _count: { _all: true }, _max: { startsAt: true } });
-    const v = new Map(visits.map((x) => [x.patientId, x]));
+    const phone = normPhone(req.query.phone);
+    const user = await prisma.user.findUnique({ where: { phone } });
+    if (!user || user.role !== 'customer' || user.status !== 'active') return { exists: false, customer: null, consent: false, items: [], nextCursor: null };
+    const v = await visibility(hid, user.id);
+    const patients = await prisma.patient.findMany({ where: { ownerUserId: user.id, deletedAt: null, ...(v.all ? {} : { id: { in: [...v.bookedHere.keys()] } }) }, orderBy: { createdAt: 'asc' } });
+    const known = v.all || v.bookedHere.size > 0;
     return {
-      customer: { id: user.id, name: user.name, phone: user.phone },
-      items: user.patients.map((p) => ({ id: p.id, name: p.name, relation: p.relation, gender: p.gender, dob: p.dob?.toISOString().slice(0, 10) ?? null, visitsHere: v.get(p.id)?._count._all ?? 0, lastVisitHere: v.get(p.id)?._max.startsAt?.toISOString() ?? null })),
+      exists: true,
+      consent: v.all,
+      customer: { maskedName: maskName(user.name), ...(known ? { id: user.id, name: user.name, phone: user.phone } : {}) },
+      items: patients.map((p) => ({ id: p.id, name: p.name, relation: p.relation, gender: p.gender, dob: p.dob?.toISOString().slice(0, 10) ?? null, visitsHere: v.bookedHere.get(p.id)?.visits ?? 0, lastVisitHere: v.bookedHere.get(p.id)?.last ?? null })),
+      hiddenFamilyMembers: v.all ? 0 : (await prisma.patient.count({ where: { ownerUserId: user.id, deletedAt: null } })) - patients.length,
+      nextCursor: null,
+    };
+  });
+
+  /** Ask the customer (WhatsApp, or their email on file) for a code that lets this hospital see and add to their family list. */
+  app.post('/desk/patients/consent', { onRequest: desk, config: { rateLimit: { max: 20, timeWindow: '1 minute' } }, schema: { tags: ['desk'], body: z.object({ phone: z.string().regex(/^\+?[1-9][\d\s-]{9,16}$/), channel: z.enum(['whatsapp', 'email']).default('whatsapp') }) } }, async (req) => {
+    const a = actor(req);
+    const hid = requireHospitalId(a);
+    const phone = normPhone(req.body.phone);
+    const user = await prisma.user.findUnique({ where: { phone } });
+    if (!user || user.role !== 'customer' || user.status !== 'active') throw notFound('Customer');
+    const h = await prisma.hospital.findUniqueOrThrow({ where: { id: hid }, select: { name: true } });
+    const r = await sendOtp({ target: phone, channel: req.body.channel }, req.ip, { purpose: 'desk_consent', hospitalId: hid, hospitalName: h.name, requestedBy: a.userId! });
+    await audit(prisma, a, req, 'patient_access.request', 'User', user.id, undefined, { channel: req.body.channel, challengeId: r.challengeId });
+    return r;
+  });
+
+  app.post('/desk/patients/consent/verify', { onRequest: desk, schema: { tags: ['desk'], body: z.object({ challengeId: z.string().min(1), code: z.string().regex(/^\d{6}$/) }) } }, async (req) => {
+    const a = actor(req);
+    const hid = requireHospitalId(a);
+    const phone = await verifyOtp(req.body.challengeId, req.body.code, { purpose: 'desk_consent', hospitalId: hid });
+    const user = await prisma.user.findUniqueOrThrow({ where: { phone } });
+    const expiresAt = new Date(clock.now().getTime() + 365 * 86_400_000);
+    await prisma.hospitalPatientAccess.upsert({
+      where: { hospitalId_customerUserId: { hospitalId: hid, customerUserId: user.id } },
+      create: { hospitalId: hid, customerUserId: user.id, requestedBy: a.userId, expiresAt },
+      update: { requestedBy: a.userId, expiresAt, createdAt: clock.now() },
+    });
+    await audit(prisma, a, req, 'patient_access.grant', 'User', user.id, undefined, { hospitalId: hid, via: 'otp', expiresAt });
+    const patients = await prisma.patient.findMany({ where: { ownerUserId: user.id, deletedAt: null }, orderBy: { createdAt: 'asc' } });
+    return {
+      exists: true, consent: true,
+      customer: { id: user.id, name: user.name, phone: user.phone, maskedName: maskName(user.name) },
+      items: patients.map((p) => ({ id: p.id, name: p.name, relation: p.relation, gender: p.gender, dob: p.dob?.toISOString().slice(0, 10) ?? null })),
       nextCursor: null,
     };
   });
@@ -131,3 +179,19 @@ export const deskRoutes: FastifyPluginAsyncZod = async (app) => {
     return { booking: bookingDTO(await prisma.booking.findUniqueOrThrow({ where: { id: nb.id }, include: bookingInclude }), { role: a.role }) };
   });
 };
+
+const normPhone = (p: string) => `+${p.replace(/[^\d]/g, '')}`;
+
+/** "Priya Menon" → "P*** M***". */
+export const maskName = (n: string | null) => (n ?? '').trim().split(/\s+/).filter(Boolean).map((w) => `${w[0]}***`).join(' ') || null;
+
+/** What this hospital may see of a customer's family: everyone (consent) or patients with a booking here. */
+async function visibility(hospitalId: string, customerUserId: string) {
+  const grant = await prisma.hospitalPatientAccess.findUnique({ where: { hospitalId_customerUserId: { hospitalId, customerUserId } } });
+  const all = !!grant && (!grant.expiresAt || grant.expiresAt > clock.now());
+  const rows = await prisma.booking.groupBy({ by: ['patientId'], where: { hospitalId, customerId: customerUserId }, _count: { _all: true }, _max: { startsAt: true } });
+  const visits = await prisma.booking.groupBy({ by: ['patientId'], where: { hospitalId, customerId: customerUserId, status: { in: ['completed', 'report_ready'] } }, _count: { _all: true } });
+  const vmap = new Map(visits.map((x) => [x.patientId, x._count._all]));
+  const bookedHere = new Map(rows.map((r) => [r.patientId, { visits: vmap.get(r.patientId) ?? 0, last: r._max.startsAt?.toISOString() ?? null }]));
+  return { all, bookedHere };
+}

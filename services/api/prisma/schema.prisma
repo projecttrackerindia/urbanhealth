@@ -253,6 +253,10 @@ model OtpChallenge {
   target     String
   channel    OtpChannel
   deliverTo  String
+  /// sign_in, or desk_consent (a customer lets a hospital's desk see their family list). Never interchangeable.
+  purpose    String     @default("sign_in")
+  hospitalId String?
+  requestedBy String?
   codeHash   String
   attempts   Int        @default(0)
   ip         String?
@@ -861,4 +865,17 @@ model IdempotencyRecord {
   body       String
   expiresAt  DateTime
   createdAt  DateTime @default(now())
+}
+
+/** A customer let this hospital's desk see and add to their family list (desk consent OTP). */
+model HospitalPatientAccess {
+  id             String    @id @default(cuid(2))
+  hospitalId     String
+  customerUserId String
+  grantedVia     String    @default("otp")
+  requestedBy    String?
+  expiresAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@unique([hospitalId, customerUserId])
 }

@@ -37,13 +37,18 @@ export function partnerSplit(feePaise: number, o: { commissionBps?: number; taxa
 
 export type RefundDecision = { refundPaise: number; percent: 0 | 50 | 100; includesPlatformFee: boolean; rule: string };
 
-/** Refund for a cancellation. `by` = who cancelled. */
-export function refundFor(q: { feePaise: number; platformFeePaise: number; discountPaise: number }, startsAt: Date, now: Date, by: 'patient' | 'clinic' | 'urban_health'): RefundDecision {
+export type RefundWindows = { fullRefundHours?: number; halfRefundHours?: number };
+
+/** Refund for a cancellation. `by` = who cancelled. `windows` (optional) overrides the default 4 h / 1 h windows, e.g. from admin settings. */
+export function refundFor(q: { feePaise: number; platformFeePaise: number; discountPaise: number }, startsAt: Date, now: Date, by: 'patient' | 'clinic' | 'urban_health', windows: RefundWindows = {}): RefundDecision {
   const paidFee = q.feePaise - q.discountPaise;
   if (by !== 'patient') return { refundPaise: paidFee + q.platformFeePaise, percent: 100, includesPlatformFee: true, rule: 'clinic_cancel_full' };
+  const full = windows.fullRefundHours ?? DEFAULTS.fullRefundHours;
+  const half = windows.halfRefundHours ?? DEFAULTS.halfRefundHours;
   const hours = (startsAt.getTime() - now.getTime()) / 3_600_000;
-  if (hours >= DEFAULTS.fullRefundHours) return { refundPaise: paidFee, percent: 100, includesPlatformFee: false, rule: 'patient_4h_plus' };
-  if (hours >= DEFAULTS.halfRefundHours) return { refundPaise: Math.round(paidFee / 2), percent: 50, includesPlatformFee: false, rule: 'patient_1_to_4h' };
+  // Rule names keep their historical spelling; they describe the default windows.
+  if (hours >= full) return { refundPaise: paidFee, percent: 100, includesPlatformFee: false, rule: 'patient_4h_plus' };
+  if (hours >= half) return { refundPaise: Math.round(paidFee / 2), percent: 50, includesPlatformFee: false, rule: 'patient_1_to_4h' };
   return { refundPaise: 0, percent: 0, includesPlatformFee: false, rule: 'patient_under_1h' };
 }
 

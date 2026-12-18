@@ -7,7 +7,7 @@ import { withTx, type Effects } from '../lib/effects.js';
 import type { Actor } from '../lib/auth.js';
 import { clock } from '../lib/clock.js';
 import { istDate, istDayBounds } from '../lib/time.js';
-import { getSetting } from './settings.js';
+import { getSetting, refundWindows } from './settings.js';
 import { labSlotKey, labSlots, providerSlotKey, providerSlots, invalidateSlots, LIVE_STATUSES, type Slot } from './slots.js';
 import { transition, applySideEffects } from './transition.js';
 import { recordCapture } from './ledger.js';
@@ -265,7 +265,7 @@ export async function onPaymentFailed(p: { orderId: string; paymentId?: string |
 export async function cancelPreview(b: Booking, by: 'patient' | 'clinic' | 'urban_health' = 'patient') {
   const { refundable } = await import('./refunds.js');
   const r = await refundable(prisma, b.id);
-  const policy = refundFor(b, b.startsAt, clock.now(), by);
+  const policy = refundFor(b, b.startsAt, clock.now(), by, await refundWindows());
   const paid = r.payment ? r.payment.amountPaise : 0;
   const refundPaise = r.payment ? Math.min(policy.refundPaise, r.refundablePaise) : 0;
   return { ...policy, refundPaise, paidPaise: paid, payMode: b.payMode, startsAt: b.startsAt.toISOString() };

@@ -121,8 +121,11 @@ balance and settlement totals. Override the targets with `TEST_DATABASE_URL` / `
 ## Integration notes for the app lanes
 
 - Every list answers `{ items, nextCursor }` (`nextCursor` is `null` when there is no next page). Pass it back as `?cursor=`.
-- Desk: `GET /v1/desk/patients?phone=` (walk-in lookup: customer + family; visit counts are for this hospital only),
-  `POST /v1/desk/bookings` (optional `patientId` from that lookup), `GET /v1/desk/bookings/by-code/:code` for the
+- Desk: `GET /v1/desk/patients?phone=` is private by default: `exists`, a masked name (`R*** K***`) and only the family
+  members who booked at this hospital. To see or add others the desk asks the customer for a code:
+  `POST /v1/desk/patients/consent {phone, channel}` (WhatsApp, or the email on file) → `POST /v1/desk/patients/consent/verify
+  {challengeId, code}` grants this hospital access for a year (audited). Consent codes can never sign anyone in.
+  `POST /v1/desk/bookings` (optional `patientId`; `403 consent_required` for unlisted family on an existing account), `GET /v1/desk/bookings/by-code/:code` for the
   check-in QR (`UH:B4521` or `B4521`), `POST /v1/desk/bookings/:id/check-in | send-in | no-show | reschedule`.
 - Schedule: `PUT /v1/hospital/providers/:id/schedule` answers `409 { error: { code: "affected_bookings", details: { bookings } } }`;
   repeat with `?apply=1` to cancel and refund them. `POST …/leave` and `POST /v1/doctor/leave` work the same way.
@@ -143,11 +146,11 @@ balance and settlement totals. Override the targets with `TEST_DATABASE_URL` / `
 
 - `prisma migrate dev` will try to drop the raw-SQL search indexes and generated columns (Prisma cannot model them).
   Write new migrations with `prisma migrate diff … --script` and remove those lines, or edit the generated SQL.
-- `GET /v1/desk/patients` lets any front desk look up a customer's family by phone (needed for walk-ins). Review this
-  with the privacy owner; history is limited to the desk's own hospital.
 - Seed diet videos use placeholder YouTube ids; replace them in the admin CMS.
 - The video provider is a stub that issues signed room tokens; plug a real one (Daily, 100ms, Agora) into `VideoProvider`.
 - `RazorpayGateway.payout` uses a direct Route transfer for the weekly net; confirm the exact payout flow with Razorpay
   and the CA (TDS rate is a setting, `tds_bps`).
-- Cancellation windows use the constants in `packages/shared/src/money.ts`; the matching settings are shown in
-  `/admin/settings` but changing them does not change `refundFor` yet.
+- Settings are cached per process for up to 60 s; the admin route clears the cache on the instance that saved them,
+  so other instances pick changes up within a minute. Refund windows, caps and the platform fee all come from settings.
+- Customers cannot yet revoke a hospital's family-list access themselves (it expires after a year); add that to
+  `/me/consents` if needed.

@@ -8,6 +8,7 @@ import { addDays, istDate, istToUtc } from '../src/lib/time.js';
 import type { FakeMessaging } from '../src/adapters/messaging.js';
 import type { FakeGateway } from '../src/adapters/payments.js';
 import { refreshHospitalSearch } from '../src/services/search.js';
+import { invalidateSettings } from '../src/services/settings.js';
 
 export { prisma, clock, deps, istDate, istToUtc, addDays };
 export const fakeMsg = () => deps().messaging as FakeMessaging;
@@ -25,6 +26,7 @@ export async function getApp() {
 /** Wipe every table (TRUNCATE, so the append-only ledger trigger is not involved) and reset fakes. */
 export async function resetDb() {
   clock.reset();
+  invalidateSettings();
   const tables = await prisma.$queryRaw<{ tablename: string }[]>`SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`;
   await prisma.$executeRawUnsafe(`TRUNCATE ${tables.map((t) => `"${t.tablename}"`).join(', ')} RESTART IDENTITY CASCADE`);
   if (deps().redis) await deps().redis!.flushdb();

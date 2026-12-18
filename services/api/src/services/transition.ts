@@ -10,7 +10,7 @@ import { istDateLabel, istTimeLabel } from '../lib/time.js';
 import { notify, notifyHospitalRoles } from '../notify/index.js';
 import { capturedPayment, createRefund } from './refunds.js';
 import { invalidateSlots, nextFreeProviderSlot } from './slots.js';
-import { getSetting } from './settings.js';
+import { getSetting, refundWindows } from './settings.js';
 import { audit } from '../lib/audit.js';
 
 /** Statuses after which the hold on the hospital's transfer is released into settlement. */
@@ -127,7 +127,7 @@ export async function applySideEffects(tx: Tx, fx: Effects, before: Booking, b: 
     let refundPaise = 0;
     if (pay) {
       const by = to === 'cancelled_by_patient' ? 'patient' : UH_ROLES.includes(a.role) ? 'urban_health' : 'clinic';
-      const policy = refundFor(before, before.startsAt, now, by);
+      const policy = refundFor(before, before.startsAt, now, by, await refundWindows(tx));
       refundPaise = o.refundOverridePaise ?? policy.refundPaise;
       if (o.refundCapPaise !== undefined && refundPaise > o.refundCapPaise) throw new AppError(422, 'refund_over_cap', 'Refund is above the allowed cap');
       if (refundPaise > 0) await createRefund(tx, fx, b, { amountPaise: refundPaise, reason: o.reason ?? to, rule: o.refundOverridePaise !== undefined ? 'override' : policy.rule, actor: a });

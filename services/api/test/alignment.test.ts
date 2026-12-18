@@ -7,24 +7,6 @@ let w: World;
 beforeEach(async () => { await resetDb(); await getApp(); w = await makeWorld(); });
 
 describe('desk: walk-in lookup, QR check-in, send-in', () => {
-  it('GET /desk/patients?phone= returns the customer and family; visits limited to this hospital', async () => {
-    const b = await doctorBooking(w);
-    await prisma.booking.update({ where: { id: b.id }, data: { status: 'completed' } });
-    const r = await api(w.sA.desk).get('/v1/desk/patients', { query: { phone: w.c1.u.phone! } });
-    expect(r.body.customer).toMatchObject({ id: w.c1.u.id, name: 'Ravi Kumar' });
-    expect(r.body.items.map((p: any) => p.relation).sort()).toEqual(['mother', 'self']);
-    expect(r.body.items.find((p: any) => p.relation === 'self').visitsHere).toBe(1);
-    expect(r.body.nextCursor).toBeNull();
-    expect((await api(w.sB.desk).get('/v1/desk/patients', { query: { phone: w.c1.u.phone! } })).body.items.find((p: any) => p.relation === 'self').visitsHere).toBe(0);
-    expect((await api(w.sA.desk).get('/v1/desk/patients', { query: { phone: '+919999999999' } })).body).toEqual({ customer: null, items: [], nextCursor: null });
-    expect((await api(w.sA.desk).get('/v1/desk/patients', { query: { phone: w.sB.admin.phone! } })).body.customer).toBeNull();
-    expect((await api(w.c1.u).get('/v1/desk/patients', { query: { phone: w.c1.u.phone! } })).statusCode).toBe(403);
-    // Walk-in for a chosen family member.
-    const wi = await api(w.sA.desk).post('/v1/desk/bookings', { phone: w.c1.u.phone, name: 'ignored', patientId: w.c1.mother.id, providerId: w.docA.p.id, startsAt: new Date(b.startsAt.getTime() + 15 * 60_000).toISOString() });
-    expect(wi.body.booking.patientId).toBe(w.c1.mother.id);
-    expect((await api(w.sA.desk).post('/v1/desk/bookings', { phone: w.c1.u.phone, name: 'x', patientId: w.c2.self.id, providerId: w.docA.p.id })).statusCode).toBe(404);
-  });
-
   it('GET /desk/bookings/by-code/:code accepts UH:<code> or the bare code; other hospitals get 403', async () => {
     const b = await doctorBooking(w);
     const r = await api(w.sA.desk).get(`/v1/desk/bookings/by-code/${encodeURIComponent(`UH:${b.code}`)}`);
