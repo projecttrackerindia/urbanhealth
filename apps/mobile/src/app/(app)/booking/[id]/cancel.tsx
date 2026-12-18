@@ -26,9 +26,9 @@ export default function CancelSheet() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.scrim, justifyContent: 'flex-end' }}>
-      <Pressable style={{ flex: 1, paddingTop: insets.top + 20, paddingHorizontal: 20 }} onPress={close} accessibilityRole="button" accessibilityLabel={t.common.close}>
-        {b ? <Txt v="small" c="#FFFFFF">Booking UH-{b.code} · {b.title} · {fmtDay(b.startsAt)}, {fmtTime(b.startsAt)}</Txt> : null}
-      </Pressable>
+      {/* The booking summary is for screen readers only: drawn text would collide with the booking header behind the scrim. */}
+      <Pressable style={{ flex: 1 }} onPress={close} accessibilityRole="button"
+        accessibilityLabel={b ? `${t.common.close}. Booking UH-${b.code}, ${b.title}, ${fmtDay(b.startsAt)} ${fmtTime(b.startsAt)}` : t.common.close} testID="sheet-scrim" />
       <View accessibilityViewIsModal style={[{ maxHeight: '86%', backgroundColor: '#FFFFFF', borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingTop: 12, paddingHorizontal: 16, paddingBottom: insets.bottom + 20 }, shadows.navy]} testID="cancel-sheet">
         <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: colors.borderStrong, marginBottom: 14 }} />
         {q.isPending ? <View style={{ gap: 10 }}><Skeleton h={44} /><Skeleton h={80} /></View> : q.isError || !b ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> :
