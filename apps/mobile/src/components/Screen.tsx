@@ -30,7 +30,7 @@ type ScreenProps = {
 export function Screen({ header, children, footer, scroll = true, refreshing = false, onRefresh, contentStyle, tabBarSpace, statusBar = 'light', bg = colors.bg, testID }: ScreenProps) {
   const insets = useSafeAreaInsets();
   const body = (
-    <View style={[{ padding: 14, gap: 10, flexGrow: 1 }, tabBarSpace && { paddingBottom: 110 + insets.bottom }, !footer && !tabBarSpace && { paddingBottom: 24 + insets.bottom }, contentStyle]}>
+    <View style={[{ padding: 14, gap: 10, flexGrow: 1 }, tabBarSpace && { paddingBottom: 124 + Math.max(insets.bottom, 12) }, !footer && !tabBarSpace && { paddingBottom: 24 + insets.bottom }, contentStyle]}>
       {children}
     </View>
   );

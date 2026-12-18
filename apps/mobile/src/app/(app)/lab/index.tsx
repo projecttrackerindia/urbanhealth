@@ -47,7 +47,8 @@ export default function LabBook() {
   const total = selected.reduce((a, x) => a + x.pricePaise, 0);
   const fasting = Math.max(0, ...selected.map((x) => x.fastingHours));
   const toggle = (x: LabTest) => { setSelected((s) => (s.some((y) => y.id === x.id) ? s.filter((y) => y.id !== x.id) : [...s, x])); setSlot(null); };
-  const ready = selected.length > 0 && slot && patientId && (mode === 'lab_visit' || address);
+  const blocker = !selected.length ? t.lab.pickTest : !slot ? t.lab.pickSlot : mode === 'home' && !address ? t.lab.addAddress : !patientId ? t.lab.whoFor : null;
+  const ready = !blocker;
 
   const goNext = () => {
     if (!ready) return;
@@ -72,10 +73,11 @@ export default function LabBook() {
   const footer = (
     <Row justify="space-between" gap={12}>
       <View style={{ flex: 1 }}>
-        <Txt v="caption" w={700} c={colors.muted} numberOfLines={1}>{selected.length ? `${t.lab.selected(selected.length)}${slot ? ` · ${weekdayShort(slot.startsAt)} ${hourRange(slot)}` : ''}` : t.lab.pickTest}</Txt>
+        <Txt v="caption" w={700} c={colors.muted} numberOfLines={1}>{selected.length ? `${t.lab.selected(selected.length)}${slot ? ` · ${weekdayShort(slot.startsAt)} ${hourRange(slot)}` : ''}` : ' '}</Txt>
         <Txt v="title" size={18} testID="lab-total">{rupees(total)}</Txt>
+        {blocker ? <Txt v="caption" w={800} c={colors.orangeIcon} accessibilityLiveRegion="polite" testID="lab-blocker">{blocker}</Txt> : null}
       </View>
-      <Pressable onPress={goNext} disabled={!ready} accessibilityRole="button" accessibilityLabel={mode === 'home' ? t.lab.book : t.lab.bookVisit} accessibilityState={{ disabled: !ready }} testID="lab-continue"
+      <Pressable onPress={goNext} disabled={!ready} accessibilityRole="button" accessibilityLabel={mode === 'home' ? t.lab.book : t.lab.bookVisit} accessibilityState={{ disabled: !ready }} accessibilityHint={blocker ?? undefined} testID="lab-continue"
         style={[{ borderRadius: radius.xl, overflow: 'hidden', opacity: ready ? 1 : 0.5 }, shadows.buttonGreen]}>
         <Gradient name="green" style={{ height: 56, paddingHorizontal: 24, justifyContent: 'center' }}>
           <Txt v="body" w={800} size={16} c="#FFFFFF">{mode === 'home' ? t.lab.book : t.lab.bookVisit}</Txt>
@@ -123,7 +125,7 @@ export default function LabBook() {
           {slots.isPending ? <Row gap={8}>{[0, 1, 2].map((i) => <Skeleton key={i} w="31%" h={44} r={14} />)}</Row> :
             slots.isError ? <ErrorState compact error={slots.error} onRetry={() => slots.refetch()} /> : (
               <Row wrap gap={6} style={{ rowGap: 6 }}>
-                {(slots.data?.slots ?? []).map((s) => <SlotButton key={s.startsAt} s={s} selected={slot?.startsAt === s.startsAt} onPress={() => setSlot(s)} label={hourRange(s)} />)}
+                {(slots.data?.slots ?? []).map((s) => <SlotButton key={s.startsAt} s={s} selected={slot?.startsAt === s.startsAt} onPress={() => setSlot(s)} label={hourRange(s)} onPage />)}
               </Row>
             )}
           {mode === 'home' ? (

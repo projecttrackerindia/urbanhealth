@@ -5,11 +5,10 @@ import { colors, radius, shadows } from '@/theme/tokens';
 import { Gradient } from './Gradient';
 import { Txt } from './Txt';
 
-type TabRoute = { key: string; name: string };
-type Props = { state: { index: number; routes: TabRoute[] }; descriptors: Record<string, { options: { title?: string; tabBarAccessibilityLabel?: string } }>; navigation: { emit: (e: any) => any; navigate: (name: string) => void } };
+import type { BottomTabBarProps } from 'expo-router/js-tabs';
 
 /** Floating pill tab bar from the mockups (white pill, active tab in the blue gradient). */
-export function TabBar({ state, descriptors, navigation }: Props) {
+export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingBottom: Math.max(insets.bottom, 12) + 6 }}>
@@ -18,8 +17,8 @@ export function TabBar({ state, descriptors, navigation }: Props) {
           const focused = state.index === index;
           const title = descriptors[route.key]?.options.title ?? route.name;
           const onPress = () => {
-            const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-            if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
+            const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+            if (!focused && !event.defaultPrevented) navigateToTab(route.key);
           };
           const label = <Txt v="small" w={focused ? 800 : 700} c={focused ? '#FFFFFF' : colors.mutedSoft} align="center" numberOfLines={1}>{title}</Txt>;
           return (

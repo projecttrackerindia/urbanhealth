@@ -8,7 +8,7 @@ import { createMockServer, type MockServer } from './mock/server';
 export let mockServer: MockServer | null = null;
 let transport: Transport;
 if (config.mock) {
-  mockServer = createMockServer({ latencyMs: 350, simulate: true });
+  mockServer = createMockServer({ latencyMs: 150, simulate: true });
   transport = mockServer.transport;
 } else {
   transport = fetchTransport(config.apiUrl);

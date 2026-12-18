@@ -102,7 +102,7 @@ function DoctorDetail({ b, refetch, refreshing }: { b: Booking; refetch: () => v
         </View>
         {showQr ? (
           <View style={{ padding: 8, borderRadius: radius.lg, backgroundColor: '#FFFFFF' }} accessible accessibilityRole="image" accessibilityLabel={`Check-in QR code for ${b.code}`}>
-            <QRCode value={`UH:${b.code}:${b.id}`} size={72} color={colors.navy} />
+            <QRCode value={`UH:${b.code}`} size={72} color={colors.navy} />
           </View>
         ) : null}
       </Row>

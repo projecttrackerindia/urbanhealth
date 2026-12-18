@@ -5,7 +5,7 @@ import { t } from '@/strings';
 
 export default function TabsLayout() {
   return (
-    <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <TabBar {...(props as any)} />}>
+    <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <TabBar {...props} />}>
       <Tabs.Screen name="index" options={{ title: t.tabs.home }} />
       <Tabs.Screen name="bookings" options={{ title: t.tabs.bookings }} />
       <Tabs.Screen name="diet" options={{ title: t.tabs.diet }} />

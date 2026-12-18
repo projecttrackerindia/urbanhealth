@@ -44,8 +44,8 @@ export default function PrescriptionScreen() {
   return (
     <Screen header={header} refreshing={q.isRefetching} onRefresh={() => q.refetch()} testID="prescription"
       footer={rx ? <Row gap={10}>
-        <Button title={t.rx.download} variant="white" size="md" style={{ flex: 1 }} icon="download" loading={busy === 'dl'} onPress={() => withUrl('dl')} />
-        <Button title={t.rx.whatsapp} variant="green" size="md" style={{ flex: 1 }} loading={busy === 'wa'} onPress={() => withUrl('wa')} />
+        <Button title={t.rx.download} variant="white" size="md" style={{ flex: 1 }} loading={busy === 'dl'} onPress={() => withUrl('dl')} />
+        <Button title={t.rx.whatsapp} accessibilityLabel={t.rx.whatsappA11y} variant="green" size="md" icon="whatsapp" style={{ flex: 1 }} loading={busy === 'wa'} onPress={() => withUrl('wa')} />
       </Row> : undefined}>
       {q.isPending ? <SkeletonList count={3} avatar={false} /> : q.isError || !rx ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : (
         <>

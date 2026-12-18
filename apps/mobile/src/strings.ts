@@ -116,7 +116,7 @@ export const t = {
   },
   rx: {
     title: 'Your prescription', note: "Doctor's note", tests: 'Tests advised', bookTests: 'Book these tests', followUp: (d: number) => `Follow-up in ${d} days`, around: (s: string) => `Around ${s}`,
-    bookFollowUp: 'Book follow-up', download: 'Download PDF', whatsapp: 'Share on WhatsApp', advice: 'Advice',
+    bookFollowUp: 'Book follow-up', download: 'Download PDF', whatsapp: 'Share', whatsappA11y: 'Share on WhatsApp', advice: 'Advice',
   },
   lab: {
     title: 'Lab tests', search: 'Search tests, e.g. thyroid', popular: 'Popular packages', allTests: 'All tests', testsCount: (n: number) => `${n} tests`,
