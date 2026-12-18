@@ -249,6 +249,13 @@ describe('mock backend: other routes', () => {
     expect((await api.me.hospitalAccess()).items).toHaveLength(1);
     await expect(api.me.revokeHospitalAccess('nope')).rejects.toMatchObject({ status: 404 });
   });
+  it('past bookings link the documents they produced (prescriptionId / labReportId on list items)', async () => {
+    const { api } = await signedIn();
+    const past = (await api.bookings.list('past')).items;
+    expect(past.find((b) => b.id === 'bk_4410')).toMatchObject({ hasPrescription: true, prescriptionId: 'rx_4410' });
+    expect(past.find((b) => b.id === 'bk_l198')).toMatchObject({ hasReport: true, reportId: 'rp_l198' });
+    expect(past.find((b) => b.id === 'bk_4471')).toMatchObject({ hasPrescription: false, prescriptionId: null });
+  });
   it('lab bookings in lists get test names and fasting from /labs/tests (the list DTO only has ids)', async () => {
     const { api } = await signedIn();
     const up = await api.bookings.list('upcoming');

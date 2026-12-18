@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { Redirect, router } from 'expo-router';
+import { goBack } from '@/lib/links';
 import { useAddresses, usePatients, useQuote } from '@/api/hooks';
 import type { PayMode, QuoteReq } from '@/api/types';
 import { Icon } from '@/components/Icon';
@@ -131,7 +132,7 @@ export default function Review() {
         <Card tone="orange" style={{ gap: 4 }} testID="pay-error">
           <Txt v="bodyRegular" w={800} c={colors.orangeInkDeep} accessibilityRole="alert">{flow.error.code === 'slot_taken' ? t.review.slotTaken : flow.error.code === 'cancelled' ? t.review.paymentCancelled : flow.error.code === 'failed' ? t.review.paymentFailed : flow.error.message}</Txt>
           <Txt v="caption" c={colors.orangeInkSoft}>{flow.error.code === 'cancelled' || flow.error.code === 'failed' ? t.review.paymentFailedSub : flow.error.message}</Txt>
-          {flow.error.code === 'slot_taken' || flow.error.code === 'slot_in_past' ? <Button title="Pick another time" variant="white" size="sm" onPress={() => router.back()} style={{ marginTop: 6, alignSelf: 'flex-start' }} /> : null}
+          {flow.error.code === 'slot_taken' || flow.error.code === 'slot_in_past' ? <Button title="Pick another time" variant="white" size="sm" onPress={() => goBack('/')} style={{ marginTop: 6, alignSelf: 'flex-start' }} /> : null}
         </Card>
       ) : null}
 

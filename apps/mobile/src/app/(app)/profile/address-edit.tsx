@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { goBack } from '@/lib/links';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api';
 import { qk, useAddresses } from '@/api/hooks';
@@ -16,7 +17,7 @@ export default function AddressEdit() {
   const existing = id ? q.data?.find((a) => a.id === id) : undefined;
   const save = useMutation({
     mutationFn: (v: AddressInput) => (id ? api.addresses.update(id, v) : api.addresses.create(v)),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: qk.addresses }); router.back(); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: qk.addresses }); goBack('/profile/addresses'); },
   });
   return (
     <Screen header={<TitleHeader title={id ? t.profile.editAddress : t.profile.addAddress} fallback="/profile/addresses" />}>

@@ -119,6 +119,7 @@ export type BookingSummary = {
   fastingHours?: number | null;
   labTestCount: number;
   hasPrescription: boolean; hasReport: boolean;
+  prescriptionId: ID | null; dietPlanId: ID | null; reportId: ID | null;
 };
 
 export type BookingEvent = { id: ID; from: BookingStatus | null; to: BookingStatus; actorRole: string; reason?: string | null; at: ISODate };

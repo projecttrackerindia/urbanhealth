@@ -91,11 +91,12 @@ function PastItem({ b }: { b: BookingSummary }) {
     <Card style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderRadius: 20 }} testID={`booking-${b.id}`}>
       <Pressable onPress={() => router.push(`/booking/${b.id}`)} accessibilityRole="button" accessibilityLabel={`${b.title}, ${fmtShort(b.startsAt)}, ${STATUS_LABEL[b.status]}`}
         style={({ pressed }) => [{ flex: 1, minHeight: 44, justifyContent: 'center' }, pressed && { opacity: 0.85 }]}>
-        <Txt v="body" w={800} numberOfLines={1}>{b.title} · {fmtShort(b.startsAt)}</Txt>
-        <Txt v="caption" c={isCancelledLike(b.status) ? colors.red : colors.mutedSoft}>{b.status === 'completed' ? (b.type === 'diet' ? 'Call done' : 'Consult done') : STATUS_LABEL[b.status]}{b.patient.relation !== 'self' ? ` · ${b.patient.name}` : ''}</Txt>
+        <Txt v="body" w={800} numberOfLines={1}>{b.title}</Txt>
+        <Txt v="caption" c={isCancelledLike(b.status) ? colors.red : colors.mutedSoft} numberOfLines={1}>{fmtShort(b.startsAt)} · {b.status === 'completed' ? (b.type === 'diet' ? 'Call done' : 'Consult done') : STATUS_LABEL[b.status]}{b.patient.relation !== 'self' ? ` · ${b.patient.name}` : ''}</Txt>
       </Pressable>
-      {b.hasPrescription ? <Button title={t.bookings.viewRx} variant="tint" size="sm" onPress={() => router.push(`/booking/${b.id}`)} />
-        : b.hasReport ? <Button title={t.bookings.viewReport} variant="tint" size="sm" onPress={() => router.push('/reports')} /> : null}
+      {b.prescriptionId ? <Button title={t.bookings.viewRx} variant="tint" size="sm" onPress={() => router.push(`/prescription/${b.prescriptionId}`)} testID={`rx-${b.id}`} />
+        : b.dietPlanId ? <Button title={t.bookings.viewDiet} variant="tint" size="sm" onPress={() => router.push('/diet')} testID={`diet-${b.id}`} />
+        : b.hasReport ? <Button title={t.bookings.viewReport} variant="tint" size="sm" onPress={() => router.push('/reports')} testID={`report-${b.id}`} /> : null}
     </Card>
   );
 }

@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 import { router } from 'expo-router';
+import { goBack } from '@/lib/links';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -40,7 +41,7 @@ function EditForm({ u }: { u: NonNullable<ReturnType<typeof useMe>['data']> }) {
   });
   const save = useMutation({
     mutationFn: (v: Form) => api.me.patch({ name: v.name.trim(), email: v.email || undefined, dob: dobToIso(v.dob)!, city: v.city.trim(), gender: v.gender }),
-    onSuccess: (user) => { setUser(user); qc.setQueryData(qk.me, user); qc.invalidateQueries({ queryKey: qk.patients }); qc.invalidateQueries({ queryKey: qk.home }); router.back(); },
+    onSuccess: (user) => { setUser(user); qc.setQueryData(qk.me, user); qc.invalidateQueries({ queryKey: qk.patients }); qc.invalidateQueries({ queryKey: qk.home }); goBack('/profile'); },
   });
   return (
     <Screen header={<TitleHeader title={t.profile.editProfile} fallback="/profile" />} footer={<Button title={t.common.save} onPress={() => handleSubmit((v) => save.mutate(v))()} loading={save.isPending} testID="save-profile" />}>

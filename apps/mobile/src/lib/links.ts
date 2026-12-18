@@ -67,3 +67,12 @@ export async function shareOnWhatsApp(text: string) {
   if (Platform.OS === 'web') return Linking.openURL(`https://wa.me/?text=${encodeURIComponent(text)}`);
   return Share.share({ message: text });
 }
+
+/** Back if there is history (normal in-app flow), else go to a sensible parent (deep link / web reload). */
+export function goBack(fallback: string) {
+  // Imported lazily so this module stays usable in tests without the router.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { router } = require('expo-router') as typeof import('expo-router');
+  if (router.canGoBack()) router.back();
+  else router.replace(fallback as never);
+}

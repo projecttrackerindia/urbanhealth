@@ -11,7 +11,8 @@ export type WAuth = z.infer<typeof AuthResponse>;
 export type WOtpSend = z.infer<typeof OtpSendResponse>;
 export type WSlot = z.infer<typeof SlotDTO>;
 export type WQuote = z.infer<typeof QuoteDTO>;
-export type WBooking = z.infer<typeof BookingDTO>;
+/** List items also carry the documents a visit produced (being added to GET /v1/bookings; optional until then). */
+export type WBooking = z.infer<typeof BookingDTO> & { prescriptionId?: string | null; dietPlanId?: string | null; labReportId?: string | null };
 export type WBookingBody = z.input<typeof BookingBody>;
 export type WBookingCreate = z.infer<typeof BookingCreateResponse>;
 export type WRefundPreview = z.infer<typeof RefundPreview>;

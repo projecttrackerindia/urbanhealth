@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
+import { goBack } from '@/lib/links';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
 import { api } from '@/api';
@@ -39,12 +40,14 @@ export function DietPreferencesForm({ initial, inTab }: { initial?: DietPreferen
   const qc = useQueryClient();
   const [goal, setGoal] = useState<DietGoal>(initial?.goal ?? 'manage_sugar');
   const [type, setType] = useState<DietType>(initial?.type ?? 'veg');
-  const [region, setRegion] = useState(initial?.region ?? (user?.city === 'Bengaluru' ? REGIONS[1] : REGIONS[0]));
+  // Default to the user's own city: a known region if we have one, else the city as typed in profile setup.
+  const cityRegion = user?.city ? REGIONS.find((r) => r.toLowerCase().startsWith(user.city!.trim().toLowerCase())) ?? user.city.trim() : REGIONS[0];
+  const [region, setRegion] = useState(initial?.region ?? cityRegion);
   const [avoid, setAvoid] = useState<string[]>(initial?.allergies ?? []);
   const [regionSheet, setRegionSheet] = useState(false);
   const save = useMutation({
     mutationFn: () => api.diet.setPreferences({ goal, type, region, allergies: avoid, mealsPerDay: 4 }),
-    onSuccess: (p) => { qc.setQueryData(qk.dietPrefs, p); qc.invalidateQueries({ queryKey: qk.dietPlan }); qc.invalidateQueries({ queryKey: qk.home }); if (!inTab) router.back(); },
+    onSuccess: (p) => { qc.setQueryData(qk.dietPrefs, p); qc.invalidateQueries({ queryKey: qk.dietPlan }); qc.invalidateQueries({ queryKey: qk.home }); if (!inTab) goBack('/diet'); },
   });
 
   const header = (
@@ -94,7 +97,7 @@ export function DietPreferencesForm({ initial, inTab }: { initial?: DietPreferen
       {save.isError ? <Txt v="small" c={colors.red} accessibilityRole="alert">{errorMessage(save.error)}</Txt> : null}
       {inTab ? <Button title={t.diet.create} onPress={() => save.mutate()} loading={save.isPending} style={{ marginTop: 8 }} testID="create-plan" /> : null}
       <Sheet visible={regionSheet} onClose={() => setRegionSheet(false)} title="Food from">
-        <Row wrap gap={8}>{REGIONS.map((r) => <Chip key={r} tone="navy" label={r} selected={region === r} onPress={() => { setRegion(r); setRegionSheet(false); }} />)}</Row>
+        <Row wrap gap={8}>{[...new Set([region, ...REGIONS])].map((r) => <Chip key={r} tone="navy" label={r} selected={region === r} onPress={() => { setRegion(r); setRegionSheet(false); }} />)}</Row>
       </Sheet>
     </Screen>
   );

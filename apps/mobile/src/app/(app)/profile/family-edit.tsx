@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { goBack } from '@/lib/links';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api';
 import { qk, usePatients } from '@/api/hooks';
@@ -16,7 +17,7 @@ export default function FamilyEdit() {
   const existing = id ? patients.data?.find((p) => p.id === id) : undefined;
   const save = useMutation({
     mutationFn: (v: PatientInput) => (id ? api.patients.update(id, v) : api.patients.create(v)),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: qk.patients }); qc.invalidateQueries({ queryKey: ['reports'] }); router.back(); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: qk.patients }); qc.invalidateQueries({ queryKey: ['reports'] }); goBack('/profile/family'); },
   });
   return (
     <Screen header={<TitleHeader title={id ? t.profile.editMember : t.profile.addMember} fallback="/profile/family" />}>

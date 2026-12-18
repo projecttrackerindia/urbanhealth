@@ -77,7 +77,9 @@ export function bookingSummary(b: W.WBooking): V.BookingSummary {
     id: b.id, code: b.code, type: b.type, mode: b.mode, status: b.status, startsAt: b.startsAt, endsAt: b.endsAt, title,
     subtitle: [role, b.hospital?.name].filter(Boolean).join(' · '),
     patient: b.patient ? { id: b.patient.id, name: b.patient.name, relation: relation(b.patient.relation) } : { id: b.patientId, name: '', relation: 'self' },
-    fastingHours: null, labTestCount: b.labTestIds.length, hasPrescription: false, hasReport: b.status === 'report_ready',
+    fastingHours: null, labTestCount: b.labTestIds.length,
+    prescriptionId: b.prescriptionId ?? null, dietPlanId: b.dietPlanId ?? null, reportId: b.labReportId ?? null,
+    hasPrescription: !!b.prescriptionId, hasReport: !!b.labReportId || b.status === 'report_ready',
   };
 }
 

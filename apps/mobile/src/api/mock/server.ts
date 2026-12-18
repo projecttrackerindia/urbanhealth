@@ -213,6 +213,9 @@ export function createMockServer(opts: MockOptions = {}) {
       hospital: mini(b.hospitalId),
       ...(withTests ? { labTests: b.labTestIds.map((id) => { const t = S.labTests.find((x) => x.id === id)!; return { id: t.id, name: t.name, priceP: t.pricePaise }; }) } : {}),
       nextActions: nextStatuses(b.type, b.mode, b.status, 'customer'),
+      prescriptionId: db.prescriptions.find((r) => r.bookingId === b.id)?.id ?? null,
+      dietPlanId: null,
+      labReportId: db.reports.find((r) => r.bookingId === b.id && r.status === 'ready')?.id ?? null,
     };
   }
   function detailWire(b: S.MockBooking): W.WBookingDetail {
@@ -220,8 +223,10 @@ export function createMockServer(opts: MockOptions = {}) {
     const rx = db.prescriptions.find((r) => r.bookingId === b.id);
     const rep = db.reports.find((r) => r.bookingId === b.id);
     const addr = b.addressId ? db.addresses.find((a) => a.id === b.addressId) : null;
+    // The detail carries prescriptionId/dietPlanId and a labReport object instead of the list's labReportId.
+    const { labReportId: _l, ...base } = bookingWire(b, true);
     return {
-      ...bookingWire(b, true),
+      ...base,
       timeline: db.events.filter((e) => e.bookingId === b.id).map((e) => ({ from: e.from, to: e.to, label: STATUS_LABEL[e.to], actorRole: e.actorRole, reason: e.reason, at: e.at })),
       payments: db.payments.filter((p) => p.bookingId === b.id).map((p) => ({ id: p.id, status: p.status, amountPaise: p.amountPaise, refundedPaise: db.refunds.filter((r) => r.paymentId === p.id).reduce((a, r) => a + r.amountPaise, 0), method: p.method, orderId: p.orderId, capturedAt: p.capturedAt })),
       refunds: db.refunds.filter((r) => r.bookingId === b.id).map((r) => ({ id: r.id, amountPaise: r.amountPaise, status: r.status, reason: r.reason, rule: r.reason, utr: r.utr, createdAt: r.createdAt, processedAt: r.status === 'processed' ? r.createdAt : null })),
@@ -811,11 +816,13 @@ export function createMockServer(opts: MockOptions = {}) {
     'POST /support/threads': strict(SupportThreadBody), 'POST /support/threads/:id/messages': strict(SupportMessageBody),
   };
   const querySchemas: Record<string, Schema> = { 'GET /search': strict(SearchQuery) };
+  // BookingDTO plus the document ids GET /v1/bookings is gaining (nullable, optional until the API ships them).
+  const BookingListItem = BookingDTO.extend({ prescriptionId: z.string().nullable().optional(), dietPlanId: z.string().nullable().optional(), labReportId: z.string().nullable().optional() });
   // Responses are checked against the DTO schemas the API itself declares.
   const responseSchemas: Record<string, Schema> = {
     'POST /auth/otp/send': strict(OtpSendResponse), 'POST /auth/otp/verify': strict(AuthResponse), 'POST /auth/refresh': strict(AuthResponse), 'PATCH /me': strict(UserDTO),
     'GET /providers/:id/slots': strict(z.object({ date: z.string(), slots: z.array(SlotDTO) })), 'POST /bookings/quote': strict(QuoteDTO),
-    'POST /bookings': strict(BookingCreateResponse), 'GET /bookings': strict(z.object({ items: z.array(BookingDTO), nextCursor: z.string().nullable() })),
+    'POST /bookings': strict(z.object({ booking: BookingListItem.strict(), payment: BookingCreateResponse.shape.payment })), 'GET /bookings': strict(z.object({ items: z.array(BookingListItem.strict()), nextCursor: z.string().nullable() })),
   };
   const previewSchema = strict(z.object({ preview: RefundPreview }));
   const guard = (s: Schema | undefined, v: unknown, status: number, code: string) => {

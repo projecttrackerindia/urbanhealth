@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { goBack } from '@/lib/links';
 import { AuthHeader } from '@/features/auth/AuthHeader';
 import { OtpFooter, OtpStatus } from '@/features/auth/OtpParts';
 import { useOtpFlow } from '@/features/auth/useOtpFlow';
@@ -38,7 +39,7 @@ export default function OtpWhatsApp() {
         {flow.resendLeft > 0
           ? <Txt v="small" w={700} c={colors.mutedSoft} accessibilityLiveRegion="polite">{t.otp.resendIn(flow.resendLeft)}</Txt>
           : <Button title={t.otp.resend} variant="ghost" size="sm" onPress={resend} loading={flow.sending} testID="resend" style={{ marginLeft: -14 }} />}
-        <Button title={t.otp.changeNumber} variant="ghost" size="sm" onPress={() => router.back()} style={{ marginRight: -14 }} />
+        <Button title={t.otp.changeNumber} variant="ghost" size="sm" onPress={() => goBack('/sign-in')} style={{ marginRight: -14 }} />
       </Row>
       <Card style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1 }}>

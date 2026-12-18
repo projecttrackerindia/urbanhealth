@@ -84,7 +84,7 @@ export const t = {
   bookings: {
     title: 'My bookings', upcoming: 'Upcoming', past: 'Past', cancelled: 'Cancelled', recent: 'Recent',
     emptyUpcoming: 'No upcoming bookings', emptyUpcomingSub: 'When you book a doctor or test it shows here.', emptyPast: 'Nothing here yet', bookNow: 'Book a doctor',
-    waitingRoom: 'Waiting room', viewRx: 'View prescription', viewReport: 'View report', track: 'Track',
+    waitingRoom: 'Waiting room', viewRx: 'View prescription', viewReport: 'View report', viewDiet: 'View diet plan', track: 'Track',
   },
   detail: {
     checkInCode: 'Show this code at the front desk to check in', directions: 'Directions', reschedule: 'Reschedule', cancel: 'Cancel', support: 'Chat with support',
