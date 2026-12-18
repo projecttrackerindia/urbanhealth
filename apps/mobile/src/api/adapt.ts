@@ -1,5 +1,6 @@
 // Wire (services/api) → view models used by the screens. Pure functions, unit-tested.
 import type { BookingStatus } from '@uh/shared';
+import { languageName } from '@/lib/languages';
 import type * as V from './types';
 import type * as W from './wire';
 
@@ -31,7 +32,7 @@ export function providerHit(h: W.WProviderHit, mode?: 'clinic' | 'video'): V.Pro
   const slotMode: 'clinic' | 'video' = mode ?? (h.modes.includes('clinic') && h.clinicFeePaise !== null ? 'clinic' : 'video');
   return {
     id: h.id, kind: h.kind, name: h.name, qualification: h.qualification, experienceYears: h.experienceYears, gender: gender(h.gender) ?? 'other',
-    languages: h.languages, specialties: h.specialties, photoUrl: h.photoUrl, clinicFeePaise: h.clinicFeePaise, videoFeePaise: h.videoFeePaise,
+    languages: h.languages.map(languageName), specialties: h.specialties, photoUrl: h.photoUrl, clinicFeePaise: h.clinicFeePaise, videoFeePaise: h.videoFeePaise,
     ratingAvg: h.rating ?? 0, ratingCount: h.ratingCount, hospital: hospital(h.hospital, h.distanceKm), nextSlot: h.nextSlotAt ? { startsAt: h.nextSlotAt, mode: slotMode } : null,
   };
 }
@@ -52,7 +53,7 @@ export function search(r: W.WSearch, mode?: 'clinic' | 'video'): V.SearchRes {
 export function provider(p: W.WProvider): V.Provider {
   const b = p.hospital.branches[0];
   return {
-    id: p.id, kind: p.kind, name: p.name, qualification: p.qualification, experienceYears: p.experienceYears, gender: gender(p.gender) ?? 'other', languages: p.languages,
+    id: p.id, kind: p.kind, name: p.name, qualification: p.qualification, experienceYears: p.experienceYears, gender: gender(p.gender) ?? 'other', languages: p.languages.map(languageName),
     specialties: p.specialties.map((s) => s.name), photoUrl: p.photoUrl, clinicFeePaise: p.clinicFeePaise, videoFeePaise: p.videoFeePaise,
     ratingAvg: p.rating ?? 0, ratingCount: p.ratingCount, hospital: hospital(p.hospital),
     nextSlot: p.nextSlotAt ? { startsAt: p.nextSlotAt, mode: p.modes.includes('clinic') && p.clinicFeePaise !== null ? 'clinic' : 'video' } : null,

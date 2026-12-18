@@ -87,7 +87,7 @@ export default function Search() {
           search.isError ? <ErrorState error={search.error} onRetry={() => search.refetch()} /> :
           <EmptyState icon="search" title={t.search.emptyTitle} body={t.search.emptyBody} action={count > 0 ? t.search.clear : undefined} onAction={() => setF(clearFilters)} />
         }
-        ListFooterComponent={search.isFetchingNextPage ? <ActivityIndicator color={colors.blue} style={{ marginVertical: 16 }} /> :
+        ListFooterComponent={search.isFetchingNextPage ? <ActivityIndicator color={colors.blue} style={{ marginVertical: 16 }} accessibilityRole="progressbar" accessibilityLabel="Loading more doctors" aria-busy /> :
           search.hasNextPage ? <Button title={t.common.loadMore} variant="white" size="sm" onPress={() => search.fetchNextPage()} /> : undefined}
       />
 
@@ -103,7 +103,7 @@ export default function Search() {
           </>)}
           {menu === 'language' && (<>
             <Chip tone="navy" label={t.search.any} selected={!f.language} onPress={() => pick({ language: undefined })} />
-            {LANGUAGES.map((l) => <Chip key={l} tone="navy" label={l} selected={f.language === l} onPress={() => pick({ language: l })} />)}
+            {LANGUAGES.map((l) => <Chip key={l.code} tone="navy" label={l.name} selected={f.language === l.code} onPress={() => pick({ language: l.code })} testID={`lang-${l.code}`} />)}
           </>)}
           {menu === 'gender' && (<>
             <Chip tone="navy" label={t.search.any} selected={!f.gender} onPress={() => pick({ gender: undefined })} />

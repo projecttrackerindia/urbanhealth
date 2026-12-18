@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -64,18 +64,21 @@ export default function Notifications() {
 
 function Item({ n, onPress }: { n: AppNotification; onPress: () => void }) {
   const unread = !n.readAt;
+  // Container card: the notification body is one button, "Book follow-up" a separate sibling button.
   return (
-    <Card elevated={unread} onPress={onPress} accessibilityLabel={`${unread ? 'Unread. ' : ''}${n.title}. ${n.body}`} testID={`notif-${n.id}`}
-      style={[{ flexDirection: 'row', gap: 12, borderRadius: 22 }, unread && { borderLeftWidth: 3, borderLeftColor: colors.blue }]}>
-      <TileIcon kind={iconFor(n.kind) as 'calendar'} />
-      <View style={{ flex: 1, gap: 4 }}>
-        <Row justify="space-between" gap={8} align="flex-start">
-          <Txt v="body" w={800} style={{ flex: 1 }}>{n.title}</Txt>
-          <Txt v="caption" w={700} c={colors.mutedSoft}>{fmtWhen(n.sentAt)}</Txt>
-        </Row>
-        <Txt v="small" w={500} c={colors.muted}>{n.body}</Txt>
-        {n.kind === 'follow_up_due' ? <Button title={t.notifications.bookFollowUp} variant="muted" size="sm" onPress={onPress} style={{ alignSelf: 'flex-start', marginTop: 4 }} /> : null}
-      </View>
+    <Card elevated={unread} style={[{ gap: 8, borderRadius: 22 }, unread && { borderLeftWidth: 3, borderLeftColor: colors.blue }]} testID={`card-${n.id}`}>
+      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${unread ? 'Unread. ' : ''}${n.title}. ${n.body}`} testID={`notif-${n.id}`}
+        style={({ pressed }) => [{ flexDirection: 'row', gap: 12 }, pressed && { opacity: 0.85 }]}>
+        <TileIcon kind={iconFor(n.kind) as 'calendar'} />
+        <View style={{ flex: 1, gap: 4 }}>
+          <Row justify="space-between" gap={8} align="flex-start">
+            <Txt v="body" w={800} style={{ flex: 1 }}>{n.title}</Txt>
+            <Txt v="caption" w={700} c={colors.mutedSoft}>{fmtWhen(n.sentAt)}</Txt>
+          </Row>
+          <Txt v="small" w={500} c={colors.muted}>{n.body}</Txt>
+        </View>
+      </Pressable>
+      {n.kind === 'follow_up_due' ? <Button title={t.notifications.bookFollowUp} variant="muted" size="sm" onPress={onPress} style={{ alignSelf: 'flex-start', marginLeft: 52 }} /> : null}
     </Card>
   );
 }

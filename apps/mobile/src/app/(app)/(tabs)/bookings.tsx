@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { STATUS_LABEL } from '@uh/shared';
 import { useBookings } from '@/api/hooks';
@@ -55,14 +55,18 @@ function UpcomingItem({ b }: { b: BookingSummary }) {
   const when = `${relativeDayLabel(b.startsAt)} · ${fmtTime(b.startsAt)}`;
   const roomOpen = b.mode === 'video' && minutesUntil(b.startsAt) <= 10 && ['confirmed', 'waiting_room', 'in_call'].includes(b.status);
   const showStatus = b.status !== 'confirmed';
+  const action = roomOpen ? <Button title={t.bookings.waitingRoom} variant="muted" size="sm" onPress={() => router.push(`/booking/${b.id}/video`)} testID={`waiting-${b.id}`} />
+    : b.type === 'lab' && b.mode === 'home' && ['collector_assigned', 'collector_on_way', 'collector_arrived'].includes(b.status) ? <Button title={t.bookings.track} variant="muted" size="sm" onPress={() => router.push(`/booking/${b.id}`)} /> : null;
+  // The card is a container; the open-booking area and the action button are siblings (no button inside a button).
   return (
-    <Card elevated onPress={() => router.push(`/booking/${b.id}`)} accessibilityLabel={`${b.title}, ${when}, ${modeLabel(b)}, ${STATUS_LABEL[b.status]}`} style={{ gap: 10, paddingHorizontal: 16 }} testID={`booking-${b.id}`}>
-      <Row justify="space-between">
-        <Badge label={when} tone={tagTone(b)} upper />
-        <Txt v="caption" w={700} c={colors.mutedSoft}>{modeLabel(b)}</Txt>
-      </Row>
-      <Row gap={12} justify="space-between">
-        <Row gap={12} style={{ flex: 1 }}>
+    <Card elevated style={{ paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10 }} testID={`booking-${b.id}`}>
+      <Pressable onPress={() => router.push(`/booking/${b.id}`)} accessibilityRole="button" accessibilityLabel={`${b.title}, ${when}, ${modeLabel(b)}, ${STATUS_LABEL[b.status]}`}
+        style={({ pressed }) => [{ flex: 1, gap: 10 }, pressed && { opacity: 0.85 }]} testID={`open-${b.id}`}>
+        <Row justify="space-between">
+          <Badge label={when} tone={tagTone(b)} upper />
+          {!action ? <Txt v="caption" w={700} c={colors.mutedSoft}>{modeLabel(b)}</Txt> : null}
+        </Row>
+        <Row gap={12}>
           {b.type === 'lab' ? <TileIcon kind="lab" size={44} /> : <Avatar name={b.title} size={44} tone="photo" />}
           <View style={{ flex: 1 }}>
             <Txt v="cardTitle" numberOfLines={1}>{b.title}</Txt>
@@ -71,21 +75,25 @@ function UpcomingItem({ b }: { b: BookingSummary }) {
             {b.patient.relation !== 'self' ? <Txt v="caption" c={colors.mutedSoft}>For {b.patient.name}</Txt> : null}
           </View>
         </Row>
-        {roomOpen ? <Button title={t.bookings.waitingRoom} variant="muted" size="sm" onPress={() => router.push(`/booking/${b.id}/video`)} testID={`waiting-${b.id}`} />
-          : b.type === 'lab' && b.mode === 'home' && ['collector_assigned', 'collector_on_way', 'collector_arrived'].includes(b.status) ? <Button title={t.bookings.track} variant="muted" size="sm" onPress={() => router.push(`/booking/${b.id}`)} /> : null}
-      </Row>
-      {showStatus ? <Badge label={STATUS_LABEL[b.status]} tone={statusTone(b.status)} /> : null}
+        {showStatus ? <Badge label={STATUS_LABEL[b.status]} tone={statusTone(b.status)} /> : null}
+      </Pressable>
+      {action ? <View style={{ alignSelf: 'stretch', justifyContent: 'space-between', alignItems: 'flex-end', gap: 8 }}>
+        <Txt v="caption" w={700} c={colors.mutedSoft}>{modeLabel(b)}</Txt>
+        {action}
+        <View />
+      </View> : null}
     </Card>
   );
 }
 
 function PastItem({ b }: { b: BookingSummary }) {
   return (
-    <Card onPress={() => router.push(`/booking/${b.id}`)} accessibilityLabel={`${b.title}, ${fmtShort(b.startsAt)}, ${STATUS_LABEL[b.status]}`} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderRadius: 20 }} testID={`booking-${b.id}`}>
-      <View style={{ flex: 1 }}>
+    <Card style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderRadius: 20 }} testID={`booking-${b.id}`}>
+      <Pressable onPress={() => router.push(`/booking/${b.id}`)} accessibilityRole="button" accessibilityLabel={`${b.title}, ${fmtShort(b.startsAt)}, ${STATUS_LABEL[b.status]}`}
+        style={({ pressed }) => [{ flex: 1, minHeight: 44, justifyContent: 'center' }, pressed && { opacity: 0.85 }]}>
         <Txt v="body" w={800} numberOfLines={1}>{b.title} · {fmtShort(b.startsAt)}</Txt>
         <Txt v="caption" c={isCancelledLike(b.status) ? colors.red : colors.mutedSoft}>{b.status === 'completed' ? (b.type === 'diet' ? 'Call done' : 'Consult done') : STATUS_LABEL[b.status]}{b.patient.relation !== 'self' ? ` · ${b.patient.name}` : ''}</Txt>
-      </View>
+      </Pressable>
       {b.hasPrescription ? <Button title={t.bookings.viewRx} variant="tint" size="sm" onPress={() => router.push(`/booking/${b.id}`)} />
         : b.hasReport ? <Button title={t.bookings.viewReport} variant="tint" size="sm" onPress={() => router.push('/reports')} /> : null}
     </Card>

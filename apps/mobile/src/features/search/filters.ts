@@ -2,6 +2,7 @@
 import type { Gender, SearchParams, SearchSort } from '@/api/types';
 import { rupees } from '@uh/shared';
 import { t } from '@/strings';
+import { languageName } from '@/lib/languages';
 
 export type Filters = {
   q: string;
@@ -9,6 +10,7 @@ export type Filters = {
   specialty?: string;
   mode?: 'clinic' | 'video';
   gender?: Gender;
+  /** ISO 639-1 code, e.g. 'ml'. */
   language?: string;
   feeMax?: number; // paise
   availableToday: boolean;
@@ -18,7 +20,7 @@ export type Filters = {
 export const defaultFilters = (over: Partial<Filters> = {}): Filters => ({ q: '', type: 'doctor', availableToday: false, sort: 'relevance', ...over });
 
 export const FEE_STEPS = [30000, 50000, 80000, 100000];
-export const LANGUAGES = ['Malayalam', 'English', 'Hindi', 'Tamil', 'Kannada', 'Telugu'];
+export { FILTER_LANGUAGES as LANGUAGES } from '@/lib/languages';
 export const SORTS: SearchSort[] = ['relevance', 'next_slot', 'distance', 'fee', 'rating'];
 
 export function toSearchParams(f: Filters): SearchParams {
@@ -53,7 +55,7 @@ export function chipModels(f: Filters, specialtyName?: string): ChipModel[] {
     { key: 'clinic', label: t.search.clinic, selected: f.mode === 'clinic', kind: 'toggle' },
     ...(f.type === 'doctor' ? [{ key: 'specialty', label: specialtyName ?? t.search.specialty, selected: !!f.specialty, kind: 'menu' as const }] : []),
     { key: 'fee', label: f.feeMax ? t.search.feeUpTo(rupees(f.feeMax)) : t.search.fee, selected: !!f.feeMax, kind: 'menu' },
-    { key: 'language', label: f.language ?? t.search.language, selected: !!f.language, kind: 'menu' },
+    { key: 'language', label: f.language ? languageName(f.language) : t.search.language, selected: !!f.language, kind: 'menu' },
     { key: 'gender', label: f.gender ? t.genders[f.gender] : t.search.gender, selected: !!f.gender, kind: 'menu' },
     { key: 'sort', label: f.sort === 'relevance' ? t.search.sort : t.search.sorts[f.sort], selected: f.sort !== 'relevance', kind: 'menu' },
   ];

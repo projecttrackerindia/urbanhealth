@@ -5,7 +5,7 @@ import { usePatients, useProvider, useProviderSlots } from '@/api/hooks';
 import type { Slot } from '@/api/types';
 import { Gradient } from '@/components/Gradient';
 import { BackButton, GradientHeader, Screen } from '@/components/Screen';
-import { ErrorState, Skeleton } from '@/components/states';
+import { ErrorState, LoadingRegion, Skeleton } from '@/components/states';
 import { Txt } from '@/components/Txt';
 import { Avatar, Card, Chip, Overline, Row, Segmented } from '@/components/ui';
 import { SlotButton } from '@/components/SlotButton';
@@ -68,7 +68,7 @@ export default function ProviderProfile() {
             <Txt v="small" c={colors.onDarkSoft}>{p.kind === 'dietitian' ? 'Dietitian' : p.specialties[0]} · {p.qualification} · {p.experienceYears} years</Txt>
             <Txt v="small" c={colors.onDarkSoft}>{p.hospital.name}, {p.hospital.area}{p.hospital.distanceKm ? ` · ${p.hospital.distanceKm} km` : ''}</Txt>
             <Txt v="caption" w={700} c={colors.orangeLight}>{t.provider.rating(p.ratingAvg, p.ratingCount)}</Txt>
-          </>) : (<><Skeleton w="70%" h={20} style={{ opacity: 0.4 }} /><Skeleton w="90%" h={12} style={{ opacity: 0.4 }} /></>)}
+          </>) : (<LoadingRegion style={{ gap: 6 }}><Skeleton w="70%" h={20} style={{ opacity: 0.4 }} /><Skeleton w="90%" h={12} style={{ opacity: 0.4 }} /></LoadingRegion>)}
         </View>
       </Row>
     </GradientHeader>
@@ -110,7 +110,7 @@ export default function ProviderProfile() {
 
       <Card elevated style={{ gap: 8, borderRadius: radius.card }} testID="slots">
         {slots.isPending ? (
-          <Row wrap gap={6}>{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} w="23%" h={40} r={12} />)}</Row>
+          <LoadingRegion label="Loading times"><Row wrap gap={6}>{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} w="23%" h={40} r={12} />)}</Row></LoadingRegion>
         ) : slots.isError ? <ErrorState compact error={slots.error} onRetry={() => slots.refetch()} /> :
           (slots.data?.slots.length ?? 0) === 0 ? (
             <View style={{ paddingVertical: 10, gap: 2 }}>

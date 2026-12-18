@@ -1,7 +1,13 @@
 // In-memory fake backend that speaks the same wire format as services/api (see ../wire.ts), so mock mode runs
 // the same adapters as production. Every booking status change goes through `transition()`, which asks
 // `canTransition()` from @uh/shared exactly like the real API does. Money comes from shared `quote()` / `refundFor()`.
-import { CODE_PREFIX, DEFAULTS, STATUS_LABEL, TERMINAL, canTransition, nextStatuses, quote, refundFor, rupees, type BookingStatus, type Role } from '@uh/shared';
+import {
+  AddressBody, AuthResponse, BookingBody, BookingCreateResponse, BookingDTO, CancelBody, ConsentsBody, DeviceBody, DietPreferenceBody, MePatch,
+  NotificationsReadBody, OtpSendBody, OtpSendResponse, OtpVerifyBody, PatientBody, PaymentTestCompleteBody, PaymentVerifyBody, QuoteDTO, RefreshBody,
+  RefundPreview, RescheduleBody, ReviewBody, SearchQuery, SlotDTO, SupportMessageBody, SupportThreadBody, UserDTO,
+  CODE_PREFIX, DEFAULTS, STATUS_LABEL, TERMINAL, canTransition, nextStatuses, quote, refundFor, rupees, type BookingStatus, type Role,
+} from '@uh/shared';
+import { z } from 'zod';
 import { buildQueryString, type Transport, type TransportRequest, type TransportResponse } from '../client';
 import type * as T from '../types';
 import type * as W from '../wire';
@@ -789,6 +795,37 @@ export function createMockServer(opts: MockOptions = {}) {
     return { thread: threadDto(th), bot } satisfies W.WThreadReply;
   });
 
+  // ── Contract guard: the mock accepts and returns exactly what services/api does ──
+  // Request bodies/queries are checked STRICTLY (unknown keys rejected) against the API's own zod schemas from
+  // @uh/shared, so a wrong field name in the app fails here instead of only against the real server.
+  type Schema = { safeParse: (v: unknown) => { success: true; data: unknown } | { success: false; error: { issues: { path: (string | number)[]; message: string }[] } } };
+  const strict = (s: unknown): Schema => (typeof (s as { strict?: unknown }).strict === 'function' ? (s as { strict: () => Schema }).strict() : (s as Schema));
+  const strictPartial = (s: unknown): Schema => strict((s as { partial: () => unknown }).partial());
+  const bodySchemas: Record<string, Schema> = {
+    'POST /auth/otp/send': strict(OtpSendBody), 'POST /auth/otp/verify': strict(OtpVerifyBody), 'POST /auth/refresh': strict(RefreshBody), 'POST /auth/logout': strict(RefreshBody),
+    'PATCH /me': strict(MePatch), 'PUT /me/consents': strict(ConsentsBody),
+    'POST /patients': strict(PatientBody), 'PATCH /patients/:id': strictPartial(PatientBody), 'POST /addresses': strict(AddressBody), 'PATCH /addresses/:id': strictPartial(AddressBody),
+    'POST /bookings/quote': strict(BookingBody), 'POST /bookings': strict(BookingBody), 'POST /bookings/:id/cancel': strict(CancelBody), 'POST /bookings/:id/reschedule': strict(RescheduleBody),
+    'POST /bookings/:id/review': strict(ReviewBody), 'POST /payments/test/complete': strict(PaymentTestCompleteBody), 'POST /payments/verify': strict(PaymentVerifyBody),
+    'POST /devices': strict(DeviceBody), 'POST /notifications/read': strict(NotificationsReadBody), 'PUT /diet/preferences': strict(DietPreferenceBody),
+    'POST /support/threads': strict(SupportThreadBody), 'POST /support/threads/:id/messages': strict(SupportMessageBody),
+  };
+  const querySchemas: Record<string, Schema> = { 'GET /search': strict(SearchQuery) };
+  // Responses are checked against the DTO schemas the API itself declares.
+  const responseSchemas: Record<string, Schema> = {
+    'POST /auth/otp/send': strict(OtpSendResponse), 'POST /auth/otp/verify': strict(AuthResponse), 'POST /auth/refresh': strict(AuthResponse), 'PATCH /me': strict(UserDTO),
+    'GET /providers/:id/slots': strict(z.object({ date: z.string(), slots: z.array(SlotDTO) })), 'POST /bookings/quote': strict(QuoteDTO),
+    'POST /bookings': strict(BookingCreateResponse), 'GET /bookings': strict(z.object({ items: z.array(BookingDTO), nextCursor: z.string().nullable() })),
+  };
+  const previewSchema = strict(z.object({ preview: RefundPreview }));
+  const guard = (s: Schema | undefined, v: unknown, status: number, code: string) => {
+    if (!s) return v;
+    const r = s.safeParse(v);
+    if (r.success) return r.data;
+    const i = r.error.issues[0];
+    return fail(status, code, `${i.path.join('.') || 'body'}: ${i.message}`, { field: String(i.path[0] ?? '') || undefined });
+  };
+
   // ── Dispatcher ────────────────────────────────────────────────────
   function match(pattern: string, path: string) {
     const a = pattern.split('/');
@@ -824,8 +861,12 @@ export function createMockServer(opts: MockOptions = {}) {
           userId = sessionUser!.userId;
         }
         simulate();
+        const key = `${m} ${pattern}`;
         const query = Object.fromEntries(Object.entries(req.query ?? {}).filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => [k, String(v)]));
-        const body = h({ req, params, query, body: req.body ?? {}, userId, now: now() });
+        guard(querySchemas[key], query, 400, 'validation_error');
+        const reqBody = m === 'GET' || m === 'DELETE' ? (req.body ?? {}) : guard(bodySchemas[key], req.body ?? {}, 400, 'validation_error');
+        let body = h({ req, params, query, body: reqBody ?? {}, userId, now: now() });
+        body = guard(key === 'POST /bookings/:id/cancel' && query.preview ? previewSchema : responseSchemas[key], body, 500, 'mock_contract_violation');
         const res = { status: 200, body: JSON.parse(JSON.stringify(body ?? null)) };
         if (idemScope) db.idempotency.set(idemScope, res);
         return res;

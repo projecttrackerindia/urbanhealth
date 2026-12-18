@@ -8,7 +8,7 @@ import { api } from '@/api';
 import { qk, useBooking, useCancelPreview, useInvalidateBookings, useLabSlots, useProviderSlots } from '@/api/hooks';
 import type { Booking, Slot } from '@/api/types';
 import { SlotButton } from '@/components/SlotButton';
-import { ErrorState, Skeleton, errorMessage } from '@/components/states';
+import { ErrorState, LoadingRegion, Skeleton, errorMessage } from '@/components/states';
 import { Txt } from '@/components/Txt';
 import { Button, Chip, Row, Segmented } from '@/components/ui';
 import { RefundPreview, refundRuleText } from '@/features/booking/RefundPreview';
@@ -31,7 +31,7 @@ export default function CancelSheet() {
         accessibilityLabel={b ? `${t.common.close}. Booking UH-${b.code}, ${b.title}, ${fmtDay(b.startsAt)} ${fmtTime(b.startsAt)}` : t.common.close} testID="sheet-scrim" />
       <View accessibilityViewIsModal style={[{ maxHeight: '86%', backgroundColor: '#FFFFFF', borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingTop: 12, paddingHorizontal: 16, paddingBottom: insets.bottom + 20 }, shadows.navy]} testID="cancel-sheet">
         <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: colors.borderStrong, marginBottom: 14 }} />
-        {q.isPending ? <View style={{ gap: 10 }}><Skeleton h={44} /><Skeleton h={80} /></View> : q.isError || !b ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> :
+        {q.isPending ? <LoadingRegion style={{ gap: 10 }}><Skeleton h={44} /><Skeleton h={80} /></LoadingRegion> : q.isError || !b ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> :
           <Body b={b} initialTab={tabParam === 'reschedule' ? 'reschedule' : 'cancel'} close={close} />}
       </View>
     </View>
@@ -123,7 +123,7 @@ function QuickSlots({ b, onPick, onMore }: { b: Booking; onPick: (s: Slot) => vo
   const slots = results.flatMap((x) => x.data?.slots ?? []).filter((s) => s.available && s.startsAt !== b.startsAt).sort((x, y) => x.startsAt.localeCompare(y.startsAt)).slice(0, 3);
   // Wait only for actual fetches; a disabled query (no provider/test) must not show a skeleton forever.
   const loading = slots.length < 3 && results.some((x) => x.fetchStatus === 'fetching' && !x.data);
-  if (loading) return <Row gap={8}>{[0, 1, 2].map((i) => <Skeleton key={i} w="31%" h={44} r={14} />)}</Row>;
+  if (loading) return <LoadingRegion label="Loading times"><Row gap={8}>{[0, 1, 2].map((i) => <Skeleton key={i} w="31%" h={44} r={14} />)}</Row></LoadingRegion>;
   if (!slots.length) return <Button title={t.cancel.pickDate} variant="muted" size="sm" icon="calendar" onPress={onMore} testID="pick-date" />;
   return (
     <Row gap={8}>
@@ -153,7 +153,7 @@ function ReschedulePicker({ b, picked, onPick }: { b: Booking; picked: Slot | nu
           );
         })}
       </Row>
-      {slots.isPending ? <Skeleton h={90} /> : slots.isError ? <ErrorState compact error={slots.error} onRetry={() => slots.refetch()} /> :
+      {slots.isPending ? <LoadingRegion label="Loading times"><Skeleton h={90} /></LoadingRegion> : slots.isError ? <ErrorState compact error={slots.error} onRetry={() => slots.refetch()} /> :
         list.length === 0 ? <Txt v="small" c={colors.mutedSoft} align="center">{t.cancel.noSlots}</Txt> : (
           <Row wrap gap={6}>
             {list.map((s) => <SlotButton key={s.startsAt} s={s} selected={picked?.startsAt === s.startsAt} onPress={() => onPick(s)} label={b.type === 'lab' ? fmtTime(s.startsAt).replace(':00', '') : undefined} />)}

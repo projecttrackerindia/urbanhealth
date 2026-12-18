@@ -194,12 +194,26 @@ describe('mock backend: booking state machine (CONTRACT §5, §6)', () => {
   });
 });
 
+describe('mock backend: contract guard (rejects what the real API rejects)', () => {
+  it('refuses wrong field names and values instead of hiding them', async () => {
+    const { server, tokens } = await signedIn();
+    const raw = createApiClient({ transport: server.transport, tokens: { getAccess: () => tokens.access, getRefresh: () => tokens.refresh, setTokens: () => {}, clear: () => {} } });
+    // QA findings: support threads need `message`, test payments need outcome captured|failed.
+    await expect(raw.post('/support/threads', { body: 'hi' })).rejects.toMatchObject({ code: 'validation_error', status: 400 });
+    await expect(raw.post('/payments/test/complete', { bookingId: 'bk_4502', outcome: 'success' })).rejects.toMatchObject({ code: 'validation_error' });
+    await expect(raw.get('/search', { sort: 'fee_low' })).rejects.toMatchObject({ code: 'validation_error' });
+    await expect(raw.post('/notifications/read', { everything: true })).rejects.toMatchObject({ code: 'validation_error' });
+    await expect(raw.post('/support/threads', { message: 'hi' })).resolves.toMatchObject({ status: 'bot' });
+  });
+});
+
 describe('mock backend: other routes', () => {
   it('search filters by speciality, mode, language and paginates', async () => {
     const { api } = await signedIn();
     const heart = await api.search({ type: 'doctor', specialty: 'heart' });
     expect(heart.items.every((r) => r.kind === 'provider' && r.provider.specialties.includes('Heart'))).toBe(true);
-    const video = await api.search({ type: 'doctor', mode: 'video', language: 'Kannada' });
+    const video = await api.search({ type: 'doctor', mode: 'video', language: 'kn' });
+    expect(video.items.length).toBeGreaterThan(0);
     expect(video.items.every((r) => r.kind === 'provider' && r.provider.videoFeePaise !== null && r.provider.languages.includes('Kannada'))).toBe(true);
     const p1 = await api.search({ type: 'doctor', limit: 5 });
     expect(p1.items).toHaveLength(5);

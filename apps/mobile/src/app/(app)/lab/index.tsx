@@ -8,7 +8,7 @@ import { Icon } from '@/components/Icon';
 import { BackButton, GradientHeader, Screen } from '@/components/Screen';
 import { Sheet } from '@/components/Sheet';
 import { SlotButton } from '@/components/SlotButton';
-import { EmptyState, ErrorState, Skeleton, SkeletonList } from '@/components/states';
+import { EmptyState, ErrorState, LoadingRegion, Skeleton, SkeletonList } from '@/components/states';
 import { Txt } from '@/components/Txt';
 import { Button, Card, Chip, Overline, Row, Segmented } from '@/components/ui';
 import { rupees } from '@/lib/format';
@@ -122,7 +122,7 @@ export default function LabBook() {
               );
             })}
           </Row>
-          {slots.isPending ? <Row gap={8}>{[0, 1, 2].map((i) => <Skeleton key={i} w="31%" h={44} r={14} />)}</Row> :
+          {slots.isPending ? <LoadingRegion label="Loading times"><Row gap={8}>{[0, 1, 2].map((i) => <Skeleton key={i} w="31%" h={44} r={14} />)}</Row></LoadingRegion> :
             slots.isError ? <ErrorState compact error={slots.error} onRetry={() => slots.refetch()} /> :
             slots.data && !slots.data.served ? <Card tone="orange" testID="not-served"><Txt v="small" w={700} c={colors.orangeInkSoft}>{t.lab.notServed}</Txt></Card> : (
               <Row wrap gap={6} style={{ rowGap: 6 }}>

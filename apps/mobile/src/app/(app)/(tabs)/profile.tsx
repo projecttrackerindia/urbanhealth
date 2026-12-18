@@ -8,7 +8,7 @@ import type { Consents } from '@/api/types';
 import { useAuth } from '@/auth/store';
 import { GradientHeader, Screen } from '@/components/Screen';
 import { Sheet } from '@/components/Sheet';
-import { Skeleton } from '@/components/states';
+import { LoadingRegion, Skeleton } from '@/components/states';
 import { Txt } from '@/components/Txt';
 import { Avatar, Button, Card, ListRow, Overline, Row, Toggle } from '@/components/ui';
 import { maskPhone } from '@/lib/format';
@@ -69,7 +69,7 @@ export default function Profile() {
           <Toggle label={t.profile.whatsapp} sub={t.profile.whatsappSub} value={c.whatsappUpdates} onChange={(v) => setConsents.mutate({ ...c, whatsappUpdates: v })} testID="consent-wa" />
           <View style={{ height: 1, backgroundColor: colors.divider }} />
           <ListRow label={t.profile.hospitalAccess} value={access.data ? String(access.data.length) : '…'} onPress={() => router.push('/profile/hospital-access')} last />
-        </>) : <View style={{ paddingVertical: 12, gap: 12 }}><Skeleton h={36} /><Skeleton h={36} /></View>}
+        </>) : <LoadingRegion style={{ paddingVertical: 12, gap: 12 }}><Skeleton h={36} /><Skeleton h={36} /></LoadingRegion>}
       </Card>
       <Card style={{ paddingVertical: 6, paddingHorizontal: 16, borderRadius: radius.card }}>
         <ListRow label={t.profile.language} value={t.profile.english} icon="globe" onPress={() => router.push('/profile/language')} />

@@ -72,7 +72,7 @@ export default function Support() {
         {threadId && thread.isError ? <ErrorState error={thread.error} onRetry={() => thread.refetch()} /> : null}
         {messages.map((m) => <Bubble key={m.id} m={m} />)}
         {human ? <Bubble m={{ id: 'handoff', from: 'system', body: '', at: '', meta: { etaMin: 5 } }} /> : null}
-        {send.isPending ? <ActivityIndicator color={colors.blue} style={{ alignSelf: 'flex-start' }} accessibilityLabel="Assistant is typing" /> : null}
+        {send.isPending ? <ActivityIndicator color={colors.blue} style={{ alignSelf: 'flex-start' }} accessibilityRole="progressbar" accessibilityLabel="Assistant is typing" aria-busy /> : null}
         {send.isError ? <Txt v="small" c={colors.red} accessibilityRole="alert">{errorMessage(send.error)}</Txt> : null}
       </ScrollView>
       <View style={{ paddingHorizontal: 14, paddingTop: 8, paddingBottom: insets.bottom + 14, gap: 10 }}>

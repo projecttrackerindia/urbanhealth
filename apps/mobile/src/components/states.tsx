@@ -19,7 +19,17 @@ export function Skeleton({ w = '100%', h = 16, r = 10, style }: { w?: DimensionV
     loop.start();
     return () => loop.stop();
   }, [o]);
-  return <Animated.View style={[{ width: w, height: h, borderRadius: r, backgroundColor: '#DCE3F3', opacity: o }, style]} />;
+  // Decorative: the surrounding LoadingRegion is what assistive tech announces.
+  return <Animated.View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[{ width: w, height: h, borderRadius: r, backgroundColor: '#DCE3F3', opacity: o }, style]} />;
+}
+
+/** Wraps any loading placeholder: announced as a busy progress bar (role=progressbar, aria-busy on web). */
+export function LoadingRegion({ children, label = t.common.loading, style, testID = 'loading' }: { children: React.ReactNode; label?: string; style?: StyleProp<ViewStyle>; testID?: string }) {
+  return (
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityState={{ busy: true }} aria-busy testID={testID} style={style}>
+      {children}
+    </View>
+  );
 }
 
 export function SkeletonCard({ lines = 3, avatar = true }: { lines?: number; avatar?: boolean }) {
@@ -39,9 +49,9 @@ export function SkeletonCard({ lines = 3, avatar = true }: { lines?: number; ava
 /** Screen-level loading placeholder; announced to screen readers. */
 export function SkeletonList({ count = 3, lines = 3, avatar = true }: { count?: number; lines?: number; avatar?: boolean }) {
   return (
-    <View accessibilityLabel={t.common.loading} accessibilityRole="progressbar" testID="skeleton" style={{ gap: 10 }}>
+    <LoadingRegion testID="skeleton" style={{ gap: 10 }}>
       {Array.from({ length: count }, (_, i) => <SkeletonCard key={i} lines={lines} avatar={avatar} />)}
-    </View>
+    </LoadingRegion>
   );
 }
 

@@ -57,7 +57,7 @@ export function Button({ title, variant = 'primary', size = 'lg', icon, loading,
   const isDisabled = disabled || loading;
   return (
     <Pressable
-      accessibilityRole="button" accessibilityLabel={rest.accessibilityLabel ?? title} accessibilityState={{ disabled: !!isDisabled, busy: !!loading }}
+      accessibilityRole="button" accessibilityLabel={rest.accessibilityLabel ?? title} accessibilityState={{ disabled: !!isDisabled, busy: !!loading }} aria-busy={!!loading}
       disabled={isDisabled} {...rest}
       style={({ pressed }) => [
         { borderRadius: r, overflow: 'hidden', minHeight: TOUCH, alignSelf: full ? 'stretch' : undefined },

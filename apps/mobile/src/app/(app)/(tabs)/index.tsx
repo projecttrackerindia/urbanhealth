@@ -5,7 +5,7 @@ import type { BookingSummary } from '@/api/types';
 import { Gradient } from '@/components/Gradient';
 import { Icon, TileIcon } from '@/components/Icon';
 import { GradientHeader, Screen } from '@/components/Screen';
-import { ErrorState, Skeleton } from '@/components/states';
+import { ErrorState, LoadingRegion, Skeleton } from '@/components/states';
 import { Txt } from '@/components/Txt';
 import { Card, Chip, IconButton, Overline, Row } from '@/components/ui';
 import { modeLabel } from '@/lib/bookingFlow';
@@ -61,11 +61,11 @@ export default function Home() {
       </Row>
 
       {home.isPending ? (
-        <View style={{ gap: 10 }} testID="skeleton">
+        <LoadingRegion style={{ gap: 10 }} testID="skeleton">
           <Skeleton h={140} r={26} />
           <Skeleton h={18} w="40%" />
           <Row gap={8} wrap>{[80, 90, 70, 60, 70].map((w, i) => <Skeleton key={i} w={w} h={40} r={14} />)}</Row>
-        </View>
+        </LoadingRegion>
       ) : home.isError || !d ? (
         <ErrorState error={home.error} onRetry={() => home.refetch()} />
       ) : (

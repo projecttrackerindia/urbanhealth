@@ -7,8 +7,8 @@ describe('search filters → GET /search params', () => {
     expect(toSearchParams(defaultFilters())).toEqual({ type: 'doctor' });
   });
   it('maps every filter and trims the query', () => {
-    const f = defaultFilters({ q: '  anil ', specialty: 'heart', mode: 'video', gender: 'female', language: 'Malayalam', feeMax: 50000, availableToday: true, sort: 'fee' });
-    expect(toSearchParams(f)).toEqual({ type: 'doctor', q: 'anil', specialty: 'heart', mode: 'video', gender: 'female', language: 'Malayalam', feeMax: 50000, availableToday: true, sort: 'fee' });
+    const f = defaultFilters({ q: '  anil ', specialty: 'heart', mode: 'video', gender: 'female', language: 'ml', feeMax: 50000, availableToday: true, sort: 'fee' });
+    expect(toSearchParams(f)).toEqual({ type: 'doctor', q: 'anil', specialty: 'heart', mode: 'video', gender: 'female', language: 'ml', feeMax: 50000, availableToday: true, sort: 'fee' });
   });
   it('clinic and video are mutually exclusive and toggle off', () => {
     let f = toggleMode(defaultFilters(), 'video');
@@ -28,6 +28,7 @@ describe('search filters → GET /search params', () => {
     expect(chips.find((c) => c.key === 'today')).toMatchObject({ label: 'Today ✓', selected: true });
     expect(chips.find((c) => c.key === 'fee')).toMatchObject({ label: 'Up to ₹500', selected: true });
     expect(chips.find((c) => c.key === 'specialty')?.label).toBe('Heart');
+    expect(chipModels(defaultFilters({ language: 'kn' })).find((c) => c.key === 'language')?.label).toBe('Kannada');
   });
   it('dietitian search has no speciality chip', () => {
     expect(chipModels(defaultFilters({ type: 'diet' })).some((c) => c.key === 'specialty')).toBe(false);
