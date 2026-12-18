@@ -7,18 +7,13 @@ import { Button, Chip, ConfirmDialog, Empty, ErrorState, Kpi, PageSkeleton, Stat
 import { useToast } from '@/components/toast';
 import { fmt, time12 } from '@/lib/format';
 
-const OPEN: BookingStatus[] = ['collector_assigned', 'collector_on_way'];
-// "Arrived" is a step on the collector's phone only; the state machine goes on_way → sample_collected.
-const ARRIVED_KEY = 'uh_arrived';
-const readArrived = (): string[] => { try { return JSON.parse(localStorage.getItem(ARRIVED_KEY) ?? '[]'); } catch { return []; } };
+const OPEN: BookingStatus[] = ['collector_assigned', 'collector_on_way', 'collector_arrived'];
 
 export function Collector() {
   const qc = useQueryClient();
   const toast = useToast();
   const q = useQuery({ queryKey: ['lab', 'collector'], queryFn: lab.collectorToday, refetchInterval: 30_000 });
-  const [arrived, setArrived] = useState<string[]>(readArrived);
   const [noShow, setNoShow] = useState<Booking | null>(null);
-  const markArrived = (id: string) => { const n = [...arrived, id]; setArrived(n); localStorage.setItem(ARRIVED_KEY, JSON.stringify(n)); toast.info('Marked as arrived'); };
   const move = useMutation({
     mutationFn: ({ b, to }: { b: Booking; to: BookingStatus }) => lab.status(b.id, to),
     onSuccess: (b) => { setNoShow(null); toast.ok(`${b.patient.name}: ${STATUS_LABEL[b.status]}`); void qc.invalidateQueries({ queryKey: ['lab'] }); },
@@ -41,7 +36,6 @@ export function Collector() {
       {!list.length && <div className="card"><Empty title="No visits assigned to you today" icon="🛵" /></div>}
       {next && (() => {
         const nx = nextStatuses(next.type, next.mode, next.status, r);
-        const isArrived = arrived.includes(next.id);
         return (
           <section className="card dark" aria-label="Next stop">
             <div className="eyebrow" style={{ color: 'var(--on-dark-muted)' }}>Next stop · {time12(next.startsAt)}</div>
@@ -50,13 +44,12 @@ export function Collector() {
             <div className="row-wrap">
               {(next.testNames ?? []).map((t) => <Chip key={t} tone="info">{t}</Chip>)}
               <StatusChip status={next.status} />
-              {isArrived && next.status === 'collector_on_way' && <Chip tone="ok">Arrived</Chip>}
             </div>
             <div className="stack-sm">
               {next.address && <a className="btn" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(next.address)}`} target="_blank" rel="noreferrer">Navigate</a>}
               {nx.includes('collector_on_way') && <Button variant="primary" size="lg" block loading={move.isPending} onClick={() => move.mutate({ b: next, to: 'collector_on_way' })}>I'm on the way</Button>}
-              {next.status === 'collector_on_way' && !isArrived && <Button variant="primary" size="lg" block onClick={() => markArrived(next.id)}>I've arrived</Button>}
-              {nx.includes('sample_collected') && isArrived && <Button variant="success" size="lg" block loading={move.isPending} onClick={() => move.mutate({ b: next, to: 'sample_collected' })}>Sample collected</Button>}
+              {nx.includes('collector_arrived') && <Button variant="primary" size="lg" block loading={move.isPending} onClick={() => move.mutate({ b: next, to: 'collector_arrived' })}>I've arrived</Button>}
+              {next.status === 'collector_arrived' && nx.includes('sample_collected') && <Button variant="success" size="lg" block loading={move.isPending} onClick={() => move.mutate({ b: next, to: 'sample_collected' })}>Sample collected</Button>}
               {nx.includes('no_show') && <Button variant="ghost" block onClick={() => setNoShow(next)}>Patient not at home</Button>}
             </div>
           </section>

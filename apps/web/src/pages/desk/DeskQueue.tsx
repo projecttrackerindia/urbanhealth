@@ -121,8 +121,9 @@ export function CheckInDialog({ booking, onClose, onDone }: { booking: Booking; 
   const qc = useQueryClient();
   const collect = booking.payMode === 'at_clinic' && !booking.paid && booking.totalPaise > 0;
   const [received, setReceived] = useState(false);
+  const [method, setMethod] = useState<'cash' | 'upi' | 'card'>('cash');
   const m = useMutation({
-    mutationFn: () => desk.checkIn(booking.id, collect),
+    mutationFn: () => desk.checkIn(booking.id, collect, method),
     onSuccess: (b) => { patchQueues(qc, b); toast.ok(`${b.patient.name} checked in · token ${b.tokenNo ?? '—'}`); onDone(); onClose(); },
     onError: (e) => toast.error(errorText(e)),
   });
@@ -135,7 +136,9 @@ export function CheckInDialog({ booking, onClose, onDone }: { booking: Booking; 
             <div className="kv"><span>Consultation fee</span><span className="num">{money(booking.feePaise)}</span></div>
             <div className="kv"><span>To collect at desk</span><span className="num">{money(booking.totalPaise)}</span></div>
           </div>
-          <label className="check"><input type="checkbox" checked={received} onChange={(e) => setReceived(e.target.checked)} />I have received {money(booking.totalPaise)} (cash, UPI or card)</label>
+          <div className="stack-sm"><span className="label">Paid by</span>
+            <Segmented label="Payment method" value={method} onChange={setMethod} options={[{ value: 'cash', label: 'Cash' }, { value: 'upi', label: 'UPI' }, { value: 'card', label: 'Card' }]} /></div>
+          <label className="check"><input type="checkbox" checked={received} onChange={(e) => setReceived(e.target.checked)} />I have received {money(booking.totalPaise)}</label>
         </div>
       ) : <div className="note info">{booking.totalPaise === 0 ? 'Free follow-up visit. Nothing to collect.' : 'Already paid in the app. Nothing to collect.'}</div>}
     </Dialog>
@@ -171,6 +174,7 @@ function WalkInDialog({ providers, onClose, onDone }: { providers: { id: string;
   const [name, setName] = useState(''); const [gender, setGender] = useState('female');
   const [providerId, setProviderId] = useState(providers[0]?.id ?? '');
   const [slot, setSlot] = useState<Slot | null>(null);
+  const [extra, setExtra] = useState(false);
   const [reason, setReason] = useState('');
   const [err, setErr] = useState<Record<string, string>>({});
   const digits = phone.replace(/\D/g, '');
@@ -186,8 +190,8 @@ function WalkInDialog({ providers, onClose, onDone }: { providers: { id: string;
     onError: (e) => setErr({ phone: errorText(e) }),
   });
   const create = useMutation({
-    mutationFn: () => desk.walkIn({ phone, name: who.kind === 'patient' ? who.name : name.trim(), patientId: who.kind === 'patient' ? who.id : undefined, gender: who.kind === 'new' ? gender : undefined, providerId, startsAt: slot!.startsAt, notes: reason || undefined }),
-    onSuccess: ({ booking: b, customerCreated }) => { toast.ok(`${b.patient.name} booked · token ${b.tokenNo} at ${time(b.startsAt)}${b.totalPaise === 0 ? ' · free follow-up' : ''}${customerCreated ? ' · new account created' : ''}`); onDone(); onClose(); },
+    mutationFn: () => desk.walkIn({ phone, name: who.kind === 'patient' ? who.name : name.trim(), patientId: who.kind === 'patient' ? who.id : undefined, gender: who.kind === 'new' ? gender : undefined, providerId, ...(extra ? { extraToken: true } : { startsAt: slot!.startsAt }), notes: reason || undefined }),
+    onSuccess: ({ booking: b, customerCreated }) => { toast.ok(`${b.patient.name} booked · ${extra ? 'extra ' : ''}token ${b.tokenNo}${extra ? '' : ` at ${time(b.startsAt)}`}${b.totalPaise === 0 ? ' · free follow-up' : ''}${customerCreated ? ' · new account created' : ''}`); onDone(); onClose(); },
     onError: (e) => {
       if (isApiError(e) && e.code === 'consent_required') { setAskAccess('To book someone who is not on the list, the account holder has to share their family list with your hospital first.'); return; }
       if (isApiError(e) && (e.code === 'slot_taken' || e.code === 'slot_full')) { setSlot(null); void qc.invalidateQueries({ queryKey: ['slots'] }); }
@@ -202,7 +206,7 @@ function WalkInDialog({ providers, onClose, onDone }: { providers: { id: string;
     if (!validPhone) e.phone = 'Enter a 10-digit mobile number';
     else if (!lookup) e.phone = 'Look up the number first';
     if (who.kind === 'new' && name.trim().length < 2) e.name = 'Patient name is required';
-    if (!slot) e.startsAt = 'Pick a slot';
+    if (!slot && !extra) e.startsAt = 'Pick a slot, or add an extra token if today is full';
     setErr(e);
     if (Object.keys(e).length) return;
     if (needsConsent) { setAskAccess('This number already has an Urban Health account. Adding a new person to it needs the account holder\u2019s permission.'); return; }
@@ -259,10 +263,25 @@ function WalkInDialog({ providers, onClose, onDone }: { providers: { id: string;
           </div>
         )}
         <div className="grid-2">
-          <Field label="Doctor">{(id) => <Select id={id} value={providerId} onChange={(e) => { setProviderId(e.target.value); setSlot(null); }}>{providers.map((p) => <option key={p.id} value={p.id}>{p.name} · {p.specialty}</option>)}</Select>}</Field>
+          <Field label="Doctor">{(id) => <Select id={id} value={providerId} onChange={(e) => { setProviderId(e.target.value); setSlot(null); setExtra(false); }}>{providers.map((p) => <option key={p.id} value={p.id}>{p.name} · {p.specialty}</option>)}</Select>}</Field>
           <Field label="Reason for visit (optional)">{(id) => <Input id={id} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>
         </div>
-        <div className="stack-sm"><span className="label">Slot</span><SlotPicker providerId={providerId} mode="clinic" value={slot?.startsAt ?? null} onChange={setSlot} />{err.startsAt && <div className="small" role="alert" style={{ color: 'var(--bad-fg)', fontWeight: 700 }}>{err.startsAt}</div>}</div>
+        <div className="stack-sm"><span className="label">Slot</span>
+          {extra ? (
+            <div className="note info row between" role="status" style={{ flexWrap: 'wrap' }}>
+              <span><strong>Extra token today.</strong> The patient is seen after today's booked patients; the token number is given when you book.</span>
+              <Button size="sm" variant="ghost" onClick={() => setExtra(false)}>Pick a slot instead</Button>
+            </div>
+          ) : (
+            <SlotPicker providerId={providerId} mode="clinic" value={slot?.startsAt ?? null} onChange={(x) => { setSlot(x); setExtra(false); }}
+              emptyAction={(day) => (day === todayYmd() ? (
+                <div className="stack-sm" style={{ alignItems: 'center' }}>
+                  <span className="small">This doctor is fully booked today.</span>
+                  <Button variant="dark" onClick={() => { setExtra(true); setSlot(null); setErr((x) => ({ ...x, startsAt: '' })); }}>Add as extra token today</Button>
+                </div>
+              ) : null)} />
+          )}
+          {err.startsAt && <div className="small" role="alert" style={{ color: 'var(--bad-fg)', fontWeight: 700 }}>{err.startsAt}</div>}</div>
         <div className="note">Walk-ins pay at the desk on check-in. A visit to the same doctor within their free follow-up window is free.</div>
       </div>
     </Dialog>

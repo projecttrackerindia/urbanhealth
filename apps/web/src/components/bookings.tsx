@@ -34,7 +34,7 @@ export function AffectedBookingsDialog({ bookings, open, onOpenChange, onApply, 
 }
 
 /** Pick a free slot of a provider on a day (uses GET /providers/:id/slots). */
-export function SlotPicker({ providerId, mode, value, onChange }: { providerId: string; mode: 'clinic' | 'video'; value: string | null; onChange: (s: Slot) => void }) {
+export function SlotPicker({ providerId, mode, value, onChange, emptyAction }: { providerId: string; mode: 'clinic' | 'video'; value: string | null; onChange: (s: Slot) => void; emptyAction?: (day: string) => React.ReactNode }) {
   const [day, setDay] = useState(todayYmd());
   const q = useQuery({ queryKey: ['slots', providerId, day, mode], queryFn: () => catalog.slots(providerId, day, mode), enabled: !!providerId, staleTime: 0, refetchOnMount: 'always' });
   return (
@@ -46,7 +46,7 @@ export function SlotPicker({ providerId, mode, value, onChange }: { providerId: 
         })}
         <Field label="Other date" srLabel>{(id) => <Input id={id} type="date" className="sm" style={{ width: 160 }} value={day} min={todayYmd()} onChange={(e) => e.target.value && setDay(e.target.value)} />}</Field>
       </div>
-      {!providerId ? <div className="note">Pick a doctor first.</div> : q.isPending ? <SkeletonRows rows={2} h={36} /> : q.isError ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : !q.data.length ? <Empty title="No free slots on this day" icon="⏱" /> : (
+      {!providerId ? <div className="note">Pick a doctor first.</div> : q.isPending ? <SkeletonRows rows={2} h={36} /> : q.isError ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : !q.data.length ? <Empty title="No free slots on this day" icon="⏱" action={emptyAction?.(day)} /> : (
         <div className="row-wrap" role="radiogroup" aria-label="Free slots">
           {q.data.map((s) => (
             <Button key={s.startsAt} size="sm" role="radio" aria-checked={value === s.startsAt} variant={value === s.startsAt ? 'primary' : 'ghost'} onClick={() => onChange(s)}>{time(s.startsAt)}</Button>

@@ -12,9 +12,7 @@ import { S } from '@/strings';
 
 const STEPS = ['Hospital details', 'Licences and registrations', 'Doctors', 'Lab', 'Bank and GST', 'Agreement'];
 type StepProps = { state: OnboardingState; save: (data: Record<string, unknown>, submit: boolean) => Promise<void>; busy: boolean; back: () => void; draft: Record<string, unknown> };
-// The API validates each step fully on PUT, so "Save for later" keeps a local draft on this device.
-const draftKey = (hid: string, step: number) => `uh_onboarding_${hid}_${step}`;
-const readDraft = (hid: string, step: number): Record<string, unknown> => { try { return JSON.parse(localStorage.getItem(draftKey(hid, step)) ?? '{}'); } catch { return {}; } };
+
 
 export function Onboarding() {
   const q = useQuery({ queryKey: ['hospital', 'onboarding'], queryFn: hospital.onboarding });
@@ -32,18 +30,20 @@ export function Onboarding() {
   const cur = Number(step) || firstOpen;
   const go = (n: number) => setUrl({ step: String(n) });
   const save = async (data: Record<string, unknown>, submit: boolean) => {
-    if (!submit) { localStorage.setItem(draftKey(st.hospital.id, cur), JSON.stringify(data)); toast.info('Saved on this device. You can come back any time.'); return; }
+    if (!submit) { // PUT ?draft=1: stored by the API as-is; bank numbers are never part of a draft
+      try { qc.setQueryData(['hospital', 'onboarding'], await hospital.saveDraft(cur, data)); toast.info('Saved. You can come back any time.'); } catch (e) { toast.error(errorText(e)); }
+      return;
+    }
     try {
       if (cur === 2) { // documents are registered as they upload; continuing only needs the required ones
         if (!st.steps.find((x) => x.step === 2)?.done) throw new Error('Upload the clinical establishment registration first.');
       } else await m.mutateAsync({ step: cur, data });
-      localStorage.removeItem(draftKey(st.hospital.id, cur));
       toast.ok(cur === 6 ? 'Application sent for review' : `${STEPS[cur - 1]} saved`);
       if (cur < 6) go(cur + 1);
     } catch (e) { toast.error(errorText(e)); throw e; }
   };
   const locked = st.hospital.status === 'in_review';
-  const props: StepProps = { state: st, save, busy: m.isPending, back: () => go(Math.max(1, cur - 1)), draft: readDraft(st.hospital.id, cur) };
+  const props: StepProps = { state: st, save, busy: m.isPending, back: () => go(Math.max(1, cur - 1)), draft: st.drafts[cur] ?? {} };
   const statusTone: Record<string, Tone> = { draft: 'neutral', in_review: 'warn', live: 'ok', paused: 'warn', rejected: 'bad' };
 
   return (
@@ -228,22 +228,38 @@ function LabStep({ state, save, busy, back, draft }: StepProps) {
 
 function Bank({ state, save, busy, back, draft }: StepProps) {
   const d = draft as Record<string, string>;
-  const { register, handleSubmit, getValues, formState: { errors } } = useForm({ defaultValues: { gstin: d.gstin ?? state.hospital.gstin ?? '', pan: d.pan ?? state.hospital.pan ?? '' } });
-  const cheque = state.documents.find((x) => x.kind === 'cancelled_cheque');
+  const linked = state.hospital.bankLinked;
+  const [change, setChange] = useState(!linked);
+  // Bank details are sent once to the API (which creates the Razorpay linked account) and are never kept on this device.
+  const { register, handleSubmit, getValues, resetField, formState: { errors } } = useForm({ defaultValues: {
+    gstin: d.gstin ?? state.hospital.gstin ?? '', pan: d.pan ?? state.hospital.pan ?? '', accountHolder: d.accountHolder ?? '', accountNumber: '', confirm: '', ifsc: d.ifsc ?? '' } });
   return (
-    <form className="stack" noValidate onSubmit={handleSubmit((v) => swallow(save({ gstin: v.gstin.toUpperCase(), pan: v.pan.toUpperCase() }, true)))}>
+    <form className="stack" noValidate onSubmit={handleSubmit((v) => {
+      const body: Record<string, unknown> = { gstin: v.gstin.toUpperCase(), pan: v.pan.toUpperCase() };
+      if (change) body.bank = { accountHolder: v.accountHolder.trim(), accountNumber: v.accountNumber, ifsc: v.ifsc.toUpperCase() };
+      save(body, true).then(() => { resetField('accountNumber'); resetField('confirm'); }).catch(() => {});
+    })}>
       <div className="grid-2">
         <Field label="GSTIN" error={errors.gstin?.message}>{(id) => <Input id={id} {...register('gstin', { required: 'GSTIN is required', pattern: { value: /^\d{2}[A-Za-z]{5}\d{4}[A-Za-z][1-9A-Za-z][Zz][0-9A-Za-z]$/, message: 'Enter a valid 15-character GSTIN' } })} invalid={!!errors.gstin} />}</Field>
         <Field label="PAN" error={errors.pan?.message}>{(id) => <Input id={id} {...register('pan', { required: 'PAN is required', pattern: { value: /^[A-Za-z]{5}\d{4}[A-Za-z]$/, message: 'Enter a valid PAN' } })} invalid={!!errors.pan} />}</Field>
       </div>
-      <div className="card flat tight" style={{ background: 'var(--surface-2)' }}>
+      <section className="card flat tight" style={{ background: 'var(--surface-2)' }} aria-label="Bank account for payouts">
         <div className="row between" style={{ flexWrap: 'wrap' }}>
-          <div className="stack-sm" style={{ gap: 2 }}><strong>Bank account for payouts</strong>
-            <span className="small muted strong">{state.hospital.bankLinked ? 'Linked and verified for weekly payouts.' : 'Our partner team links your account after a penny-drop check of the cancelled cheque. We never store account numbers.'}</span></div>
-          <Chip tone={state.hospital.bankLinked ? 'ok' : cheque ? 'warn' : 'neutral'}>{state.hospital.bankLinked ? 'Linked' : cheque ? 'Cheque in review' : 'Upload cancelled cheque'}</Chip>
+          <div className="stack-sm" style={{ gap: 2 }}><strong>Bank account for weekly payouts</strong>
+            <span className="small muted strong">{linked ? `Linked${state.hospital.bankName ? ` · ${state.hospital.bankName}` : ''} · account ending ${state.hospital.bankLast4 ?? '••••'}` : 'Sent once to our payment partner to set up payouts. We keep only the last 4 digits.'}</span></div>
+          {linked && (change ? <Button size="sm" variant="ghost" onClick={() => setChange(false)}>Keep current account</Button> : <Button size="sm" variant="ghost" onClick={() => setChange(true)}>Change account</Button>)}
         </div>
-      </div>
-      <Actions busy={busy} back={back} onLater={() => swallow(save(getValues(), false))} />
+        {change && (
+          <div className="grid-2">
+            <Field label="Account holder name" error={errors.accountHolder?.message}>{(id) => <Input id={id} autoComplete="off" {...register('accountHolder', { validate: (x) => !change || x.trim().length >= 2 || 'Account holder name is required' })} invalid={!!errors.accountHolder} />}</Field>
+            <Field label="IFSC" error={errors.ifsc?.message}>{(id) => <Input id={id} autoComplete="off" {...register('ifsc', { validate: (x) => !change || /^[A-Za-z]{4}0[A-Za-z0-9]{6}$/.test(x) || 'IFSC looks like HDFC0001234' })} invalid={!!errors.ifsc} />}</Field>
+            <Field label="Account number" error={errors.accountNumber?.message}>{(id) => <Input id={id} inputMode="numeric" autoComplete="off" {...register('accountNumber', { validate: (x) => !change || /^\d{9,18}$/.test(x) || 'Account number must be 9–18 digits' })} invalid={!!errors.accountNumber} />}</Field>
+            <Field label="Confirm account number" error={errors.confirm?.message}>{(id) => <Input id={id} inputMode="numeric" autoComplete="off" {...register('confirm', { validate: (x, all) => !change || x === all.accountNumber || 'Numbers do not match' })} invalid={!!errors.confirm} />}</Field>
+          </div>
+        )}
+      </section>
+      {/* Save for later never includes the account number. */}
+      <Actions busy={busy} back={back} onLater={() => { const { accountNumber: _a, confirm: _c, ...v } = getValues(); swallow(save(v, false)); }} />
     </form>
   );
 }

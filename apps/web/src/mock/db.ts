@@ -63,7 +63,7 @@ export function seed(now = new Date()): DB {
   db.documents.push(doc('h_kora', 'clinical_establishment', 'verified', 'registration.pdf', 500), doc('h_kora', 'lab_accreditation', 'uploaded', 'nabl.pdf', 300),
     doc('h_kora', 'gst', 'verified', 'gst.pdf'), doc('h_kora', 'cancelled_cheque', 'rejected', 'cheque-blurry.jpg', undefined, 'Photo is blurred; IFSC not readable'));
   db.documents.push(doc('h_fort', 'clinical_establishment', 'verified', 'registration.pdf', 600), doc('h_fort', 'lab_accreditation', 'uploaded', 'accreditation.pdf', 300));
-  db.onboarding.h_fort = { completed: [1], draft: { details: { name: 'Fort Kochi Wellness Clinic', type: 'clinic', city: 'Kochi', area: 'Fort Kochi', phone: '+914842200300', about: 'Family clinic near the beach road.' } } };
+  db.onboarding.h_fort = { completed: [1], draft: { '1': { name: 'Fort Kochi Wellness Clinic', type: 'clinic', city: 'Kochi', area: 'Fort Kochi', phone: '+914842200300', about: 'Family clinic near the beach road.' } } };
   for (const h of ['h_lakeshore', 'h_indira', 'h_kora']) db.onboarding[h] = { completed: [1, 2, 3, 4, 5, 6], draft: {} };
 
   const U = (u: Partial<T.User> & Pick<T.User, 'id' | 'name' | 'role'>): T.User => {

@@ -283,8 +283,8 @@ function onboardingState(h: string): W.WOnboarding {
     { step: 6, key: 'agreement', title: 'Agreement', done: ob.completed.includes(6) },
   ];
   return {
-    hospital: { id: hosp.id, name: hosp.name, slug: hosp.slug, type: hosp.type, status: hosp.status, city: hosp.city, area: hosp.area, gstin: hosp.gstin ?? null, pan: hosp.pan ?? null, bankLinked: !!hosp.bankAccountRef, rejectReason: null, commissionBps: hosp.commissionBps },
-    steps, documents: docs.map((d) => ({ id: d.id, kind: d.kind, fileName: d.fileName ?? null, status: d.status, expiresAt: d.expiresAt ?? null, note: d.note ?? null })),
+    hospital: { id: hosp.id, name: hosp.name, slug: hosp.slug, type: hosp.type, status: hosp.status, city: hosp.city, area: hosp.area, gstin: hosp.gstin ?? null, pan: hosp.pan ?? null, bankLinked: !!hosp.bankAccountRef, bankLast4: (hosp as { bankLast4?: string }).bankLast4 ?? (hosp.bankAccountRef ? '4821' : null), bankName: (hosp as { bankName?: string }).bankName ?? (hosp.bankAccountRef ? 'HDFC' : null), rejectReason: null, commissionBps: hosp.commissionBps },
+    steps, drafts: Object.fromEntries(Object.entries(ob.draft ?? {}).filter(([k]) => /^\d$/.test(k))) as Record<string, Record<string, unknown>>, documents: docs.map((d) => ({ id: d.id, kind: d.kind, fileName: d.fileName ?? null, status: d.status, expiresAt: d.expiresAt ?? null, note: d.note ?? null })),
   };
 }
 const v = (cond: unknown, msg: string, field: string) => { if (!cond) throw err(400, 'validation_error', msg, field); };
@@ -296,6 +296,13 @@ route('PUT /hospital/onboarding/:step', (c) => {
   const hosp = db.hospitals.find((x) => x.id === h)!;
   if (hosp.status === 'in_review') throw err(422, 'in_review', 'Your application is being reviewed; changes are locked');
   const ob = db.onboarding[h] ?? (db.onboarding[h] = { completed: [], draft: {} });
+  if (['1', 'true'].includes(c.query.draft ?? '')) {
+    if (JSON.stringify(b).length > 20_000) throw err(400, 'draft_too_large', 'Draft is too large');
+    const { bank: _bank, ...rest } = b; // stripBank(): account numbers are never stored in drafts
+    ob.draft[String(step)] = rest;
+    return onboardingState(h);
+  }
+  delete ob.draft[String(step)];
   if (step === 1) {
     v(typeof b.name === 'string' && b.name.trim().length >= 2, 'Hospital name is required', 'name');
     v(['hospital', 'clinic', 'lab', 'diet_center'].includes(b.type), 'Pick a type', 'type');
@@ -309,6 +316,14 @@ route('PUT /hospital/onboarding/:step', (c) => {
   } else if (step === 5) {
     v(/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(String(b.gstin ?? '')), 'Invalid GSTIN', 'gstin');
     v(/^[A-Z]{5}\d{4}[A-Z]$/.test(String(b.pan ?? '')), 'Invalid PAN', 'pan');
+    if (b.bank !== undefined) {
+      v(typeof b.bank?.accountHolder === 'string' && b.bank.accountHolder.trim().length >= 2, 'Account holder name is required', 'bank.accountHolder');
+      v(/^\d{9,18}$/.test(String(b.bank?.accountNumber ?? '')), 'Account number must be 9–18 digits', 'bank.accountNumber');
+      v(/^[A-Z]{4}0[A-Z0-9]{6}$/.test(String(b.bank?.ifsc ?? '').toUpperCase()), 'Invalid IFSC', 'bank.ifsc');
+      // Real API: sent to Razorpay to create the linked account; only account id, bank name and last 4 are kept.
+      const ext = hosp as T.Hospital & { bankLast4?: string; bankName?: string };
+      hosp.bankAccountRef = `acc_${h.replace(/\W/g, '')}${db.n}`; ext.bankLast4 = String(b.bank.accountNumber).slice(-4); ext.bankName = String(b.bank.ifsc).slice(0, 4).toUpperCase();
+    }
     hosp.gstin = b.gstin; hosp.pan = b.pan;
   } else if (step === 6) {
     v(b.acceptAgreement === true, 'Accept the partner agreement', 'acceptAgreement');
@@ -358,6 +373,7 @@ route('GET /hospital/providers', (c) => {
   let list = db.providers.filter((p) => p.hospitalId === hid(c));
   if (c.query.q) list = list.filter((p) => like(p.name, c.query.q!));
   if (c.query.kind) list = list.filter((p) => p.kind === c.query.kind);
+  if (c.query.status) list = list.filter((p) => p.status === c.query.status);
   return page([...list].sort((a, b) => a.name.localeCompare(b.name)).map(providerDTO), c.query);
 });
 route('GET /hospital/providers/:id', (c) => { need(c, STAFF_READ); const p = ownProvider(c, c.params.id!); return { ...providerDTO(p), schedule: db.schedules.filter((s) => s.providerId === p.id) }; });
@@ -409,7 +425,18 @@ route('PUT /hospital/providers/:id/schedule', (c) => {
   return { week: db.schedules.filter((s) => s.providerId === p.id).map(scheduleDTO), cancelledBookingIds: cancelled };
 });
 route('POST /hospital/providers/:id/leave', (c) => { need(c, HADMIN); ownProvider(c, c.params.id!); return addLeave(c, c.params.id!, c.body, ['1', 'true'].includes(c.query.apply ?? '')); });
-route('DELETE /hospital/providers/:id/leave/:leaveId', (c) => { need(c, HADMIN); ownProvider(c, c.params.id!); db.leaves = db.leaves.filter((l) => !(l.id === c.params.leaveId && l.providerId === c.params.id)); return { ok: true }; });
+route('GET /hospital/providers/:id/leave', (c) => {
+  need(c, STAFF_READ); const p = ownProvider(c, c.params.id!);
+  return { items: db.leaves.filter((l) => l.providerId === p.id && new Date(l.to) > now()).sort((a, b) => a.from.localeCompare(b.from))
+    .map((l) => ({ id: l.id, from: l.from, to: l.to, reason: l.reason || null, started: new Date(l.from) <= now(), createdAt: l.from })), nextCursor: null };
+});
+route('DELETE /hospital/providers/:id/leave/:leaveId', (c) => {
+  need(c, HADMIN); const p = ownProvider(c, c.params.id!);
+  const l = db.leaves.find((x) => x.id === c.params.leaveId);
+  if (!l || l.providerId !== p.id) throw err(404, 'not_found', 'Leave not found');
+  if (new Date(l.from) <= now()) throw err(409, 'leave_started', 'This leave has already started and cannot be removed');
+  db.leaves = db.leaves.filter((x) => x !== l); return { ok: true };
+});
 type DbTest = T.LabTest & { active?: boolean };
 const labTestDTO = (t: DbTest): W.WLabTest => ({ id: t.id, name: t.name, code: t.code, includes: t.includes, sampleType: t.sampleType, fastingHours: t.fastingHours, priceP: t.priceP, homeCollection: t.homeCollection, tatHours: t.tatHours, active: t.active !== false });
 const ownTest = (c: Ctx, id: string) => { const t = db.labTests.find((x) => x.id === id) as DbTest | undefined; if (!t) throw err(404, 'not_found', 'Lab test not found'); if (t.hospitalId !== hid(c)) throw outOfScope(); return t; };
@@ -465,6 +492,7 @@ route('GET /hospital/bookings', (c) => {
   if (c.query.date) list = list.filter((b) => onDay(b, c.query.date!));
   if (c.query.status) list = list.filter((b) => b.status === c.query.status);
   if (c.query.type) list = list.filter((b) => b.type === c.query.type);
+  if (c.query.providerId) list = list.filter((b) => b.providerId === c.query.providerId);
   if (c.query.q) { const q = c.query.q; list = list.filter((b) => like(b.code, q) || like(b.patient.name, q) || like(b.patient.phone, q.replace(/\s/g, ''))); }
   list.sort((a, b) => b.startsAt.localeCompare(a.startsAt) || b.id.localeCompare(a.id));
   return page(list.map((b) => wb(b, user(c).role)), c.query);
@@ -574,10 +602,22 @@ route('POST /desk/bookings', (c) => {
     patient = { id: nextId(db, 'pt'), ownerUserId: cust.id, name: b.name, phone, gender: b.gender, relation: hasSelf ? 'other' : 'self' };
     db.patients.push(patient);
   }
-  const day = b.startsAt ? ymd(b.startsAt) : todayYmd();
-  const free = slotsFor(prov.id, day, 'clinic').filter((s) => s.available);
-  const slot = b.startsAt ? free.find((s) => s.startsAt === b.startsAt) : free[0];
-  if (!slot) throw b.startsAt ? err(409, 'slot_full', 'That slot is full. Pick another.', 'startsAt') : err(422, 'no_slot_today', 'No free clinic slot left today for this doctor');
+  if (b.extraToken && b.startsAt) throw err(400, 'validation_error', 'Send either startsAt or extraToken, not both', 'extraToken');
+  const day = b.extraToken ? todayYmd() : b.startsAt ? ymd(b.startsAt) : todayYmd();
+  let slot: { startsAt: string; endsAt: string } | undefined;
+  if (b.extraToken) {
+    // Extra token: today only, for a doctor with clinic hours today; seen after the booked patients.
+    const wd = istWeekday(istToUtc(day, '12:00'));
+    const blocks = db.schedules.filter((x) => x.providerId === prov.id && x.weekday === wd && x.mode === 'clinic');
+    if (!blocks.length) throw err(422, 'not_on_duty', 'This doctor has no clinic hours today');
+    const lastEnd = blocks.map((x) => istToUtc(day, x.end)).sort().pop()!;
+    const start = new Date(Math.max(Date.now(), new Date(lastEnd).getTime()));
+    slot = { startsAt: start.toISOString(), endsAt: new Date(start.getTime() + 15 * 60000).toISOString() };
+  } else {
+    const free = slotsFor(prov.id, day, 'clinic').filter((s) => s.available);
+    slot = b.startsAt ? free.find((s) => s.startsAt === b.startsAt) : free[0];
+    if (!slot) throw b.startsAt ? err(409, 'slot_full', 'That slot is full. Pick another.', 'startsAt') : err(422, 'no_slot_today', 'No free clinic slot left today for this doctor');
+  }
   const lastDone = db.bookings.filter((x) => x.patient.id === patient!.id && x.providerId === prov.id && x.status === 'completed').sort((a, z) => z.startsAt.localeCompare(a.startsAt))[0];
   const followUp = !!lastDone && (new Date(slot.startsAt).getTime() - new Date(lastDone.startsAt).getTime()) / 86400000 <= prov.freeFollowUpDays;
   const payMode: T.PayMode = b.payMode ?? 'at_clinic';
@@ -591,17 +631,19 @@ route('POST /desk/bookings', (c) => {
     payMode, paid: false, paymentMethod: null, ...q, reason: b.notes ?? 'Walk-in', tokenNo: tok, followUpOfId: followUp ? lastDone!.id : null, createdAt: iso(),
   };
   db.bookings.push(bk);
-  db.events.push({ id: nextId(db, 'ev'), bookingId: bk.id, from: null, to: bk.status, actorUserId: user(c).id, actorName: user(c).name, actorRole: user(c).role, reason: 'Walk-in', at: iso() });
+  db.events.push({ id: nextId(db, 'ev'), bookingId: bk.id, from: null, to: bk.status, actorUserId: user(c).id, actorName: user(c).name, actorRole: user(c).role, reason: b.extraToken ? 'Walk-in · extra token' : 'Walk-in', at: iso() });
   return { booking: wb(bk, user(c).role), payment: null, customerCreated: createdNow };
 });
 route('POST /desk/bookings/:id/check-in', (c) => {
   need(c, [...DESK, 'lab_staff']);
   const b = findBooking(c, c.params.id!);
   const collect = b.payMode === 'at_clinic' && !!c.body?.paidAtClinic && !b.paid && b.totalPaise > 0;
+  const method: string = c.body?.method ?? 'cash';
+  if (!['cash', 'upi', 'card'].includes(method)) throw err(400, 'validation_error', 'method must be cash, upi or card', 'method');
   transition(b, 'checked_in', actorOf(c), collect ? 'checked in, paid at clinic' : 'checked in');
   if (collect) {
-    b.paid = true; b.paymentMethod = 'desk';
-    db.payments.push({ id: nextId(db, 'pay'), bookingId: b.id, gateway: 'cash', orderId: `desk_${b.code}`, status: 'captured', amountPaise: b.totalPaise, method: 'desk', capturedAt: iso() });
+    b.paid = true; b.paymentMethod = method;
+    db.payments.push({ id: nextId(db, 'pay'), bookingId: b.id, gateway: 'cash', orderId: `desk_${b.code}`, status: 'captured', amountPaise: b.totalPaise, method, capturedAt: iso() });
   }
   return { booking: wb(b, user(c).role) };
 });
@@ -728,7 +770,7 @@ route('POST /lab/bookings/:id/report', (c) => {
 });
 route('GET /lab/collector/today', (c) => {
   need(c, ['collector']);
-  const rows = db.bookings.filter((b) => b.collectorUserId === user(c).id && onDay(b, todayYmd()) && ['collector_assigned', 'collector_on_way', 'sample_collected'].includes(b.status)).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  const rows = db.bookings.filter((b) => b.collectorUserId === user(c).id && onDay(b, todayYmd()) && ['collector_assigned', 'collector_on_way', 'collector_arrived', 'sample_collected'].includes(b.status)).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   return { items: rows.map((b) => wb(b, user(c).role, { customerPhone: db.users.find((u) => u.id === b.customerId)?.phone ?? null, address: wAddr(b),
     fastingHours: Math.max(0, ...b.labTestIds.map((i) => db.labTests.find((t) => t.id === i)?.fastingHours ?? 0)) })), nextCursor: null };
 });

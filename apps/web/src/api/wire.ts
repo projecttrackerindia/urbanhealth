@@ -30,6 +30,7 @@ export type WScheduleRow = { id?: string; weekday: number; start: string; end: s
 export type WLeave = { id: string; from: string; to: string; reason: string | null };
 export type WSchedule = { week: WScheduleRow[]; leaves: WLeave[] };
 export type WLeaveResult = WLeave & { cancelledBookingIds: string[] };
+export type WLeaveItem = WLeave & { started: boolean; createdAt: string };
 export type WSlot = { startsAt: string; endsAt: string; mode: BookingMode; branchId: string | null; capacity: number; booked: number; available: boolean };
 export type WStaff = { id: string; name: string | null; phone: string | null; email: string | null; role: Role; status: 'active' | 'disabled'; createdAt: string };
 export type WSettlement = {
@@ -45,8 +46,9 @@ export type WDashboard = {
   lastSettlement: { id: string; periodFrom: string; netPaise: number; status: string } | null; rating: number | null;
 };
 export type WOnboarding = {
-  hospital: { id: string; name: string; slug: string; type: string; status: string; city: string; area: string; gstin: string | null; pan: string | null; bankLinked: boolean; rejectReason: string | null; commissionBps: number };
+  hospital: { id: string; name: string; slug: string; type: string; status: string; city: string; area: string; gstin: string | null; pan: string | null; bankLinked: boolean; bankLast4?: string | null; bankName?: string | null; rejectReason: string | null; commissionBps: number };
   steps: { step: number; key: string; title: string; done: boolean }[];
+  drafts?: Record<string, Record<string, unknown>>;
   documents: { id: string; kind: string; fileName: string | null; status: string; expiresAt: string | null; note: string | null }[];
 };
 export type WPresign = { key: string; uploadUrl: string; method: 'PUT'; headers: Record<string, string>; expiresInSec: number };

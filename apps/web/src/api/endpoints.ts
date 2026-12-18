@@ -79,8 +79,9 @@ export const catalog = {
 const onboardingView = (o: W.WOnboarding): T.OnboardingState => ({
   hospital: { id: o.hospital.id, name: o.hospital.name, slug: o.hospital.slug, type: o.hospital.type as T.HospitalType, status: o.hospital.status as T.HospitalStatus,
     city: o.hospital.city, area: o.hospital.area, gstin: o.hospital.gstin, pan: o.hospital.pan, commissionBps: o.hospital.commissionBps, createdAt: '',
-    bankLinked: o.hospital.bankLinked, rejectReason: o.hospital.rejectReason },
+    bankLinked: o.hospital.bankLinked, bankLast4: o.hospital.bankLast4 ?? null, bankName: o.hospital.bankName ?? null, rejectReason: o.hospital.rejectReason },
   steps: o.steps, completed: o.steps.filter((s) => s.done).map((s) => s.step),
+  drafts: Object.fromEntries(Object.entries(o.drafts ?? {}).map(([k, v]) => [Number(k), v])),
   documents: o.documents.map((d) => ({ id: d.id, hospitalId: o.hospital.id, kind: d.kind as T.DocumentKind, fileKey: '', fileName: d.fileName ?? undefined, status: d.status as T.DocumentStatus, expiresAt: d.expiresAt, note: d.note, uploadedAt: '' })),
 });
 
@@ -88,6 +89,8 @@ export const hospital = {
   onboarding: async () => onboardingView(await http.get<W.WOnboarding>('/hospital/onboarding')),
   /** Body per step: OnboardingStep1..6 in packages/shared/src/api.ts. */
   saveStep: async (step: number, body: Record<string, unknown>) => onboardingView(await http.put<W.WOnboarding>(`/hospital/onboarding/${step}`, body)),
+  /** Save for later: stored as-is (unvalidated) by the API and returned in `drafts`. */
+  saveDraft: async (step: number, body: Record<string, unknown>) => onboardingView(await http.put<W.WOnboarding>(`/hospital/onboarding/${step}`, body, { query: { draft: 1 } })),
   /** presign → PUT the file → register the document. */
   uploadDocument: async (kind: T.DocumentKind, file: File) => {
     const ct = (['application/pdf', 'image/jpeg', 'image/png', 'image/webp'].includes(file.type) ? file.type : 'application/pdf') as string;
@@ -135,12 +138,10 @@ export const hospital = {
       nextPayout: pay?.next ?? (d.unsettledPaise ? { amountPaise: d.unsettledPaise, date: nextTuesday(today) } : null),
     };
   },
-  /** API filters: q, kind. `status` is filtered here (not supported server-side). */
+  /** API filters: q, kind, status. */
   providers: async (q: Query = {}): Promise<T.Page<T.Provider>> => {
-    const { status, ...rest } = q;
-    const r = await http.get<W.WPage<W.WProvider>>('/hospital/providers', { ...rest, kind: rest.kind || undefined });
-    const items = r.items.map(toProvider).filter((p) => !status || p.status === status);
-    return { items, nextCursor: r.nextCursor };
+    const r = await http.get<W.WPage<W.WProvider>>('/hospital/providers', { ...q, kind: q.kind || undefined, status: q.status || undefined });
+    return { items: r.items.map(toProvider), nextCursor: r.nextCursor };
   },
   provider: async (id: string) => toProvider(await http.get<W.WProvider>(`/hospital/providers/${enc(id)}`)),
   createProvider: async (b: T.ProviderInput) => toProvider(await http.post<W.WProvider>('/hospital/providers', b)),
@@ -158,6 +159,8 @@ export const hospital = {
     const r = await http.post<W.WLeaveResult>(`/hospital/providers/${enc(id)}/leave`, b, { query: apply ? { apply: 1 } : undefined });
     return { leave: toLeave(id)(r), cancelled: r.cancelledBookingIds.length };
   },
+  /** Current and upcoming leave; `started` leave cannot be removed (409 leave_started). */
+  leaves: async (id: string): Promise<T.Leave[]> => (await http.get<W.WPage<W.WLeaveItem>>(`/hospital/providers/${enc(id)}/leave`)).items.map((l) => ({ ...toLeave(id)(l), started: l.started })),
   deleteLeave: (id: string, leaveId: string) => http.del<{ ok: true }>(`/hospital/providers/${enc(id)}/leave/${enc(leaveId)}`),
   /** Deleted tests are soft-deactivated (active=false) by the API and hidden here. */
   labTests: async (q?: Query): Promise<T.Page<T.LabTest>> => {
@@ -210,11 +213,13 @@ export const desk = {
   requestConsent: (phone: string, channel: T.OtpChannel = 'whatsapp') => http.post<W.WOtpSend>('/desk/patients/consent', { phone: toE164(phone), channel }),
   verifyConsent: async (challengeId: string, code: string) => toLookup({ ...(await http.post<W.WDeskLookup>('/desk/patients/consent/verify', { challengeId, code })), hiddenFamilyMembers: 0 }),
   /** 403 `consent_required` when booking an unlisted family member of an existing customer without consent. */
-  walkIn: async (b: { phone: string; name: string; patientId?: string; gender?: string; providerId: string; startsAt?: string; notes?: string }) => {
+  /** `extraToken: true` (no startsAt) adds the patient after today's booked slots when the doctor is full. */
+  walkIn: async (b: { phone: string; name: string; patientId?: string; gender?: string; providerId: string; startsAt?: string; extraToken?: boolean; notes?: string }) => {
     const r = await http.post<{ booking: W.WBooking; customerCreated: boolean }>('/desk/bookings', { ...b, phone: toE164(b.phone), payMode: 'at_clinic' });
     return { booking: toBooking(r.booking), customerCreated: r.customerCreated };
   },
-  checkIn: async (id: string, paidAtClinic?: boolean) => toBooking((await http.post<{ booking: W.WBooking }>(`/desk/bookings/${enc(id)}/check-in`, { paidAtClinic: !!paidAtClinic })).booking),
+  /** `method` records how a pay-at-clinic fee was paid (default cash). */
+  checkIn: async (id: string, paidAtClinic?: boolean, method?: 'cash' | 'upi' | 'card') => toBooking((await http.post<{ booking: W.WBooking }>(`/desk/bookings/${enc(id)}/check-in`, { paidAtClinic: !!paidAtClinic, ...(paidAtClinic && method ? { method } : {}) })).booking),
   noShow: async (id: string, reason?: string) => toBooking((await http.post<{ booking: W.WBooking }>(`/desk/bookings/${enc(id)}/no-show`, reason ? { reason } : {})).booking),
   reschedule: async (id: string, startsAt: string) => toBooking((await http.post<{ booking: W.WBooking }>(`/desk/bookings/${enc(id)}/reschedule`, { startsAt })).booking),
   sendIn: async (id: string) => toBooking((await http.post<{ booking: W.WBooking }>(`/desk/bookings/${enc(id)}/send-in`)).booking),

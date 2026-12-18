@@ -111,6 +111,54 @@ describe('mock backend: state machine (§5)', () => {
   });
 });
 
+describe('mock backend: hospital admin API additions', () => {
+  it('save-for-later drafts are kept per step and never keep bank numbers', async () => {
+    await signInAs('admin@fortwellness.in');
+    const st = await hospital.saveDraft(5, { gstin: '32AAAFF1234K1Z9', bank: { accountHolder: 'X Y', accountNumber: '50100123456789', ifsc: 'HDFC0001234' } });
+    expect(st.drafts[5]).toEqual({ gstin: '32AAAFF1234K1Z9' });
+    expect(JSON.stringify(await hospital.onboarding())).not.toContain('50100123456789');
+    const done = await hospital.saveStep(5, { gstin: '32AAAFF1234K1Z9', pan: 'AAAFF1234K', bank: { accountHolder: 'X Y', accountNumber: '50100123456789', ifsc: 'hdfc0001234' } });
+    expect(done.drafts[5]).toBeUndefined();
+    expect(done.hospital).toMatchObject({ bankLinked: true, bankLast4: '6789' });
+  });
+  it('leave list marks started leave, which cannot be removed', async () => {
+    await signInAs('admin@lakeshore.in');
+    const [l] = await hospital.leaves('pr_4');
+    expect(l!.started).toBe(true);
+    expect((await fail(hospital.deleteLeave('pr_4', l!.id))).code).toBe('leave_started');
+  });
+  it('filters providers by status and bookings by doctor server-side', async () => {
+    await signInAs('admin@lakeshore.in');
+    expect((await hospital.providers({ status: 'on_leave' })).items.map((p) => p.id)).toEqual(['pr_4']);
+    const r = await hospital.bookings({ providerId: 'pr_2', limit: 100 });
+    expect(r.items.length).toBeGreaterThan(0);
+    expect(r.items.every((b) => b.providerId === 'pr_2')).toBe(true);
+  });
+  it('check-in records the payment method', async () => {
+    await signInAs('desk@lakeshore.in');
+    const b = mockDb().bookings.find((x) => x.hospitalId === 'h_lakeshore' && x.payMode === 'at_clinic' && x.status === 'confirmed' && !x.paid && x.totalPaise > 0)!;
+    await desk.checkIn(b.id, true, 'card');
+    expect(mockDb().payments.find((p) => p.bookingId === b.id)!.method).toBe('card');
+  });
+  it('collector can mark arrival before collecting', async () => {
+    const b = mockDb().bookings.find((x) => x.type === 'lab' && x.status === 'collector_on_way')!;
+    await signInAs(b.collectorUserId === 'u_coll2' ? 'collector2@lakeshore.in' : 'collector@lakeshore.in');
+    expect((await lab.status(b.id, 'collector_arrived')).status).toBe('collector_arrived');
+    expect((await lab.status(b.id, 'sample_collected')).status).toBe('sample_collected');
+  });
+});
+
+describe('mock backend: extra token', () => {
+  it('books an extra token today when the doctor is full, without a slot', async () => {
+    await signInAs('desk@lakeshore.in');
+    const before = mockDb().bookings.filter((b) => b.providerId === 'pr_1' && b.tokenNo).map((b) => b.tokenNo!);
+    const r = await desk.walkIn({ phone: '9000000002', name: 'Extra Patient', providerId: 'pr_1', extraToken: true });
+    expect(r.booking.status).toBe('confirmed');
+    expect(r.booking.tokenNo).toBeGreaterThan(Math.max(0, ...before.filter(Boolean)) - 1);
+    expect((await fail(desk.walkIn({ phone: '9000000003', name: 'X', providerId: 'pr_1', extraToken: true, startsAt: new Date().toISOString() }))).field).toBe('extraToken');
+  });
+});
+
 describe('mock backend: walk-in privacy (consent)', () => {
   const tomorrowSlot = async () => (await catalog.slots('pr_2', shiftYmd(todayYmd(), 1), 'clinic'))[0]!.startsAt;
   it('masks an account with no visits here and hides its family', async () => {

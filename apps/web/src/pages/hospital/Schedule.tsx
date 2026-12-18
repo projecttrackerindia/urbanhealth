@@ -52,8 +52,7 @@ export function ScheduleEditor({ provider }: { provider: Provider }) {
   const qc = useQueryClient();
   const toast = useToast();
   const q = useQuery({ queryKey: ['hospital', 'schedule', provider.id], queryFn: () => hospital.schedule(provider.id) });
-  // GET …/schedule returns the week and upcoming leave together.
-  const leaves = { data: q.data?.leaves, isPending: q.isPending, isError: q.isError, error: q.error, refetch: q.refetch };
+  const leaves = useQuery({ queryKey: ['hospital', 'leave', provider.id], queryFn: () => hospital.leaves(provider.id) });
   const [blocks, setBlocks] = useState<Draft[] | null>(null);
   const [slotMinutes, setSlotMinutes] = useState(15);
   const [perSlot, setPerSlot] = useState(1);
@@ -108,7 +107,7 @@ export function ScheduleEditor({ provider }: { provider: Provider }) {
   });
   const removeLeave = useMutation({
     mutationFn: (l: Leave) => hospital.deleteLeave(provider.id, l.id),
-    onSuccess: () => { delLeave.close(); toast.ok('Leave removed'); void qc.invalidateQueries({ queryKey: ['hospital', 'schedule', provider.id] }); },
+    onSuccess: () => { delLeave.close(); toast.ok('Leave removed'); void qc.invalidateQueries({ queryKey: ['hospital', 'leave', provider.id] }); },
     onError: (e) => toast.error(errorText(e)),
   });
 
@@ -169,7 +168,7 @@ export function ScheduleEditor({ provider }: { provider: Provider }) {
                 <thead><tr><th scope="col">From</th><th scope="col">To</th><th scope="col">Reason</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
                 <tbody>{leaves.data!.map((l: Leave) => (
                   <tr key={l.id}><th scope="row" className="nowrap">{dateTime(l.from)}</th><td className="nowrap">{dateTime(l.to)}</td><td>{l.reason}</td>
-                    <td className="r">{new Date(l.to) > new Date() && <Button size="sm" variant="ghost" onClick={() => delLeave.ask(l)}>Remove</Button>}</td></tr>
+                    <td className="r">{l.started ? <span className="small muted strong">In progress</span> : <Button size="sm" variant="ghost" onClick={() => delLeave.ask(l)} aria-label={`Remove leave from ${dateTime(l.from)}`}>Remove</Button>}</td></tr>
                 ))}</tbody>
               </table>
             </div>

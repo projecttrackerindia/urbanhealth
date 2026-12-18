@@ -16,7 +16,7 @@ export const Chip = ({ tone = 'neutral', children, dot }: { tone?: Tone; childre
 
 const STATUS_TONE: Record<BookingStatus, Tone> = {
   pending_payment: 'warn', payment_failed: 'bad', confirmed: 'info', checked_in: 'violet', with_doctor: 'ok', waiting_room: 'violet', in_call: 'ok', completed: 'neutral',
-  collector_assigned: 'info', collector_on_way: 'violet', sample_collected: 'ok', processing: 'warn', report_ready: 'neutral', sample_rejected: 'bad',
+  collector_assigned: 'info', collector_on_way: 'violet', collector_arrived: 'violet', sample_collected: 'ok', processing: 'warn', report_ready: 'neutral', sample_rejected: 'bad',
   cancelled_by_patient: 'bad', cancelled_by_clinic: 'bad', no_show: 'warn', rescheduled: 'neutral',
 };
 export const StatusChip = ({ status }: { status: BookingStatus }) => <Chip tone={STATUS_TONE[status]}>{statusLabel(status)}</Chip>;

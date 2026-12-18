@@ -45,7 +45,7 @@ export type Language = { code: string; name: string };
 
 export type ScheduleMode = 'clinic' | 'video';
 export type ScheduleBlock = { id?: ID; providerId?: ID; branchId?: ID | null; weekday: number; start: string; end: string; mode: ScheduleMode; slotMinutes: number; perSlot: number };
-export type Leave = { id: ID; providerId: ID; from: ISO; to: ISO; reason: string };
+export type Leave = { id: ID; providerId: ID; from: ISO; to: ISO; reason: string; started?: boolean };
 
 export type LabTest = { id: ID; hospitalId: ID; name: string; code: string; includes: string[]; sampleType: string; fastingHours: number; priceP: Paise; homeCollection: boolean; tatHours: number };
 export type LabTestInput = Omit<LabTest, 'id' | 'hospitalId'>;
@@ -103,8 +103,10 @@ export type HospitalDashboard = {
 };
 export type OnboardingStep = { step: number; key: string; title: string; done: boolean };
 export type OnboardingState = {
-  hospital: Hospital & { bankLinked: boolean; rejectReason?: string | null };
+  hospital: Hospital & { bankLinked: boolean; bankLast4?: string | null; bankName?: string | null; rejectReason?: string | null };
   steps: OnboardingStep[]; completed: number[]; documents: PartnerDocument[];
+  /** Save-for-later drafts kept by the API per step (bank numbers are stripped server-side). */
+  drafts: Record<number, Record<string, unknown>>;
 };
 export type Staff = User & { invitedAt?: ISO };
 export type QueueResponse = { providers: { id: ID; name: string; kind: ProviderKind; specialty: string }[]; bookings: Booking[] };

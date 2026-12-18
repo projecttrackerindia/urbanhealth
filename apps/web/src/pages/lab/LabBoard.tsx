@@ -13,13 +13,13 @@ import { useUrlState } from '@/lib/useUrlState';
 
 const COLUMNS: { title: string; statuses: BookingStatus[] }[] = [
   { title: 'To assign or check in', statuses: ['pending_payment', 'confirmed'] },
-  { title: 'Collector out', statuses: ['collector_assigned', 'collector_on_way'] },
+  { title: 'Collector out', statuses: ['collector_assigned', 'collector_on_way', 'collector_arrived'] },
   { title: 'Sample in', statuses: ['checked_in', 'sample_collected'] },
   { title: 'Processing', statuses: ['processing'] },
   { title: 'Done', statuses: ['report_ready', 'sample_rejected', 'no_show', 'cancelled_by_patient', 'cancelled_by_clinic', 'rescheduled', 'payment_failed'] },
 ];
 const ACTION_LABEL: Partial<Record<BookingStatus, string>> = {
-  checked_in: 'Check in', collector_on_way: 'On the way', sample_collected: 'Sample collected', processing: 'Start processing',
+  checked_in: 'Check in', collector_on_way: 'On the way', collector_arrived: 'Arrived', sample_collected: 'Sample collected', processing: 'Start processing',
   sample_rejected: 'Reject sample', no_show: 'No-show', cancelled_by_clinic: 'Cancel',
 };
 const DANGER: BookingStatus[] = ['sample_rejected', 'no_show', 'cancelled_by_clinic'];
