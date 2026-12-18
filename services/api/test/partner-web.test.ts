@@ -23,6 +23,10 @@ describe('bank account linking (onboarding step 5)', () => {
     await api(w.sA.admin).put('/v1/hospital/onboarding/5', { gstin: '32AABCP1234F1Z5', pan: 'AABCP1234F', bank: { ...BANK, accountNumber: '000011112222', ifsc: 'SBIN0000001' } });
     const h2 = await prisma.hospital.findUniqueOrThrow({ where: { id: w.A.h.id } });
     expect(h2).toMatchObject({ bankAccountRef: h.bankAccountRef, bankName: 'State Bank of India', bankLast4: '2222' });
+    const list = (await api(w.uh.ops).get('/v1/admin/partners')).body.items;
+    expect(list.find((x: any) => x.id === w.A.h.id)).toMatchObject({ bankLinked: true, bankLast4: '2222' });
+    await prisma.hospital.update({ where: { id: w.B.h.id }, data: { bankAccountRef: null } });
+    expect((await api(w.uh.ops).get('/v1/admin/partners')).body.items.find((x: any) => x.id === w.B.h.id)).toMatchObject({ bankLinked: false, bankLast4: null });
     const d = await api(w.uh.ops).get(`/v1/admin/partners/${w.A.h.id}`);
     expect(d.body).toMatchObject({ bankLinked: true, bankName: 'State Bank of India', bankLast4: '2222', bankLinkedAt: expect.any(String) });
   });

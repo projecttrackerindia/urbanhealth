@@ -147,7 +147,7 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
     const byStatus = await prisma.hospital.groupBy({ by: ['status'], _count: { _all: true } });
     const counts: Record<string, number> = Object.fromEntries(byStatus.map((x) => [x.status, x._count._all]));
     counts.review = await prisma.hospital.count({ where: { reviewFlag: true } });
-    return { items: p.items.map((h) => ({ id: h.id, name: h.name, type: h.type, status: h.status, city: h.city, area: h.area, commissionBps: h.commissionBps, reviewFlag: h.reviewFlag, providers: h._count.providers, labTests: h._count.labTests, documents: h._count.documents, updatedAt: h.updatedAt.toISOString() })), counts, nextCursor: p.nextCursor };
+    return { items: p.items.map((h) => ({ id: h.id, name: h.name, type: h.type, status: h.status, city: h.city, area: h.area, commissionBps: h.commissionBps, reviewFlag: h.reviewFlag, bankLinked: !!h.bankAccountRef, bankLast4: h.bankLast4, providers: h._count.providers, labTests: h._count.labTests, documents: h._count.documents, updatedAt: h.updatedAt.toISOString() })), counts, nextCursor: p.nextCursor };
   });
   app.get('/admin/partners/:id', { onRequest: anyUh, schema: { tags: ['admin'], params: IdParam } }, async (req) => partnerDetail(req.params.id));
   app.patch('/admin/partners/:id', { onRequest: requireRoles('uh_ops', 'uh_finance', 'uh_super'), schema: { tags: ['admin'], params: IdParam, body: PartnerPatch } }, async (req) => {
