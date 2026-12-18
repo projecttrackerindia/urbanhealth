@@ -1,0 +1,71 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import { DIET_VIDEOS } from '../data/catalog';
+import { FOLLOW_UP_LINE } from '../data/policy';
+const palette = [
+  ['#FF8A1F', '#2FBF74', '#FFD27A'],
+  ['#C2410C', '#FFD27A', '#2FBF74'],
+  ['#8B5E34', '#FFB45C', '#B8F5D2'],
+  ['#FFD27A', '#FF8A1F', '#6FE3A5'],
+  ['#FFE6A8', '#2FBF74', '#FF8A1F'],
+  ['#6FE3A5', '#FF6A5C', '#FFD27A'],
+];
+---
+<Base title="Diet: meal-prep videos and dietitians" description="Free meal-prep and cooking videos built on regional Indian food, and video calls with qualified dietitians who build a weekly plan for your goal.">
+  <PageHero slot="hero" crumb="Diet" title="Eat better with the food you grew up on" sub="Short meal-prep videos built on dishes from your region, and a dietitian on video when you want a plan made for your goal.">
+    <div slot="actions" style="display: flex; flex-wrap: wrap; gap: 12px">
+      <a class="btn-white" href="#videos">Watch meal-prep videos</a>
+      <a class="btn-white" href="#dietitian">Book a dietitian</a>
+    </div>
+  </PageHero>
+
+  <section id="videos" class="wrap section stack" style="gap: 28px" aria-labelledby="videos-title">
+    <div class="section-head">
+      <div class="eyebrow green">Meal-prep videos</div>
+      <h2 id="videos-title" class="h2">Cook once, eat well all week</h2>
+      <p class="lead">Every video opens on YouTube. They are free to watch, with or without the app.</p>
+    </div>
+    <div class="grid grid-3">
+      {DIET_VIDEOS.map((v, i) => (
+        <a class="card" style="padding: 0; overflow: hidden; gap: 0" href={v.youtube} target="_blank" rel="noopener noreferrer">
+          <div style="position: relative; background: radial-gradient(110% 90% at 50% 35%, #1E7A4B 0%, #0A2E1C 60%, #06180F 100%); height: 180px">
+            <svg aria-hidden="true" width="100%" height="180" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice"><ellipse cx="160" cy="146" rx="78" ry="9" fill="#000" fill-opacity="0.4"/><circle cx="124" cy="92" r="20" fill={palette[i % 6][0]}/><circle cx="162" cy="86" r="23" fill={palette[i % 6][1]}/><circle cx="200" cy="94" r="17" fill={palette[i % 6][2]}/><path d="M78 98h164a82 82 0 0 1-164 0z" fill="#F3FAF6"/><path d="M78 98h164" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg>
+            <span class="play" aria-hidden="true" style="position: absolute; right: 16px; bottom: 16px"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M5 2.5l10 6.5-10 6.5z" fill="#0A2E1C"/></svg></span>
+            <span style="position: absolute; left: 16px; top: 16px; padding: 4px 10px; border-radius: 10px; background: rgba(0,0,0,.45); color: #fff; font-size: 12px; font-weight: 800">{v.minutes} min</span>
+          </div>
+          <div class="stack" style="padding: 22px; gap: 8px">
+            <h3 style="font-size: 18px">{v.title}</h3>
+            <p>{v.dish} · {v.region}</p>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap">{v.tags.map((t) => <span class="tag green">{t}</span>)}</div>
+            <span class="more" style="font-weight: 800; color: #1F5BFF">Watch on YouTube<span class="sr-only"> (opens in a new tab)</span> ›</span>
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section id="dietitian" class="wrap section split" aria-labelledby="dietitian-title">
+    <div class="stack" style="gap: 20px">
+      <div class="eyebrow green">Book a dietitian</div>
+      <h2 id="dietitian-title" class="h2">A plan for your goal, from a real dietitian</h2>
+      <p class="lead">Book a video call with a qualified dietitian from a partner centre. Tell them your goal, what you eat and any allergies. They send a weekly plan to the app, with a video for every meal.</p>
+      <ul class="checks">
+        <li>Goals: sugar, weight, heart, PCOS, pregnancy and more</li>
+        <li>Veg, egg, non-veg, vegan and Jain plans</li>
+        <li>{FOLLOW_UP_LINE}</li>
+      </ul>
+      <a class="btn-green" href="#download">Book a dietitian in the app</a>
+    </div>
+    <div class="card" style="gap: 16px">
+      <span class="tag green">Your week, Monday</span>
+      <div class="stack" style="gap: 12px">
+        <div style="display: flex; justify-content: space-between; gap: 12px; font-weight: 700"><span>Breakfast</span><span class="muted">Ragi dosa, chutney</span></div>
+        <div style="display: flex; justify-content: space-between; gap: 12px; font-weight: 700"><span>Lunch</span><span class="muted">Matta rice, fish curry, thoran</span></div>
+        <div style="display: flex; justify-content: space-between; gap: 12px; font-weight: 700"><span>Snack</span><span class="muted">Sprouts chaat</span></div>
+        <div style="display: flex; justify-content: space-between; gap: 12px; font-weight: 700"><span>Dinner</span><span class="muted">Millet pongal, curd</span></div>
+      </div>
+      <p style="font-size: 13px">Sample plan for illustration. Your dietitian builds yours.</p>
+    </div>
+  </section>
+</Base>

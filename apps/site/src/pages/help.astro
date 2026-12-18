@@ -1,0 +1,29 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import { FAQ_GROUPS } from '../data/faq';
+import { BRAND } from '../data/site';
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: FAQ_GROUPS.flatMap((g) => g.items).map((i) => ({ '@type': 'Question', name: i.q, acceptedAnswer: { '@type': 'Answer', text: i.a } })),
+};
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+---
+<Base title="Help and FAQ" description="Answers about booking doctors and lab tests on Urban Health, the ₹19 platform fee, cancellations, refunds, reports and support." jsonLd={[faqLd]}>
+  <PageHero slot="hero" crumb="Help" title="How can we help?" sub="Quick answers about booking, fees, refunds and reports. Still stuck? Chat with us in the app." />
+  <section class="wrap section stack" style="gap: 48px">
+    <nav aria-label="Help topics" style="display: flex; flex-wrap: wrap; gap: 10px">
+      {FAQ_GROUPS.map((g) => <a class="tag" style="font-size: 14px; padding: 10px 14px; text-decoration: none; min-height: 44px; display: inline-flex; align-items: center" href={`#${slug(g.title)}`}>{g.title}</a>)}
+    </nav>
+    {FAQ_GROUPS.map((g) => (
+      <div class="stack" style="gap: 16px" id={slug(g.title)}>
+        <h2 class="h2" style="font-size: clamp(24px, 3vw, 32px)">{g.title}</h2>
+        <div class="faq">
+          {g.items.map((i) => <details><summary>{i.q}</summary><div class="answer">{i.a}</div></details>)}
+        </div>
+      </div>
+    ))}
+    <div class="notice">Can't find your answer? Write to <a href={`mailto:${BRAND.supportEmail}`}>{BRAND.supportEmail}</a> or see <a href="/contact/">all ways to contact us</a>.</div>
+  </section>
+</Base>

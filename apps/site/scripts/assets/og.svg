@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <radialGradient id="h" cx="12%" cy="-20%" r="130%"><stop offset="0" stop-color="#6C98FF"/><stop offset=".42" stop-color="#2460FF"/><stop offset="1" stop-color="#0A2DBF"/></radialGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#h)"/>
+  <g opacity="1">
+    <circle cx="1065" cy="330" r="300" fill="#FFFFFF" fill-opacity="0.05"/>
+    <circle cx="1065" cy="330" r="230" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="2"/>
+    <circle cx="1065" cy="330" r="170" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="2" stroke-dasharray="3 10"/>
+  </g>
+  <rect x="80" y="80" width="72" height="72" rx="22" fill="#FFFFFF"/>
+  <path d="M116 98v36M98 116h36" stroke="#1F5BFF" stroke-width="10" stroke-linecap="round"/>
+  <text x="172" y="130" font-family="Plus Jakarta Sans, DejaVu Sans, Arial, sans-serif" font-size="40" font-weight="800" fill="#FFFFFF">Urban Health</text>
+  <text x="80" y="300" font-family="Plus Jakarta Sans, DejaVu Sans, Arial, sans-serif" font-size="78" font-weight="800" fill="#FFFFFF" letter-spacing="-2">Care, booked</text>
+  <text x="80" y="390" font-family="Plus Jakarta Sans, DejaVu Sans, Arial, sans-serif" font-size="78" font-weight="800" fill="#FFFFFF" letter-spacing="-2">in minutes.</text>
+  <text x="80" y="470" font-family="Plus Jakarta Sans, DejaVu Sans, Arial, sans-serif" font-size="26" font-weight="600" fill="#EEF3FF">Doctors · Video consults · Lab tests at home · Dietitians</text>
+  <rect x="80" y="520" width="240" height="56" rx="18" fill="#FFFFFF"/>
+  <text x="200" y="557" text-anchor="middle" font-family="Plus Jakarta Sans, DejaVu Sans, Arial, sans-serif" font-size="24" font-weight="800" fill="#0A1638">urbanhealth.in</text>
+  <g transform="translate(990 130)">
+    <rect width="150" height="150" rx="40" fill="#FFFFFF" fill-opacity="0.95"/>
+    <path d="M45 38v30a30 30 0 0 0 60 0V38M75 98v8a22 22 0 0 0 44 0v-8" fill="none" stroke="#C2560A" stroke-width="10" stroke-linecap="round" transform="translate(-14 4) scale(.85)"/>
+  </g>
+  <g transform="translate(990 310)">
+    <rect width="150" height="150" rx="40" fill="#11814A"/>
+    <path d="M30 80h90a45 45 0 0 1-90 0z" fill="#FFFFFF"/>
+    <circle cx="60" cy="66" r="14" fill="#FF8A1F"/><circle cx="88" cy="62" r="16" fill="#B8F5D2"/>
+  </g>
+</svg>

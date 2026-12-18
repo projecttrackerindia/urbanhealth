@@ -1,0 +1,23 @@
+---
+import { BRAND, FOOTER_GROUPS } from '../data/site';
+const year = new Date().getFullYear();
+---
+<footer class="wrap site-footer">
+  <div class="footer-grid">
+    <div class="stack" style="gap: 6px; max-width: 280px">
+      <div style="font-size: 18px; font-weight: 800; color: #0A1638">Urban Health</div>
+      <div>{BRAND.domain}</div>
+      <p style="margin-top: 8px; line-height: 1.6">Book doctor visits, video consults, lab tests and dietitian calls with trusted hospitals and labs.</p>
+    </div>
+    {FOOTER_GROUPS.map((g) => (
+      <nav aria-label={g.title}>
+        <h2>{g.title}</h2>
+        {g.links.map((l) => <a href={l.href}>{l.label}</a>)}
+      </nav>
+    ))}
+  </div>
+  <div class="footer-legal">
+    <span>© {year} Urban Health. All rights reserved.</span>
+    <span>Urban Health is a booking platform. In an emergency, call 112 or go to the nearest hospital.</span>
+  </div>
+</footer>

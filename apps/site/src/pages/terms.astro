@@ -1,0 +1,42 @@
+---
+import Legal from '../layouts/Legal.astro';
+import { BRAND } from '../data/site';
+import { PLATFORM_FEE_LINE } from '../data/policy';
+---
+<Legal title="Terms of use" description="The terms for using the Urban Health website and app to book doctors, lab tests and dietitians." updated="18 December 2026">
+  <h2>1. Who we are</h2>
+  <p>Urban Health ("we", "us") runs the website {BRAND.domain} and the Urban Health app. We are a booking platform. We connect you with independent hospitals, clinics, labs and diet centres ("partners"). [Company legal name, CIN and registered address to be added.]</p>
+
+  <h2>2. We do not give medical advice</h2>
+  <p>Doctors, dietitians and labs are responsible for the care and reports they provide. Our support team and support assistant help with bookings, payments and refunds only, and never give medical advice. In an emergency, call 112 or go to the nearest hospital. Do not use the app for emergencies.</p>
+
+  <h2>3. Your account</h2>
+  <ul>
+    <li>You sign in with a one-time code sent to your phone on WhatsApp, or to your email.</li>
+    <li>You may book for yourself and for family members whose consent you have.</li>
+    <li>Keep your phone and email secure. You are responsible for bookings made from your account.</li>
+  </ul>
+
+  <h2>4. Bookings and payments</h2>
+  <ul>
+    <li>Fees are set by each partner and shown before you pay.</li>
+    <li>{PLATFORM_FEE_LINE}</li>
+    <li>Online payments are processed by Razorpay. We never see or store your full card details.</li>
+    <li>Cancellations and refunds follow our <a href="/refund-policy/">refund and cancellation policy</a>.</li>
+  </ul>
+
+  <h2>5. Reports and records</h2>
+  <p>Prescriptions, lab reports and diet plans are stored in your account. A doctor sees your past reports only if you booked with them and your sharing consent is on. See the <a href="/privacy/">privacy policy</a>.</p>
+
+  <h2>6. Fair use</h2>
+  <p>Do not misuse the platform, book slots you do not intend to use, harass staff or partners, or try to access other people's data. We may suspend accounts that do.</p>
+
+  <h2>7. Liability</h2>
+  <p>[To be drafted by your lawyer: limits of liability, indemnity, and the partner's responsibility for clinical services.]</p>
+
+  <h2>8. Grievances</h2>
+  <p>Grievance officer: [Name to be added], <a href={`mailto:${BRAND.grievanceEmail}`}>{BRAND.grievanceEmail}</a>. We acknowledge complaints within 24 hours and aim to resolve them within 15 days.</p>
+
+  <h2>9. Law and jurisdiction</h2>
+  <p>These terms are governed by the laws of India. [Courts of jurisdiction to be confirmed.]</p>
+</Legal>

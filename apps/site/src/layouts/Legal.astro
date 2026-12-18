@@ -1,0 +1,16 @@
+---
+import Base from './Base.astro';
+import PageHero from '../components/PageHero.astro';
+import Draft from '../components/Draft.astro';
+interface Props { title: string; description: string; updated: string }
+const { title, description, updated } = Astro.props;
+---
+<Base title={title} description={description}>
+  <PageHero slot="hero" crumb={title} title={title} sub={`Last updated ${updated}`} />
+  <section class="wrap section">
+    <article class="prose-card prose">
+      <Draft />
+      <slot />
+    </article>
+  </section>
+</Base>

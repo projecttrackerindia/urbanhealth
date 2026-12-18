@@ -1,0 +1,104 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import { PARTNER_SIGNUP_URL, BRAND } from '../data/site';
+import { CLINIC_CANCEL_LINE } from '../data/policy';
+
+const faq = [
+  { q: 'Who can join?', a: 'Hospitals, clinics, diagnostic labs and diet centres with a valid registration. Individual doctors and dietitians join through the hospital or centre they practise at.' },
+  { q: 'What does it cost to join?', a: 'Nothing to sign up. Urban Health takes a commission on the fee of each completed booking (10% by default, agreed with you before you go live), plus 18% GST on that commission.' },
+  { q: 'Do patients pay us or Urban Health?', a: 'For online bookings, patients pay through Razorpay and your share goes to your bank account in the weekly payout. For pay-at-clinic bookings, your front desk collects the fee at check-in.' },
+  { q: 'Who pays the ₹19 platform fee?', a: 'The patient. It is never taken out of your fee.' },
+];
+---
+<Base title="Partner with us: hospitals, clinics and labs" description="List your hospital, clinic or lab on Urban Health. Get bookings from nearby patients, run your front desk and lab from one web app, and receive weekly payouts.">
+  <PageHero slot="hero" crumb="For hospitals" eyebrow="For hospitals, clinics and labs" title="Grow your practice with Urban Health" sub="Get bookings from patients near you, run the front desk, doctors and lab from one simple web app, and receive a clear payout every week.">
+    <div slot="actions" style="display: flex; flex-wrap: wrap; gap: 12px">
+      <a class="btn-white" href={PARTNER_SIGNUP_URL}>Start partner signup</a>
+      <a class="btn-white" href="#payouts">How payouts work</a>
+    </div>
+  </PageHero>
+
+  <section class="wrap section stack" style="gap: 40px" aria-labelledby="benefits-title">
+    <div class="section-head">
+      <div class="eyebrow">Why partner</div>
+      <h2 id="benefits-title" class="h2">Built for a busy day at the desk</h2>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>More patients</h3><p>Patients nearby find your doctors by specialty, language, fee and who is free today.</p></div>
+      <div class="card"><h3>Fewer no-shows</h3><p>Patients get WhatsApp reminders 24 hours and 1 hour before. Late cancellations follow a fair refund rule.</p></div>
+      <div class="card"><h3>One app for every role</h3><p>Admin, front desk, doctors, lab staff and collectors each get a screen built for their job.</p></div>
+      <div class="card"><h3>Video consults included</h3><p>Doctors and dietitians run video calls and write prescriptions or diet plans in the same place.</p></div>
+    </div>
+  </section>
+
+  <section id="roles" class="wrap section split" aria-labelledby="roles-title">
+    <div class="stack" style="gap: 20px">
+      <div class="eyebrow">What your team gets</div>
+      <h2 id="roles-title" class="h2">Every screen has one main button</h2>
+      <p class="lead">Set up doctors, schedules and fees once. Changes to a schedule show you any affected bookings before you save.</p>
+    </div>
+    <ul class="checks blue">
+      <li>Hospital admin: doctors, schedules, fees, staff and payouts</li>
+      <li>Front desk: today's queue, check-in, walk-ins and pay at clinic</li>
+      <li>Doctors: own queue, video room and prescriptions</li>
+      <li>Lab staff: bookings, collectors and report upload</li>
+      <li>Collectors: today's home visits on the phone</li>
+    </ul>
+  </section>
+
+  <section id="labs" class="wrap section" aria-labelledby="labs-title">
+    <div class="card" style="padding: 40px; gap: 18px">
+      <span class="tag green">For labs</span>
+      <h2 id="labs-title" class="h2" style="font-size: clamp(26px, 3vw, 36px)">Home collection without the phone calls</h2>
+      <p class="lead">List your tests with prices, fasting rules and turnaround times. Assign collectors to home visits, update the sample status as it moves, and upload reports that patients open in the app. If a sample cannot be used, the patient gets a free re-collection booking.</p>
+    </div>
+  </section>
+
+  <section id="payouts" class="wrap section" aria-labelledby="payouts-title">
+    <div class="panel-night">
+      <div class="section-head">
+        <div class="eyebrow light">How payouts work</div>
+        <h2 id="payouts-title" class="h2">Money in plain words</h2>
+      </div>
+      <ol class="steps">
+        <li class="step"><div class="num" aria-hidden="true">1</div><strong>Patient pays online</strong><span>The payment goes through Razorpay. Your share is set aside for your linked bank account and held.</span></li>
+        <li class="step"><div class="num" aria-hidden="true">2</div><strong>Visit is done</strong><span>When the consult is completed, or the lab report is ready, the hold is released.</span></li>
+        <li class="step"><div class="num" aria-hidden="true">3</div><strong>Weekly statement</strong><span>Every Monday we add up the previous Monday to Sunday. You can download the statement as a CSV.</span></li>
+        <li class="step final"><div class="num" aria-hidden="true">4</div><strong>Paid on Tuesday</strong><span>After our finance team approves the statement, the money reaches your bank on Tuesday.</span></li>
+      </ol>
+      <div class="stack" style="gap: 10px; color: #D5DFF9; font-size: 15px; line-height: 1.6">
+        <p><strong style="color: #fff">What is taken out:</strong> our commission on the fee (10% by default), 18% GST on that commission, and TDS of 0.1% under income tax section 194-O. Doctor and diagnostic fees are exempt healthcare services, so no GST TCS is deducted on them.</p>
+        <p><strong style="color: #fff">Cancellations:</strong> {CLINIC_CANCEL_LINE} Three clinic cancellations in 7 days puts your account up for a review.</p>
+        <p><strong style="color: #fff">Pay at clinic:</strong> your front desk collects the fee directly and marks it paid at check-in.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="join" class="wrap section split" aria-labelledby="join-title">
+    <div class="stack" style="gap: 20px">
+      <div class="eyebrow">Getting started</div>
+      <h2 id="join-title" class="h2">Live in six short steps</h2>
+      <p class="lead">Sign up online, add your details and documents, and our team reviews your application. You hear back on WhatsApp and email.</p>
+      <a class="btn-green" href={PARTNER_SIGNUP_URL}>Start partner signup</a>
+      <p class="muted">Questions first? Write to <a href={`mailto:${BRAND.partnerEmail}`}>{BRAND.partnerEmail}</a>.</p>
+    </div>
+    <div class="card">
+      <h3>Keep these ready</h3>
+      <ul class="checks blue" style="font-size: 15px">
+        <li>Clinical establishment registration</li>
+        <li>Lab accreditation (for labs)</li>
+        <li>GST certificate and PAN</li>
+        <li>Cancelled cheque for payouts</li>
+        <li>Doctors' registration numbers</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="wrap section stack" style="gap: 20px" aria-labelledby="pfaq-title">
+    <h2 id="pfaq-title" class="h2">Partner questions</h2>
+    <div class="faq">
+      {faq.map((f) => <details><summary>{f.q}</summary><div class="answer">{f.a}</div></details>)}
+    </div>
+  </section>
+</Base>

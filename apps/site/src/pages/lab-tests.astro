@@ -1,0 +1,61 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import FilterScript from '../components/FilterScript.astro';
+import { LAB_TESTS } from '../data/catalog';
+import { SAMPLE_REJECTED_LINE, RESCHEDULE_LINE } from '../data/policy';
+---
+<Base title="Lab tests with home sample collection" description="Book blood tests and health check-ups from accredited labs. A trained collector comes home at your slot, or visit the lab. Reports arrive in the app.">
+  <PageHero slot="hero" crumb="Lab tests" title="Lab tests, collected at home" sub="Book from accredited partner labs. A trained collector comes to your door at the slot you pick, or you walk in to the lab. Reports arrive in the app.">
+    <a slot="actions" class="btn-white" href="#tests" style="align-self: flex-start">See popular tests</a>
+  </PageHero>
+
+  <section id="how-lab" class="wrap section" aria-labelledby="lab-how-title">
+    <div class="panel-night">
+      <div class="section-head">
+        <div class="eyebrow light">Home collection</div>
+        <h2 id="lab-how-title" class="h2">Track the collector, step by step</h2>
+      </div>
+      <ol class="steps">
+        <li class="step"><div class="num" aria-hidden="true">1</div><strong>Book a slot</strong><span>Choose tests, the address and a time. We check the lab covers your pincode.</span></li>
+        <li class="step"><div class="num" aria-hidden="true">2</div><strong>Collector assigned</strong><span>You see who is coming and get a WhatsApp alert when they are on the way, with the ETA.</span></li>
+        <li class="step"><div class="num" aria-hidden="true">3</div><strong>Sample collected</strong><span>The lab processes your sample and you can follow its status in the app.</span></li>
+        <li class="step final"><div class="num" aria-hidden="true">4</div><strong>Report ready</strong><span>Open the report in the app, see what is in range and share it with your doctor.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="tests" class="wrap section stack" style="gap: 28px" aria-labelledby="tests-title">
+    <div class="section-head">
+      <div class="eyebrow green">Popular tests</div>
+      <h2 id="tests-title" class="h2">Common tests people book</h2>
+      <p class="lead">Prices are set by each lab and shown in the app before you pay.</p>
+    </div>
+    <form class="search" role="search" style="max-width: 640px; box-shadow: var(--shadow-card)" action="/lab-tests/" method="get">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#5A6688" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="9" r="6"/><path d="M14 14l4 4"/></svg>
+      <label for="page-q" class="sr-only">Search lab tests</label>
+      <input id="page-q" name="q" type="search" placeholder="Try thyroid, sugar, vitamin D" autocomplete="off" />
+      <button class="btn-blue" type="submit">Search</button>
+    </form>
+    <p id="filter-status" class="muted" role="status" aria-live="polite"></p>
+    <div class="grid">
+      {LAB_TESTS.map((t) => (
+        <div class="card sm" data-filter-item={`${t.name} ${t.includes} ${t.keywords}`}>
+          <h3>{t.name}</h3>
+          <p>{t.includes}</p>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <span class="tag green">{t.sample}</span>
+            <span class="tag orange">{t.fasting}</span>
+            <span class="tag">Report: {t.tat}</span>
+          </div>
+        </div>
+      ))}
+    </div>
+    <div id="filter-empty" class="notice hidden">That test is not in this list, but the app searches every test our labs offer. Looking for a doctor? Try <a href="/doctors/" data-carry-q="/doctors/">doctors and specialties</a>.</div>
+    <ul class="checks">
+      <li>{RESCHEDULE_LINE}</li>
+      <li>{SAMPLE_REJECTED_LINE}</li>
+    </ul>
+  </section>
+  <FilterScript />
+</Base>

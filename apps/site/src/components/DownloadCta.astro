@@ -1,0 +1,14 @@
+---
+import AppBadges from './AppBadges.astro';
+const { title = 'Your health, one tap away', text = 'Get the Urban Health app on Android and iPhone.' } = Astro.props as { title?: string; text?: string };
+---
+<section id="download" class="wrap section" aria-labelledby="download-title">
+  <div class="cta-band">
+    <div class="stack" style="flex: 1 1 420px; min-width: 0; gap: 12px">
+      <h2 id="download-title" class="h2">{title}</h2>
+      <p>{text}</p>
+      <p class="badge-note">The app is coming soon to both stores.</p>
+    </div>
+    <AppBadges />
+  </div>
+</section>

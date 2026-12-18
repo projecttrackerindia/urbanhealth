@@ -1,0 +1,35 @@
+---
+// Tiny progressive enhancement: filters [data-filter-item] cards by the ?q= value and the page's search box.
+// Without JavaScript every card stays visible.
+---
+<script is:inline>
+(function () {
+  var input = document.getElementById('page-q');
+  var items = Array.prototype.slice.call(document.querySelectorAll('[data-filter-item]'));
+  var empty = document.getElementById('filter-empty');
+  var status = document.getElementById('filter-status');
+  function run(q) {
+    q = (q || '').trim().toLowerCase();
+    var words = q.split(/\s+/).filter(Boolean);
+    var shown = 0;
+    items.forEach(function (el) {
+      var hay = (el.getAttribute('data-filter-item') || '').toLowerCase();
+      var ok = words.every(function (w) { return hay.indexOf(w) !== -1; });
+      el.classList.toggle('hidden', !ok);
+      if (ok) shown++;
+    });
+    if (empty) empty.classList.toggle('hidden', shown !== 0);
+    Array.prototype.forEach.call(document.querySelectorAll('a[data-carry-q]'), function (a) {
+      a.href = a.getAttribute('data-carry-q') + (q ? '?q=' + encodeURIComponent(q) : '');
+    });
+    if (status) status.textContent = q ? shown + ' result' + (shown === 1 ? '' : 's') + ' for "' + q + '"' : '';
+  }
+  var q = new URLSearchParams(location.search).get('q') || '';
+  if (input) {
+    input.value = q;
+    input.addEventListener('input', function () { run(input.value); });
+    input.form && input.form.addEventListener('submit', function (e) { e.preventDefault(); run(input.value); });
+  }
+  run(q);
+})();
+</script>

@@ -1,0 +1,36 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import { BRAND, PARTNER_SIGNUP_URL } from '../data/site';
+---
+<Base title="Contact us" description="Contact Urban Health support for bookings and refunds, our partner team for hospitals and labs, or our grievance officer.">
+  <PageHero slot="hero" crumb="Contact" title="Talk to us" sub="The fastest way to get help with a booking is the Help chat in the app. You can also write to us." />
+  <section class="wrap section stack" style="gap: 28px">
+    <div class="grid grid-3">
+      <div class="card">
+        <span class="tag">Patients</span>
+        <h3>Bookings and refunds</h3>
+        <p>Include your booking code (for example B4502) so we can help faster.</p>
+        <a class="more" href={`mailto:${BRAND.supportEmail}`}>{BRAND.supportEmail}</a>
+      </div>
+      <div class="card">
+        <span class="tag green">Partners</span>
+        <h3>Hospitals, clinics and labs</h3>
+        <p>Questions about joining, payouts or your partner account.</p>
+        <a class="more" href={`mailto:${BRAND.partnerEmail}`}>{BRAND.partnerEmail}</a>
+        <a class="more" style="margin-top: 0" href={PARTNER_SIGNUP_URL}>Start partner signup ›</a>
+      </div>
+      <div class="card">
+        <span class="tag orange">Grievances</span>
+        <h3>Grievance officer</h3>
+        <p>[Name to be added]. We acknowledge within 24 hours.</p>
+        <a class="more" href={`mailto:${BRAND.grievanceEmail}`}>{BRAND.grievanceEmail}</a>
+      </div>
+    </div>
+    <div class="card sm" style="max-width: 640px">
+      <h3>Registered office</h3>
+      <p>[Company legal name]<br />[Registered address, city, PIN]<br />India</p>
+    </div>
+    <div class="notice">Medical emergency? Call 112 or go to the nearest hospital. Urban Health is not an emergency service.</div>
+  </section>
+</Base>

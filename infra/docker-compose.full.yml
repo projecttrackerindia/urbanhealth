@@ -1,0 +1,112 @@
+# The whole Urban Health Next stack in containers: API + worker + partner web + admin + public site,
+# with Postgres 16, Redis 7 and Mailpit (catches every email; UI at http://localhost:8025).
+#
+#   cd next/infra
+#   cp .env.example .env        # optional: fill in only what you want to switch to live
+#   docker compose -f docker-compose.full.yml up --build
+#
+# Then:  API http://localhost:4000 (docs /docs)   partner web http://localhost:5173   admin http://localhost:5174
+#        site http://localhost:4321   mail http://localhost:8025
+# Seed demo data once:  docker compose -f docker-compose.full.yml exec api node dist/seed.js
+name: urbanhealth-next
+
+x-api-env: &api-env
+  NODE_ENV: production
+  PORT: "4000"
+  DATABASE_URL: postgresql://uh:uh@postgres:5432/uh
+  REDIS_URL: redis://redis:6379
+  PUBLIC_BASE_URL: http://localhost:4000
+  CORS_ORIGINS: http://localhost:5173,http://localhost:5174,http://localhost:4321,http://localhost:8081,http://localhost:19006
+  # Local-only secrets. Real deployments must set their own (see .env.example).
+  JWT_SECRET: ${JWT_SECRET:-local-compose-secret-change-me}
+  OTP_PEPPER: ${OTP_PEPPER:-local-compose-pepper}
+  FILE_SIGNING_SECRET: ${FILE_SIGNING_SECRET:-local-compose-file-secret}
+  OTP_MODE: ${OTP_MODE:-test}
+  PAYMENTS_MODE: ${PAYMENTS_MODE:-test}
+  SMTP_URL: ${SMTP_URL:-smtp://mailpit:1025}
+  MAIL_FROM: ${MAIL_FROM:-Urban Health <no-reply@urbanhealth.local>}
+  STORAGE: ${STORAGE:-local}
+  STORAGE_DIR: /app/storage
+
+services:
+  postgres:
+    image: postgres:16
+    environment: { POSTGRES_USER: uh, POSTGRES_PASSWORD: uh, POSTGRES_DB: uh }
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U uh -d uh"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit
+    ports: ["1025:1025", "8025:8025"]
+
+  api:
+    build: { context: .., dockerfile: infra/Dockerfile.api }
+    image: urbanhealth/api:local
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *api-env
+      RUN_MIGRATIONS: "1"
+    ports: ["4000:4000"]
+    volumes: [storage:/app/storage]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      mailpit: { condition: service_started }
+    restart: unless-stopped
+
+  worker:
+    image: urbanhealth/api:local
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *api-env
+      RUN_MIGRATIONS: "0"
+    command: ["node", "dist/worker.js"]
+    volumes: [storage:/app/storage]
+    depends_on:
+      api: { condition: service_healthy }
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.web-static
+      args: { APP: web, VITE_API_URL: "http://localhost:4000/v1" }
+    ports: ["5173:8080"]
+    depends_on: [api]
+
+  admin:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.web-static
+      args: { APP: admin, VITE_API_URL: "http://localhost:4000/v1" }
+    ports: ["5174:8080"]
+    depends_on: [api]
+
+  site:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.web-static
+      args: { APP: site, SITE_URL: "http://localhost:4321", PUBLIC_PARTNER_APP_URL: "http://localhost:5173" }
+    ports: ["4321:8080"]
+
+volumes:
+  pgdata:
+  storage:

@@ -1,0 +1,154 @@
+---
+import Base from '../layouts/Base.astro';
+import TopNav from '../components/TopNav.astro';
+import HeroRays from '../components/HeroRays.astro';
+import { BRAND, SITE_URL, PARTNER_SIGNUP_URL } from '../data/site';
+import { PLATFORM_FEE } from '../data/policy';
+
+const medical = {
+  '@context': 'https://schema.org',
+  '@type': 'MedicalBusiness',
+  '@id': `${SITE_URL}/#business`,
+  name: BRAND.name,
+  url: SITE_URL + '/',
+  description: 'Online booking for doctor visits, video consultations, lab tests with home sample collection, and dietitian calls in India.',
+  image: `${SITE_URL}/og.png`,
+  email: BRAND.supportEmail,
+  areaServed: BRAND.cities.map((c) => ({ '@type': 'City', name: c })),
+  address: { '@type': 'PostalAddress', addressCountry: 'IN' },
+  parentOrganization: { '@id': `${SITE_URL}/#org` },
+  knowsAbout: ['Doctor consultations (clinic and video)', 'Lab tests with home sample collection', 'Dietitian consultations'],
+};
+const website = { '@context': 'https://schema.org', '@type': 'WebSite', name: BRAND.name, url: SITE_URL + '/' };
+---
+<Base title="Urban Health" description="Book clinic visits and video consults with doctors, lab tests with home sample collection, and dietitian calls. Clear fees, fair refunds, reports in the app." jsonLd={[medical, website]}>
+  <header slot="hero" class="hero" id="top">
+    <HeroRays />
+    <TopNav />
+    <div class="wrap hero-main">
+      <div class="hero-copy">
+        <div class="pill"><span class="dot" aria-hidden="true"></span>Now booking in {BRAND.cities.join(' and ')}</div>
+        <h1 class="h1">Care, booked in minutes.</h1>
+        <p class="hero-sub">See a doctor at the clinic or on video, get lab samples collected at home and talk to a dietitian who plans meals from food you already love.</p>
+        <form class="search" action="/doctors/" method="get" role="search">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#5A6688" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="9" r="6"/><path d="M14 14l4 4"/></svg>
+          <label for="hero-q" class="sr-only">Search doctors, specialties and lab tests</label>
+          <input id="hero-q" name="q" type="search" placeholder="Search doctors, specialties, lab tests" autocomplete="off" />
+          <button class="btn-blue" type="submit">Search</button>
+        </form>
+        <div class="ticks">
+          <span>✓ Verified doctors and labs</span>
+          <span>✓ Home sample collection</span>
+          <span>✓ Reports in the app</span>
+        </div>
+      </div>
+      <div class="hero-art">
+        <div class="phone" role="img" aria-label="App screen: a confirmed doctor booking with token number 12 and a home lab collection on the way">
+          <div class="phone-screen" aria-hidden="true">
+            <div style="height: 210px; position: relative; background: #E8EDF6">
+              <svg width="280" height="210" viewBox="0 0 280 210" fill="none"><path d="M-10 70l300-22M-10 170l300 14M50-10l22 230M160-10l-8 230M244-10v230" stroke="#FFFFFF" stroke-width="13"/><path d="M170 105h110v60H170z" fill="#D3ECDD"/><path d="M62 160l90 5 3-100 86-7" stroke="#1F5BFF" stroke-opacity="0.16" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path d="M62 160l90 5 2-52" stroke="#1F5BFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M154 113l1-48 86-7" stroke="#1F5BFF" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 9"/><circle cx="62" cy="160" r="10" fill="#0A1638"/><circle cx="241" cy="58" r="10" fill="#FF7A1A" stroke="#FFFFFF" stroke-width="3"/><circle cx="154" cy="113" r="20" fill="#1F5BFF" fill-opacity="0.15"/><circle cx="154" cy="113" r="8" fill="#1F5BFF" stroke="#FFFFFF" stroke-width="3"/></svg>
+            </div>
+            <div style="margin: -40px 12px 0; position: relative; padding: 16px; border-radius: 24px; background: #FFFFFF; box-shadow: 0 20px 34px -18px rgba(10, 27, 90, 0.5); display: flex; justify-content: space-between; align-items: center; gap: 10px">
+              <div class="stack" style="gap: 4px"><div style="font-size: 18px; font-weight: 800; letter-spacing: -0.4px">Collector on the way</div><div style="font-size: 12px; font-weight: 600; color: #4B587C">Home sample pickup · L210</div></div>
+              <div style="width: 56px; height: 60px; border-radius: 18px; background: linear-gradient(160deg, #11814A, #076B33); color: #FFFFFF; display: flex; flex-direction: column; align-items: center; justify-content: center"><div style="font-size: 24px; line-height: 1; font-weight: 800">9</div><div style="font-size: 11px; font-weight: 700">mins</div></div>
+            </div>
+            <div style="margin: 12px 12px 0; padding: 14px 16px; border-radius: 20px; background: #FFFFFF; display: flex; align-items: center; gap: 12px">
+              <svg width="36" height="36" viewBox="0 0 40 40"><rect width="40" height="40" rx="14" fill="#E6EEFF"/><path d="M20 8l10 4v8c0 6-4 10-10 12-6-2-10-6-10-12v-8z" fill="#1F5BFF"/><path d="M15 20l4 4 7-8" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <div class="stack" style="gap: 1px"><div style="font-size: 14px; font-weight: 800">Doctor visit confirmed</div><div style="font-size: 11px; font-weight: 600; color: #5A6688">B4502 · Today 6:30 PM · Token 12</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section id="services" class="wrap section stack" style="gap: 40px" aria-labelledby="services-title">
+    <div class="section-head">
+      <div class="eyebrow">Everything in one app</div>
+      <h2 id="services-title" class="h2">Four ways we look after you</h2>
+    </div>
+    <div class="grid">
+      <a class="card" href="/doctors/">
+        <svg aria-hidden="true" width="56" height="56" viewBox="0 0 40 40"><rect width="40" height="40" rx="14" fill="#FFEEDD"/><path d="M13 10v7a6 6 0 0 0 12 0v-7M19 23v2a5 5 0 0 0 10 0v-2" fill="none" stroke="#C2560A" stroke-width="2.4" stroke-linecap="round"/><circle cx="29" cy="20" r="3" fill="#FF7A1A"/></svg>
+        <h3>Clinic visits</h3>
+        <p>Pick a doctor, see real open slots and get a token number. Skip the waiting-room guesswork.</p>
+      </a>
+      <a class="card" href="/doctors/#video">
+        <svg aria-hidden="true" width="56" height="56" viewBox="0 0 40 40"><rect width="40" height="40" rx="14" fill="#E6EEFF"/><rect x="9" y="13" width="16" height="14" rx="4" fill="#1F5BFF"/><path d="M25 18l6-4v12l-6-4z" fill="#3D74FF"/></svg>
+        <h3>Video consults</h3>
+        <p>Talk to a doctor from home. Your prescription lands in the app as soon as the call ends.</p>
+      </a>
+      <a class="card" href="/lab-tests/">
+        <svg aria-hidden="true" width="56" height="56" viewBox="0 0 40 40"><rect width="40" height="40" rx="14" fill="#E2F8EC"/><path d="M16 9h8M17 9v9l-6 10a2.5 2.5 0 0 0 2.2 3.8h13.6A2.5 2.5 0 0 0 29 28l-6-10V9" fill="#FFFFFF" stroke="#0B7A3C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M14.5 25h11l2.3 3.8a1 1 0 0 1-.9 1.5H13.1a1 1 0 0 1-.9-1.5z" fill="#19B45F"/></svg>
+        <h3>Lab tests</h3>
+        <p>A trained collector comes home at the slot you pick, or walk in to the lab. Reports arrive in the app.</p>
+      </a>
+      <a class="card green" href="/diet/">
+        <svg aria-hidden="true" width="56" height="56" viewBox="0 0 40 40"><rect width="40" height="40" rx="14" fill="#FFFFFF" fill-opacity="0.16"/><path d="M9 20h22a11 11 0 0 1-22 0z" fill="#FFFFFF"/><path d="M15 18c-1-6 3-10 9-10 0 6-3 10-9 10z" fill="#B8F5D2"/><circle cx="26" cy="16" r="3.5" fill="#FFB45C"/></svg>
+        <h3>Diet</h3>
+        <p>Meal-prep videos from your region's food, and a video call with a dietitian when you want a plan.</p>
+      </a>
+    </div>
+  </section>
+
+  <section id="how" class="wrap section" aria-labelledby="how-title">
+    <div class="panel-night">
+      <div class="section-head">
+        <div class="eyebrow light">How it works</div>
+        <h2 id="how-title" class="h2">You see every step, live</h2>
+      </div>
+      <ol class="steps">
+        <li class="step"><div class="num" aria-hidden="true">1</div><strong>Find</strong><span>Search by doctor, specialty, symptom or test. Filter by fee, language and who is free today.</span></li>
+        <li class="step"><div class="num" aria-hidden="true">2</div><strong>Book</strong><span>Pick a slot and pay online, or pay at the clinic. A {PLATFORM_FEE} platform fee applies to online bookings.</span></li>
+        <li class="step"><div class="num" aria-hidden="true">3</div><strong>Visit or join</strong><span>Get WhatsApp reminders, your token number, the video link or the collector's live status.</span></li>
+        <li class="step final"><div class="num" aria-hidden="true">4</div><strong>Reports in the app</strong><span>Prescriptions, lab reports and diet plans are saved for every family member.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="diet" class="wrap section split" aria-labelledby="diet-title">
+    <div class="video-feature">
+      <svg role="img" aria-label="Cooking video still with a bowl of food" viewBox="0 0 560 440" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="wB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#CFE5D9"/></linearGradient></defs><circle cx="280" cy="210" r="170" fill="#FFFFFF" fill-opacity="0.05"/><circle cx="280" cy="210" r="128" fill="none" stroke="#FFFFFF" stroke-opacity="0.14" stroke-dasharray="2 8"/><ellipse cx="280" cy="330" rx="122" ry="14" fill="#000000" fill-opacity="0.4"/><path d="M220 150c-8-14 10-18 0-34M280 140c-8-14 10-18 0-34M340 150c-8-14 10-18 0-34" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="220" cy="196" r="30" fill="#FF8A1F"/><circle cx="282" cy="186" r="34" fill="#2FBF74"/><circle cx="344" cy="198" r="26" fill="#FFD27A"/><path d="M152 206h256a128 128 0 0 1-256 0z" fill="url(#wB)"/><path d="M152 206h256" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/></svg>
+      <a class="video-chip" href="/diet/#videos" style="text-decoration: none">
+        <span class="play" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M5 2.5l10 6.5-10 6.5z" fill="#0A2E1C"/></svg></span>
+        <span class="stack" style="gap: 2px"><span style="font-size: 17px; font-weight: 800">Sunday meal prep for the week</span><span style="font-size: 13px; font-weight: 600; color: #E4F3EA">Cook once, eat well for 5 days</span></span>
+      </a>
+    </div>
+    <div class="stack" style="gap: 20px">
+      <div class="eyebrow green">Diet, made local</div>
+      <h2 id="diet-title" class="h2">Eat better with the food you grew up on</h2>
+      <p class="lead">Tell us your goal and what you eat. Watch short meal-prep videos built on dishes from your region, and book a dietitian for a plan made for you.</p>
+      <ul class="checks">
+        <li>Plans for your goal: sugar, weight, heart and more</li>
+        <li>Cooking and weekly meal-prep videos</li>
+        <li>Book a video call with a dietitian</li>
+      </ul>
+      <a class="btn-green" href="/diet/">Explore diet</a>
+    </div>
+  </section>
+
+  <section id="partners" class="wrap section stack" style="gap: 40px" aria-labelledby="partners-title">
+    <div class="section-head">
+      <div class="eyebrow">For partners</div>
+      <h2 id="partners-title" class="h2">Grow your practice with Urban Health</h2>
+      <p class="lead">Each partner gets a simple web app built for their day, with one main button on every screen.</p>
+    </div>
+    <div class="grid grid-3">
+      <div class="card">
+        <h3>Hospitals and clinics</h3>
+        <p>Publish doctors, schedules and fees. Run the front desk queue and get weekly payouts.</p>
+        <a class="more" href="/partners/">Partner as a hospital ›</a>
+      </div>
+      <div class="card">
+        <h3>Labs</h3>
+        <p>Plan home collections, assign collectors and send reports straight to patients.</p>
+        <a class="more" href="/partners/#labs">Partner as a lab ›</a>
+      </div>
+      <div class="card">
+        <h3>Doctors and dietitians</h3>
+        <p>See today's patients, run video calls and send prescriptions or diet plans to the app.</p>
+        <a class="more" href={PARTNER_SIGNUP_URL}>Start your signup ›</a>
+      </div>
+    </div>
+  </section>
+</Base>

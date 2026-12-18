@@ -1,0 +1,83 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import FilterScript from '../components/FilterScript.astro';
+import { SPECIALTIES } from '../data/catalog';
+import { PLATFORM_FEE_LINE, FOLLOW_UP_LINE } from '../data/policy';
+---
+<Base title="Doctors and specialties" description="Book a clinic visit or a video consult with verified doctors across 8 specialties. See real open slots, fees before you pay and get prescriptions in the app.">
+  <PageHero slot="hero" crumb="Doctors" title="Find the right doctor, today" sub="Clinic visits and video consults with verified doctors at partner hospitals. See open slots, the fee and the languages they speak before you book." />
+
+  <section class="wrap section stack" style="gap: 28px" aria-labelledby="spec-title">
+    <div class="section-head">
+      <div class="eyebrow">Specialties</div>
+      <h2 id="spec-title" class="h2">Who do you need to see?</h2>
+    </div>
+    <form class="search" role="search" style="max-width: 640px; box-shadow: var(--shadow-card)" action="/doctors/" method="get">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#5A6688" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="9" r="6"/><path d="M14 14l4 4"/></svg>
+      <label for="page-q" class="sr-only">Search specialties and symptoms</label>
+      <input id="page-q" name="q" type="search" placeholder="Try fever, skin, knee pain" autocomplete="off" />
+      <button class="btn-blue" type="submit">Search</button>
+    </form>
+    <p id="filter-status" class="muted" role="status" aria-live="polite"></p>
+    <div class="grid">
+      {SPECIALTIES.map((s) => (
+        <div class="card" id={s.slug} data-filter-item={`${s.name} ${s.for} ${s.keywords}`}>
+          <svg aria-hidden="true" width="52" height="52" viewBox="0 0 40 40"><rect width="40" height="40" rx="14" fill={s.color}/><path d="M13 10v7a6 6 0 0 0 12 0v-7M19 23v2a5 5 0 0 0 10 0v-2" fill="none" stroke={s.ink} stroke-width="2.4" stroke-linecap="round"/><circle cx="29" cy="20" r="3" fill={s.ink}/></svg>
+          <h3>{s.name}</h3>
+          <p>{s.for}</p>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <span class="tag">Clinic visit</span>
+            {s.video && <span class="tag green">Video consult</span>}
+          </div>
+          <a class="more" href="#download">Book in the app ›</a>
+        </div>
+      ))}
+    </div>
+    <div id="filter-empty" class="notice hidden">No specialty matches that. Looking for a test? Try <a href="/lab-tests/" data-carry-q="/lab-tests/">lab tests</a>, or <a href="/help/">ask us for help</a>.</div>
+  </section>
+
+  <section id="video" class="wrap section split" aria-labelledby="modes-title">
+    <div class="stack" style="gap: 20px">
+      <div class="eyebrow">Clinic or video</div>
+      <h2 id="modes-title" class="h2">Two ways to see a doctor</h2>
+      <p class="lead">Choose what suits you. Both come with reminders on WhatsApp and the prescription saved in the app.</p>
+    </div>
+    <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr))">
+      <div class="card">
+        <span class="tag orange">Clinic visit</span>
+        <h3>Walk in on time</h3>
+        <ul class="checks blue" style="font-size: 15px">
+          <li>Token number with your booking</li>
+          <li>Pay online or at the clinic</li>
+          <li>Directions to the right branch</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="tag green">Video consult</span>
+        <h3>See a doctor from home</h3>
+        <ul class="checks" style="font-size: 15px">
+          <li>Waiting room opens 10 minutes early</li>
+          <li>Full refund if the doctor is 15 minutes late</li>
+          <li>Prescription in the app after the call</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap section" aria-labelledby="fees-title">
+    <div class="panel-night">
+      <div class="section-head">
+        <div class="eyebrow light">Clear fees</div>
+        <h2 id="fees-title" class="h2">You see the full price before you pay</h2>
+      </div>
+      <ul class="steps">
+        <li class="step"><strong>Doctor's fee</strong><span>Each doctor or hospital sets their own clinic and video fee. It is shown on the profile.</span></li>
+        <li class="step"><strong>Platform fee</strong><span>{PLATFORM_FEE_LINE}</span></li>
+        <li class="step final"><strong>Free follow-up</strong><span>{FOLLOW_UP_LINE}</span></li>
+      </ul>
+      <p style="color: #D5DFF9">Plans change. Read the <a href="/refund-policy/" style="color: #fff">refund and cancellation policy</a>.</p>
+    </div>
+  </section>
+  <FilterScript />
+</Base>

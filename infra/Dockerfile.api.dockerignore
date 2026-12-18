@@ -1,0 +1,14 @@
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+!**/.env.example
+**/storage
+**/coverage
+**/.expo
+**/.astro
+apps
+design
+docs
+e2e
+infra

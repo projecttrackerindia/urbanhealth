@@ -1,0 +1,43 @@
+# Urban Health API. Build from the next/ folder:
+#   docker build -f infra/Dockerfile.api -t uh-api .
+# On start it runs `prisma migrate deploy`, then the server. Set RUN_MIGRATIONS=0 to skip migrations (e.g. worker).
+
+# ---- deps: install everything (dev deps are needed to build) ----
+FROM node:22-slim AS deps
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY packages/shared/package*.json packages/shared/
+RUN cd packages/shared && (if [ -f package-lock.json ]; then npm ci; else npm install; fi)
+COPY services/api/package*.json services/api/
+COPY services/api/prisma services/api/prisma
+RUN cd services/api && (if [ -f package-lock.json ]; then npm ci; else npm install; fi)
+
+# ---- build: compile with tsup, then keep only production deps plus the prisma CLI ----
+FROM deps AS build
+WORKDIR /app
+COPY packages/shared packages/shared
+COPY services/api services/api
+RUN rm -rf services/api/.env services/api/storage
+WORKDIR /app/services/api
+RUN npm run build \
+ && PRISMA_VERSION=$(node -p "require('prisma/package.json').version") \
+ && npm prune --omit=dev \
+ && npm install --no-save --omit=dev --ignore-scripts "prisma@${PRISMA_VERSION}" \
+ && npx prisma generate
+
+# ---- runtime ----
+FROM node:22-slim AS runtime
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates tini && rm -rf /var/lib/apt/lists/*
+ENV NODE_ENV=production PORT=4000 HOST=0.0.0.0 STORAGE_DIR=/app/storage RUN_MIGRATIONS=1
+WORKDIR /app
+COPY --from=build --chown=node:node /app/services/api/package.json ./package.json
+COPY --from=build --chown=node:node /app/services/api/node_modules ./node_modules
+COPY --from=build --chown=node:node /app/services/api/dist ./dist
+COPY --from=build --chown=node:node /app/services/api/prisma ./prisma
+RUN mkdir -p /app/storage && chown node:node /app/storage
+USER node
+EXPOSE 4000
+HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 \
+  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||4000)+'/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+ENTRYPOINT ["/usr/bin/tini", "--"]
+CMD ["sh", "-c", "if [ \"$RUN_MIGRATIONS\" = \"1\" ]; then npx prisma migrate deploy; fi && exec node dist/main.js"]

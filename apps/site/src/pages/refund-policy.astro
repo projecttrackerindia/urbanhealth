@@ -1,0 +1,42 @@
+---
+import Legal from '../layouts/Legal.astro';
+import { BRAND } from '../data/site';
+import { PATIENT_CANCEL_RULES, PLATFORM_FEE_LINE, CLINIC_CANCEL_LINE, VIDEO_LATE_LINE, RESCHEDULE_LINE, FOLLOW_UP_LINE, SAMPLE_REJECTED_LINE } from '../data/policy';
+---
+<Legal title="Refund and cancellation policy" description="How refunds work on Urban Health: full refund 4 hours or more before, 50% between 1 and 4 hours, none under 1 hour; 100% including the ₹19 platform fee if the clinic cancels." updated="18 December 2026">
+  <h2>Platform fee</h2>
+  <p>{PLATFORM_FEE_LINE}</p>
+
+  <h2 id="patient">If you cancel</h2>
+  <p>The refund depends on how long before the booking's start time you cancel. The app shows you the exact refund before you confirm.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">When you cancel</th><th scope="col">Refund of the fee</th><th scope="col">Platform fee</th></tr></thead>
+      <tbody>
+        {PATIENT_CANCEL_RULES.map((r) => <tr><td>{r.when}</td><td><strong>{r.refund}</strong></td><td>{r.note || 'Not refunded.'}</td></tr>)}
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="clinic">If the clinic or Urban Health cancels</h2>
+  <p>{CLINIC_CANCEL_LINE}</p>
+  <p>{VIDEO_LATE_LINE}</p>
+
+  <h2 id="reschedule">Rescheduling</h2>
+  <p>{RESCHEDULE_LINE}</p>
+
+  <h2 id="follow-up">Free follow-up</h2>
+  <p>{FOLLOW_UP_LINE}</p>
+
+  <h2 id="lab">Lab samples</h2>
+  <p>{SAMPLE_REJECTED_LINE}</p>
+
+  <h2 id="pay-at-clinic">Pay at clinic</h2>
+  <p>If you chose to pay at the clinic, nothing was charged online, so there is nothing to refund when you cancel.</p>
+
+  <h2 id="how">How refunds reach you</h2>
+  <p>Refunds go back to the original payment method through Razorpay. Once a refund is sent we message you on WhatsApp with the amount and the bank reference (UTR). Your bank decides how long it takes to show in your account, usually 5 to 7 working days.</p>
+
+  <h2 id="help">Need help?</h2>
+  <p>Open Help in the app and chat with support, or write to <a href={`mailto:${BRAND.supportEmail}`}>{BRAND.supportEmail}</a> with your booking code (for example B4502 or L210).</p>
+</Legal>

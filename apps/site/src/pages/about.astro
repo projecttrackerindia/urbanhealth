@@ -1,0 +1,30 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import { BRAND } from '../data/site';
+---
+<Base title="About us" description="Urban Health makes it simple to book trusted doctors, lab tests and dietitians in India, with clear fees and fair refunds.">
+  <PageHero slot="hero" crumb="About" title="Care should be easy to book" sub="Urban Health helps families in India see the right doctor, get tests done at home and eat better, without phone calls, queues or surprise fees." />
+  <section class="wrap section split">
+    <div class="stack" style="gap: 20px">
+      <div class="eyebrow">Our mission</div>
+      <h2 class="h2">Trusted care, one tap away</h2>
+      <p class="lead">We started Urban Health because booking care is still hard: calling clinics, guessing wait times, chasing reports on paper. We work with hospitals, clinics and labs so you can see real open slots, the full price up front, and every report in one place.</p>
+      <p class="lead">We are starting in {BRAND.cities.join(' and ')}, and adding cities as we find partners who share our standards.</p>
+    </div>
+    <div class="grid" style="grid-template-columns: 1fr">
+      <div class="card sm"><h3>Clear prices</h3><p>The fee and the ₹19 platform fee are shown before you pay. No hidden charges.</p></div>
+      <div class="card sm"><h3>Fair refunds</h3><p>If a clinic cancels, you get everything back, platform fee included.</p></div>
+      <div class="card sm"><h3>Your data is yours</h3><p>Doctors see your reports only with your consent. Delete your account any time.</p></div>
+    </div>
+  </section>
+  <section class="wrap section">
+    <div class="panel-night">
+      <div class="section-head">
+        <div class="eyebrow light">What we do not do</div>
+        <h2 class="h2">We are a booking platform, not a hospital</h2>
+      </div>
+      <p style="color: #D5DFF9; font-size: 17px; line-height: 1.6; max-width: 760px">Care is provided by independent, verified partners. Our team checks registrations and documents before a partner goes live. Our support assistant helps with bookings and refunds and never gives medical advice.</p>
+    </div>
+  </section>
+</Base>

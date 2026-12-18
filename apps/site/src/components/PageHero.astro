@@ -1,0 +1,20 @@
+---
+import TopNav from './TopNav.astro';
+import HeroRays from './HeroRays.astro';
+interface Props { eyebrow?: string; title: string; sub?: string; crumb?: string }
+const { eyebrow, title, sub, crumb } = Astro.props;
+---
+<header class="hero hero-page">
+  <HeroRays />
+  <TopNav />
+  <div class="wrap hero-main">
+    <div class="hero-copy">
+      {crumb && <p class="crumbs"><a href="/">Home</a> <span aria-hidden="true">›</span> {crumb}</p>}
+      {eyebrow && <div class="pill"><span class="dot" aria-hidden="true"></span>{eyebrow}</div>}
+      <h1 class="h1">{title}</h1>
+      {sub && <p class="hero-sub">{sub}</p>}
+      <slot name="actions" />
+    </div>
+    {Astro.slots.has('art') && <div class="hero-art"><slot name="art" /></div>}
+  </div>
+</header>

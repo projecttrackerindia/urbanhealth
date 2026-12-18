@@ -1,0 +1,42 @@
+---
+import Legal from '../layouts/Legal.astro';
+import { BRAND } from '../data/site';
+---
+<Legal title="Privacy policy" description="What personal and health data Urban Health collects, why, who can see it and how to delete your account." updated="18 December 2026">
+  <h2>What we collect</h2>
+  <ul>
+    <li><strong>Account:</strong> phone number, optional email, name, gender, date of birth and city.</li>
+    <li><strong>Family members</strong> you add: name, relation, gender, date of birth and blood group if you give it.</li>
+    <li><strong>Bookings:</strong> who, when, where, the address for home collection, and payment status. Card and UPI details stay with Razorpay.</li>
+    <li><strong>Health records:</strong> prescriptions, lab reports and diet plans created by your providers, and your diet preferences.</li>
+    <li><strong>Support chats</strong> with our team and support assistant.</li>
+  </ul>
+
+  <h2>Why we use it</h2>
+  <ul>
+    <li>To make, remind you about and manage bookings.</li>
+    <li>To send messages on WhatsApp, email and in the app. You can turn WhatsApp messages off in the app.</li>
+    <li>To process payments, refunds and partner payouts, and to meet tax and legal duties.</li>
+    <li>To keep the service safe and to fix problems.</li>
+  </ul>
+  <p>We do not sell your data and we do not use your health records for advertising.</p>
+
+  <h2>Who can see your health records</h2>
+  <p>The doctor, dietitian or lab you booked with sees what they need for that booking. A doctor can see your past reports only while your sharing consent is on, and only if you booked with them. You can change this in the app.</p>
+
+  <h2>Service providers</h2>
+  <p>We use trusted processors to run the service, such as Razorpay (payments), Meta WhatsApp Business (messages), an email provider, cloud hosting and storage in India or abroad, and an AI provider for the support assistant. [List and data locations to be confirmed.]</p>
+
+  <h2>Security</h2>
+  <p>Files are stored privately and opened through short-lived links. Sign-in codes are never stored in plain text. Phone numbers are masked in our logs.</p>
+
+  <h2>Your choices</h2>
+  <ul>
+    <li>See and update your profile and family members in the app.</li>
+    <li>Change consents for WhatsApp messages and report sharing.</li>
+    <li>Delete your account from Profile in the app. We complete deletion within 30 days, except records we must keep by law.</li>
+  </ul>
+
+  <h2>Contact</h2>
+  <p>Privacy questions and requests: <a href={`mailto:${BRAND.grievanceEmail}`}>{BRAND.grievanceEmail}</a>. [Data protection officer and legal basis under the DPDP Act 2023 to be added.]</p>
+</Legal>

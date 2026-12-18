@@ -1,0 +1,24 @@
+{
+  "name": "@uh/site",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "check:links": "node scripts/check-links.mjs",
+    "test": "astro build && node scripts/check-links.mjs",
+    "preview": "astro preview",
+    "typecheck": "astro check",
+    "images": "node scripts/make-images.mjs"
+  },
+  "dependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@astrojs/sitemap": "^3.7.8",
+    "astro": "^5.18.2",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

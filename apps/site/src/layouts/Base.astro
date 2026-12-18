@@ -1,0 +1,72 @@
+---
+import '../styles/global.css';
+import Footer from '../components/Footer.astro';
+import DownloadCta from '../components/DownloadCta.astro';
+import { SITE_URL, BRAND } from '../data/site';
+
+interface Props {
+  title: string;
+  description: string;
+  /** Extra JSON-LD objects for this page. */
+  jsonLd?: object[];
+  noindex?: boolean;
+}
+const { title, description, jsonLd = [], noindex = false } = Astro.props;
+const canonical = new URL(Astro.url.pathname, SITE_URL + '/').toString();
+const fullTitle = title === BRAND.name ? `${BRAND.name}: ${BRAND.tagline}` : `${title} | ${BRAND.name}`;
+const ogImage = `${SITE_URL}/og.png`;
+
+const org = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  '@id': `${SITE_URL}/#org`,
+  name: BRAND.name,
+  url: SITE_URL + '/',
+  logo: `${SITE_URL}/icon-512.png`,
+  email: BRAND.supportEmail,
+  contactPoint: [{ '@type': 'ContactPoint', contactType: 'customer support', email: BRAND.supportEmail, areaServed: 'IN', availableLanguage: ['English'] }],
+};
+const ld = [org, ...jsonLd];
+---
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{fullTitle}</title>
+  <meta name="description" content={description} />
+  <link rel="canonical" href={canonical} />
+  {noindex && <meta name="robots" content="noindex" />}
+  <meta name="theme-color" content="#2460FF" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content={BRAND.name} />
+  <meta property="og:locale" content="en_IN" />
+  <meta property="og:title" content={fullTitle} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={canonical} />
+  <meta property="og:image" content={ogImage} />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Urban Health: book doctors, lab tests and dietitians" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content={fullTitle} />
+  <meta name="twitter:description" content={description} />
+  <meta name="twitter:image" content={ogImage} />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="sitemap" href="/sitemap-index.xml" />
+  {ld.map((o) => <script type="application/ld+json" set:html={JSON.stringify(o)} />)}
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <slot name="hero" />
+  <main id="main" tabindex="-1">
+    <slot />
+    <DownloadCta />
+  </main>
+  <Footer />
+</body>
+</html>
