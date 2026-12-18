@@ -1478,6 +1478,43 @@
         }
       }
     },
+    "/v1/me/hospital-access": {
+      "get": {
+        "tags": [
+          "me"
+        ],
+        "description": "Hospitals whose front desk may see and add to your family list.",
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/v1/me/hospital-access/{id}": {
+      "delete": {
+        "tags": [
+          "me"
+        ],
+        "description": "Revoke at once; the desk goes back to masked name + own bookings only.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/v1/home": {
       "get": {
         "tags": [

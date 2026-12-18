@@ -126,3 +126,24 @@ describe('settings take effect', () => {
     try { expect(await getSetting('platform_fee_paise')).toBe(3000); } finally { Date.now = real; }
   });
 });
+
+describe('customers see and revoke hospital access', () => {
+  it('list, revoke (audited), and the desk falls back to masked + consent_required', async () => {
+    const d = api(w.sB.desk);
+    const c = await d.post('/v1/desk/patients/consent', { phone: w.c1.u.phone });
+    await d.post('/v1/desk/patients/consent/verify', { challengeId: c.body.challengeId, code: '123456' });
+    const list = await api(w.c1.u).get('/v1/me/hospital-access');
+    expect(list.body.items).toEqual([expect.objectContaining({ hospital: expect.objectContaining({ id: w.B.h.id, name: 'Beta Clinic' }), grantedAt: expect.any(String), expiresAt: expect.any(String) })]);
+    expect(list.body.nextCursor).toBeNull();
+    expect((await api(w.c2.u).get('/v1/me/hospital-access')).body.items).toHaveLength(0);
+    expect((await api(w.c2.u).del(`/v1/me/hospital-access/${list.body.items[0].id}`)).statusCode).toBe(404);
+    expect((await api(w.sB.desk).get('/v1/me/hospital-access')).statusCode).toBe(403);
+    expect((await api(w.c1.u).del(`/v1/me/hospital-access/${list.body.items[0].id}`)).statusCode).toBe(200);
+    expect(await prisma.auditLog.count({ where: { action: 'patient_access.revoke', actorUserId: w.c1.u.id } })).toBe(1);
+    expect((await api(w.c1.u).get('/v1/me/hospital-access')).body.items).toHaveLength(0);
+    expect((await lookup(w.sB.desk, w.c1.u.phone!)).body).toMatchObject({ consent: false, items: [], customer: { maskedName: 'R*** K***' } });
+    const r = await d.post('/v1/desk/bookings', { phone: w.c1.u.phone, name: 'x', patientId: w.c1.mother.id, providerId: w.docB.p.id, startsAt: at(day(1), '09:30') });
+    expect(r.statusCode).toBe(403);
+    expect(r.body.error.code).toBe('consent_required');
+  });
+});

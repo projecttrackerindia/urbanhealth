@@ -13,6 +13,7 @@ import { bookingDTO, bookingInclude } from '../lib/dto.js';
 import { search } from '../services/search.js';
 import { providerSlots, labSlots, nextSlots } from '../services/slots.js';
 import { clock } from '../lib/clock.js';
+import { audit } from '../lib/audit.js';
 
 const customer = requireRoles('customer');
 const PatientDTO = z.object({ id: z.string(), name: z.string(), relation: z.string(), gender: z.string().nullable(), dob: z.string().nullable(), bloodGroup: z.string().nullable() });
@@ -73,6 +74,21 @@ export const customerRoutes: FastifyPluginAsyncZod = async (app) => {
   app.delete('/addresses/:id', { onRequest: customer, schema: { tags: ['customer'], params: IdParam } }, async (req) => {
     await ownAddress(actor(req).userId!, req.params.id);
     await prisma.address.update({ where: { id: req.params.id }, data: { deletedAt: clock.now() } });
+    return { ok: true };
+  });
+
+  // ---------- Hospital access to my family list (granted by desk consent OTP) ----------
+  app.get('/me/hospital-access', { onRequest: customer, schema: { tags: ['me'], description: 'Hospitals whose front desk may see and add to your family list.' } }, async (req) => {
+    const rows = await prisma.hospitalPatientAccess.findMany({ where: { customerUserId: actor(req).userId!, OR: [{ expiresAt: null }, { expiresAt: { gt: clock.now() } }] }, orderBy: { createdAt: 'desc' } });
+    const hs = new Map((await prisma.hospital.findMany({ where: { id: { in: rows.map((r) => r.hospitalId) } }, select: { id: true, name: true, area: true, city: true } })).map((h) => [h.id, h]));
+    return { items: rows.map((r) => ({ id: r.id, hospital: hs.get(r.hospitalId) ?? { id: r.hospitalId, name: 'Unknown', area: '', city: '' }, grantedAt: r.createdAt.toISOString(), expiresAt: r.expiresAt?.toISOString() ?? null })), nextCursor: null };
+  });
+  app.delete('/me/hospital-access/:id', { onRequest: customer, schema: { tags: ['me'], params: IdParam, description: 'Revoke at once; the desk goes back to masked name + own bookings only.' } }, async (req) => {
+    const a = actor(req);
+    const g = await prisma.hospitalPatientAccess.findUnique({ where: { id: req.params.id } });
+    if (!g || g.customerUserId !== a.userId) throw notFound('Access');
+    await prisma.hospitalPatientAccess.delete({ where: { id: g.id } });
+    await audit(prisma, a, req, 'patient_access.revoke', 'User', a.userId, { hospitalId: g.hospitalId, grantedAt: g.createdAt }, { revoked: true });
     return { ok: true };
   });
 
