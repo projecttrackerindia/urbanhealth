@@ -1,0 +1,60 @@
+{
+ "apiRoutes": 157,
+ "apps": {
+  "web": {
+   "calls": 44,
+   "missing": []
+  },
+  "admin": {
+   "calls": 44,
+   "missing": [
+    {
+     "method": "POST",
+     "path": "/admin/support/threads/${id}/messages",
+     "file": "apps/admin/src/api/endpoints.ts",
+     "key": "POST /admin/support/threads/:p/messages"
+    },
+    {
+     "method": "POST",
+     "path": "/admin/partners/${id}/documents/${docId}/verify",
+     "file": "apps/admin/src/api/endpoints.ts",
+     "key": "POST /admin/partners/:p/documents/:p/verify"
+    },
+    {
+     "method": "POST",
+     "path": "/admin/partners/${id}/documents/${docId}/reject",
+     "file": "apps/admin/src/api/endpoints.ts",
+     "key": "POST /admin/partners/:p/documents/:p/reject"
+    },
+    {
+     "method": "POST",
+     "path": "/admin/partners/${id}/go-live",
+     "file": "apps/admin/src/api/endpoints.ts",
+     "key": "POST /admin/partners/:p/go-live"
+    },
+    {
+     "method": "POST",
+     "path": "/admin/partners/${id}/reject",
+     "file": "apps/admin/src/api/endpoints.ts",
+     "key": "POST /admin/partners/:p/reject"
+    },
+    {
+     "method": "POST",
+     "path": "/admin/partners/${id}/pause",
+     "file": "apps/admin/src/api/endpoints.ts",
+     "key": "POST /admin/partners/:p/pause"
+    },
+    {
+     "method": "POST",
+     "path": "/admin/partners/${id}/clear-review",
+     "file": "apps/admin/src/api/endpoints.ts",
+     "key": "POST /admin/partners/:p/clear-review"
+    }
+   ]
+  },
+  "mobile": {
+   "calls": 43,
+   "missing": []
+  }
+ }
+}

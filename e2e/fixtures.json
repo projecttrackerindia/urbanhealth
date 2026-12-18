@@ -1,0 +1,20 @@
+{
+  "_note": "Seeded identities (services/api/prisma/seed.ts). Env E2E_<KEY> overrides (e.g. E2E_H1_ADMIN). h1 = Periyar Health Hospital (Kochi), h2 = Jayanagar Family Clinic (Bengaluru), lab = Malabar Diagnostics.",
+  "super": "super@urbanhealth.in",
+  "ops": "ops@urbanhealth.in",
+  "support": "support@urbanhealth.in",
+  "finance": "finance@urbanhealth.in",
+  "h1_admin": "+919100000001",
+  "h1_desk": "+919100000002",
+  "h1_doctor": "+919100000003",
+  "h1_dietitian": "+919100000004",
+  "h2_admin": "+919200000001",
+  "h2_desk": "+919200000002",
+  "h2_doctor": "+919200000003",
+  "lab_admin": "+919300000001",
+  "lab_staff": "+919300000002",
+  "collector1": "+919300000003",
+  "collector2": "+919300000004",
+  "customer": "+919876500001",
+  "lab_pincode": "682024"
+}

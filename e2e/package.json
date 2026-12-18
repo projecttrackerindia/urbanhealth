@@ -1,0 +1,20 @@
+{
+  "name": "@uh/e2e",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:api": "vitest run --config api/vitest.config.ts",
+    "test:ui": "playwright test --config ui/playwright.config.ts",
+    "test:ui:mock": "UI_MODE=mock playwright test --config ui/playwright.config.ts",
+    "gen:specs": "node ui/gen-specs.mjs",
+    "report": "node scripts/report.mjs",
+    "all": "bash run-all.sh"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.50.0",
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  }
+}

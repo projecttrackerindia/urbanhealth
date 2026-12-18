@@ -1,0 +1,48 @@
+{
+ "_note": "Manual triage of the real-API run (2026-12-18). Rendered at the top of REPORT.md by scripts/report.mjs.",
+ "sections": [
+  {
+   "title": "Real bugs — API (services/api)",
+   "items": [
+    "HIGH auth: POST /v1/auth/otp/verify and /auth/refresh send no Set-Cookie: uh_refresh over real HTTP (curl -i shows none; the API's own inject test passes). Web and admin lose the session on every reload or new tab (contract §3). This also caused most real-mode UI failures (see infra cascade).",
+    "HIGH security: app.ts trustProxy: true unconditionally, so any client can spoof X-Forwarded-For and bypass the per-IP OTP limit and the /auth rate limit. Trust only the load balancer hop.",
+    "MED S96: GET /admin/settings returns 200 to uh_support, uh_ops and uh_finance; contract says settings are uh_super only.",
+    "MED S101: support bot (SUPPORT_BOT=fake) answers 'There is no refund on this booking yet' to a ₹1,519 refund demand and stays in 'bot'. Refunds above ₹500 must go to waiting_human (§6).",
+    "MED no test-only clock/job hooks (e.g. POST /v1/test/clock, POST /v1/test/jobs/:name): S07, S31, S70, S71, S74, S75, S76 (OTP expiry, doctor-late auto-cancel, no-show sweep, payment expiry, reminders, follow-up, weekly settlement) are skipped.",
+    "LOW S73: a correctly signed Razorpay webhook for an unknown order returns 404, so Razorpay will keep retrying. Return 2xx and ignore it.",
+    "LOW per-IP OTP limit (now 30 codes/hour/IP) can still lock out users behind carrier NAT (Jio/Airtel CGNAT) at scale. Product decision."
+   ]
+  },
+  {
+   "title": "Frontend ↔ API contract mismatches (static check, real API)",
+   "items": [
+    "web → API: hospital.putSchedule sends {blocks}, API ScheduleBody wants {week} (saving a schedule → 400). Fix side: web.",
+    "web → API: desk.checkIn sends paidAtClinic {amountPaise, method}, API CheckInBody wants boolean. Fix side: web (or extend API to record the method).",
+    "web → API: hospital.saveStep sends {data, submit}, API parses the step object directly. Fix side: web.",
+    "web → API: POST /hospital/documents/presign doesn't exist (API: POST /uploads/presign {purpose:'partner_document'}); PATCH /hospital/staff/:id doesn't exist (API: POST /hospital/staff/:id/disable|enable); GET /hospital/providers/:id/leave doesn't exist (API has no leave list route). Fix side: web for the first two; the API needs a leave list route.",
+    "admin → API: partner review calls /admin/partners/:id/documents/:docId/verify|reject, /go-live, /pause, /clear-review; API has POST /documents/:docId {status} and PATCH /admin/partners/:id {action}. Support reply calls /threads/:id/messages; API route is /threads/:id/reply. Fix side: admin (the lead says alignment is in progress).",
+    "mobile → API: TestPaymentCompleteReq.outcome 'success'|'failure' vs API 'captured'|'failed' (response is {ok,paymentId,bookingStatus}, not {booking}); NewThreadReq {body} vs API SupportThreadBody {message}. Fix side: mobile."
+   ]
+  },
+  {
+   "title": "Real bugs / gaps — frontends",
+   "items": [
+    "mobile MED: nested <button> inside <button> (hydration error) on Bookings, Booking detail, Cancel, Video and Notifications cards.",
+    "mobile LOW: provider languages shown as raw codes ('en, kn, te') in search results.",
+    "mobile LOW (dev only): react-native-svg WebShape passes accessibilityElementsHidden/importantForAccessibility to the DOM.",
+    "all apps LOW: in real mode, no accessible loading indicator (aria-busy / progressbar / skeleton marker) during a slow request on W05, W07, W09, W11, W16, W21, W22, A08, A09, A11, A13, M06, M17. Error states render correctly.",
+    "web: no desk Calendar/Patients/Billing screens (V2Reception nav). W15 is missing.",
+    "web: walk-in dialog in real mode has no Phone field (W13/W14). The desk consent flow is being changed now, so re-run after that lands.",
+    "admin: Bookings has no 'No-shows today / Cancelled' tiles (AdminBookings mockup); no '+ Invite partner' (and no API route for it); a support thread in real mode has no 'Summary from the Claude agent'; the 'Not available for your role' page has no <h1>."
+   ]
+  },
+  {
+   "title": "Test-infrastructure notes (not app bugs)",
+   "items": [
+    "Real-mode UI cascade: because of the missing refresh cookie, each test must sign in again. Playwright restarts the worker after every failure, so sessions are lost and the seeded staff numbers hit the OTP limit (5 codes/hour/number). About 45 of the 68 real-mode UI failures say 'OTP code input did not appear'. These are not screen bugs. After the cookie fix, run: npx tsx scripts/make-ui-identities.ts (creates a rotating identity pool), then UI_MODE=real npx playwright test.",
+    "Prisma blocks 'migrate reset' from an AI agent without the user's consent, so run-all now uses migrate deploy + seed against its own database (uh_e2e, ports 4010/5273/5274/4421/8181).",
+    "The mock-mode column below is from the first mock run (16:27), before the harness fixes. Later mock re-runs on debug ports: web+admin 35/45 passed, mobile web export 30/34 passed; the site passed 13/13. The remaining mock failures are the gaps listed above."
+   ]
+  }
+ ]
+}

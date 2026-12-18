@@ -1,0 +1,1944 @@
+{
+  "config": {
+    "argv": [
+      "/opt/node22/bin/node",
+      "/home/claude/urbanhealth/next/e2e/node_modules/.bin/playwright",
+      "test",
+      "--config",
+      "ui/playwright.config.ts"
+    ],
+    "configFile": "/home/claude/urbanhealth/next/e2e/ui/playwright.config.ts",
+    "rootDir": "/home/claude/urbanhealth/next/e2e/ui/specs",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": true,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 3
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/home/claude/urbanhealth/next/e2e/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 3
+        },
+        "id": "web",
+        "name": "web",
+        "testDir": "/home/claude/urbanhealth/next/e2e/ui/specs",
+        "testIgnore": [],
+        "testMatch": [
+          "/specs\\/web\\/.*\\.spec\\.ts$/"
+        ],
+        "timeout": 90000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/home/claude/urbanhealth/next/e2e/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 3
+        },
+        "name": "web",
+        "testDir": "/home/claude/urbanhealth/next/e2e/ui/specs",
+        "snapshotDir": "/home/claude/urbanhealth/next/e2e/ui/specs",
+        "testIgnore": [],
+        "testMatch": {},
+        "timeout": 90000,
+        "use": {
+          "browserName": "chromium",
+          "headless": true,
+          "trace": "retain-on-failure",
+          "screenshot": "only-on-failure",
+          "locale": "en-IN",
+          "timezoneId": "Asia/Kolkata"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "webServer": [],
+        "__projectId": "web"
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "../.results/ui.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.66.1",
+    "workers": 3,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "web/W01.spec.ts",
+      "file": "web/W01.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "web W01 Staff sign in",
+          "file": "../harness.ts",
+          "line": 105,
+          "column": 8,
+          "specs": [
+            {
+              "title": "W01 renders required elements",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "web",
+                  "projectName": "web",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 14734,
+                      "error": {
+                        "message": "Error: W01 Staff sign in: missing required elements at http://localhost:5173/signin\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 5\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/Sign in/i\",\u001b[39m\n\u001b[31m+   \"/email|phone/i\",\u001b[39m\n\u001b[31m+   \"/Send|Get code/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m",
+                        "stack": "Error: W01 Staff sign in: missing required elements at http://localhost:5173/signin\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 5\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/Sign in/i\",\u001b[39m\n\u001b[31m+   \"/email|phone/i\",\u001b[39m\n\u001b[31m+   \"/Send|Get code/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:134:93",
+                        "location": {
+                          "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                          "column": 93,
+                          "line": 134
+                        },
+                        "snippet": " \u001b[90m 132 |\u001b[39m\n \u001b[90m 133 |\u001b[39m       \u001b[36mif\u001b[39m (s\u001b[33m.\u001b[39mas) \u001b[36mawait\u001b[39m context\u001b[33m.\u001b[39mstorageState({ path\u001b[33m:\u001b[39m sf })\u001b[33m.\u001b[39mcatch(() \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 134 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(missing\u001b[33m,\u001b[39m \u001b[32m`${s.id} ${s.name}: missing required elements at ${page.url()}`\u001b[39m)\u001b[33m.\u001b[39mtoEqual([])\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                                                             \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 135 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(bad\u001b[33m,\u001b[39m \u001b[32m`${s.id}: page shows \"${bad}\"`\u001b[39m)\u001b[33m.\u001b[39mtoBeUndefined()\u001b[33m;\u001b[39m\n \u001b[90m 136 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(h1\u001b[33m,\u001b[39m \u001b[32m`${s.id}: no <h1> / level-1 heading`\u001b[39m)\u001b[33m.\u001b[39mtoBeGreaterThan(\u001b[35m0\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 137 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(failedApi\u001b[33m,\u001b[39m \u001b[32m`${s.id}: API 5xx`\u001b[39m)\u001b[33m.\u001b[39mtoEqual([])\u001b[33m;\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 93,
+                            "line": 134
+                          },
+                          "message": "Error: W01 Staff sign in: missing required elements at http://localhost:5173/signin\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 5\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/Sign in/i\",\u001b[39m\n\u001b[31m+   \"/email|phone/i\",\u001b[39m\n\u001b[31m+   \"/Send|Get code/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  132 |\n  133 |       if (s.as) await context.storageState({ path: sf }).catch(() => {});\n> 134 |       expect.soft(missing, `${s.id} ${s.name}: missing required elements at ${page.url()}`).toEqual([]);\n      |                                                                                             ^\n  135 |       expect.soft(bad, `${s.id}: page shows \"${bad}\"`).toBeUndefined();\n  136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:134:93"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 61,
+                            "line": 136
+                          },
+                          "message": "Error: W01: no <h1> / level-1 heading\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: > \u001b[32m0\u001b[39m\nReceived:   \u001b[31m0\u001b[39m\n\n  134 |       expect.soft(missing, `${s.id} ${s.name}: missing required elements at ${page.url()}`).toEqual([]);\n  135 |       expect.soft(bad, `${s.id}: page shows \"${bad}\"`).toBeUndefined();\n> 136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n      |                                                             ^\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n  138 |       expect.soft(consoleErrors.slice(0, 5), `${s.id}: console errors`).toEqual([]);\n  139 |       if (s.action) {\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:136:61"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 73,
+                            "line": 138
+                          },
+                          "message": "Error: W01: console errors\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 3\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n> 138 |       expect.soft(consoleErrors.slice(0, 5), `${s.id}: console errors`).toEqual([]);\n      |                                                                         ^\n  139 |       if (s.action) {\n  140 |         const a = s.action;\n  141 |         for (const f of a.fill ?? []) await fillField(page, f.label, f.value);\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:138:73"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-18T10:25:15.760Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W01-web-W01-Staff-sign-in-W01-renders-required-elements-web/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W01-web-W01-Staff-sign-in-W01-renders-required-elements-web/error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W01-web-W01-Staff-sign-in-W01-renders-required-elements-web/trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                        "column": 93,
+                        "line": 134
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "63d08a8fe769802afcb5-af9ad03fbed2be873397",
+              "file": "../harness.ts",
+              "line": 110,
+              "column": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "web/W02.spec.ts",
+      "file": "web/W02.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "web W02 Forbidden",
+          "file": "../harness.ts",
+          "line": 105,
+          "column": 8,
+          "specs": [
+            {
+              "title": "W02 renders required elements",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "web",
+                  "projectName": "web",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "failed",
+                      "duration": 11672,
+                      "error": {
+                        "message": "Error: W02 Forbidden: missing required elements at http://localhost:5173/hospital/payouts\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 3\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/don't have access|not allowed|forbidden|no access/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m",
+                        "stack": "Error: W02 Forbidden: missing required elements at http://localhost:5173/hospital/payouts\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 3\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/don't have access|not allowed|forbidden|no access/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:134:93",
+                        "location": {
+                          "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                          "column": 93,
+                          "line": 134
+                        },
+                        "snippet": " \u001b[90m 132 |\u001b[39m\n \u001b[90m 133 |\u001b[39m       \u001b[36mif\u001b[39m (s\u001b[33m.\u001b[39mas) \u001b[36mawait\u001b[39m context\u001b[33m.\u001b[39mstorageState({ path\u001b[33m:\u001b[39m sf })\u001b[33m.\u001b[39mcatch(() \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 134 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(missing\u001b[33m,\u001b[39m \u001b[32m`${s.id} ${s.name}: missing required elements at ${page.url()}`\u001b[39m)\u001b[33m.\u001b[39mtoEqual([])\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                                                             \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 135 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(bad\u001b[33m,\u001b[39m \u001b[32m`${s.id}: page shows \"${bad}\"`\u001b[39m)\u001b[33m.\u001b[39mtoBeUndefined()\u001b[33m;\u001b[39m\n \u001b[90m 136 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(h1\u001b[33m,\u001b[39m \u001b[32m`${s.id}: no <h1> / level-1 heading`\u001b[39m)\u001b[33m.\u001b[39mtoBeGreaterThan(\u001b[35m0\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 137 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(failedApi\u001b[33m,\u001b[39m \u001b[32m`${s.id}: API 5xx`\u001b[39m)\u001b[33m.\u001b[39mtoEqual([])\u001b[33m;\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 93,
+                            "line": 134
+                          },
+                          "message": "Error: W02 Forbidden: missing required elements at http://localhost:5173/hospital/payouts\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 3\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/don't have access|not allowed|forbidden|no access/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  132 |\n  133 |       if (s.as) await context.storageState({ path: sf }).catch(() => {});\n> 134 |       expect.soft(missing, `${s.id} ${s.name}: missing required elements at ${page.url()}`).toEqual([]);\n      |                                                                                             ^\n  135 |       expect.soft(bad, `${s.id}: page shows \"${bad}\"`).toBeUndefined();\n  136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:134:93"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 61,
+                            "line": 136
+                          },
+                          "message": "Error: W02: no <h1> / level-1 heading\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: > \u001b[32m0\u001b[39m\nReceived:   \u001b[31m0\u001b[39m\n\n  134 |       expect.soft(missing, `${s.id} ${s.name}: missing required elements at ${page.url()}`).toEqual([]);\n  135 |       expect.soft(bad, `${s.id}: page shows \"${bad}\"`).toBeUndefined();\n> 136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n      |                                                             ^\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n  138 |       expect.soft(consoleErrors.slice(0, 5), `${s.id}: console errors`).toEqual([]);\n  139 |       if (s.action) {\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:136:61"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 73,
+                            "line": 138
+                          },
+                          "message": "Error: W02: console errors\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n> 138 |       expect.soft(consoleErrors.slice(0, 5), `${s.id}: console errors`).toEqual([]);\n      |                                                                         ^\n  139 |       if (s.action) {\n  140 |         const a = s.action;\n  141 |         for (const f of a.fill ?? []) await fillField(page, f.label, f.value);\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:138:73"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-18T10:25:15.965Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W02-web-W02-Forbidden-W02-renders-required-elements-web/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W02-web-W02-Forbidden-W02-renders-required-elements-web/error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W02-web-W02-Forbidden-W02-renders-required-elements-web/trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                        "column": 93,
+                        "line": 134
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "9abeb7d69ac9e5efd073-ce2ef541026e0b94a176",
+              "file": "../harness.ts",
+              "line": 110,
+              "column": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "web/W03.spec.ts",
+      "file": "web/W03.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "web W03 Hospital dashboard",
+          "file": "../harness.ts",
+          "line": 105,
+          "column": 8,
+          "specs": [
+            {
+              "title": "W03 renders required elements",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "web",
+                  "projectName": "web",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
+                      "status": "failed",
+                      "duration": 30186,
+                      "error": {
+                        "message": "Error: W03 Hospital dashboard: missing required elements at http://localhost:5173/hospital\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  -  1\u001b[39m\n\u001b[31m+ Received  + 12\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/Dashboard/i\",\u001b[39m\n\u001b[31m+   \"/Front desk/i\",\u001b[39m\n\u001b[31m+   \"/Payouts/i\",\u001b[39m\n\u001b[31m+   \"/Add doctor/i\",\u001b[39m\n\u001b[31m+   \"/Bookings today/i\",\u001b[39m\n\u001b[31m+   \"/Checked in/i\",\u001b[39m\n\u001b[31m+   \"/No-shows/i\",\u001b[39m\n\u001b[31m+   \"/Revenue/i\",\u001b[39m\n\u001b[31m+   \"/Next payout/i\",\u001b[39m\n\u001b[31m+   \"/View statement/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m",
+                        "stack": "Error: W03 Hospital dashboard: missing required elements at http://localhost:5173/hospital\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  -  1\u001b[39m\n\u001b[31m+ Received  + 12\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/Dashboard/i\",\u001b[39m\n\u001b[31m+   \"/Front desk/i\",\u001b[39m\n\u001b[31m+   \"/Payouts/i\",\u001b[39m\n\u001b[31m+   \"/Add doctor/i\",\u001b[39m\n\u001b[31m+   \"/Bookings today/i\",\u001b[39m\n\u001b[31m+   \"/Checked in/i\",\u001b[39m\n\u001b[31m+   \"/No-shows/i\",\u001b[39m\n\u001b[31m+   \"/Revenue/i\",\u001b[39m\n\u001b[31m+   \"/Next payout/i\",\u001b[39m\n\u001b[31m+   \"/View statement/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:134:93",
+                        "location": {
+                          "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                          "column": 93,
+                          "line": 134
+                        },
+                        "snippet": " \u001b[90m 132 |\u001b[39m\n \u001b[90m 133 |\u001b[39m       \u001b[36mif\u001b[39m (s\u001b[33m.\u001b[39mas) \u001b[36mawait\u001b[39m context\u001b[33m.\u001b[39mstorageState({ path\u001b[33m:\u001b[39m sf })\u001b[33m.\u001b[39mcatch(() \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 134 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(missing\u001b[33m,\u001b[39m \u001b[32m`${s.id} ${s.name}: missing required elements at ${page.url()}`\u001b[39m)\u001b[33m.\u001b[39mtoEqual([])\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                                                             \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 135 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(bad\u001b[33m,\u001b[39m \u001b[32m`${s.id}: page shows \"${bad}\"`\u001b[39m)\u001b[33m.\u001b[39mtoBeUndefined()\u001b[33m;\u001b[39m\n \u001b[90m 136 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(h1\u001b[33m,\u001b[39m \u001b[32m`${s.id}: no <h1> / level-1 heading`\u001b[39m)\u001b[33m.\u001b[39mtoBeGreaterThan(\u001b[35m0\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 137 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(failedApi\u001b[33m,\u001b[39m \u001b[32m`${s.id}: API 5xx`\u001b[39m)\u001b[33m.\u001b[39mtoEqual([])\u001b[33m;\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 93,
+                            "line": 134
+                          },
+                          "message": "Error: W03 Hospital dashboard: missing required elements at http://localhost:5173/hospital\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  -  1\u001b[39m\n\u001b[31m+ Received  + 12\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/Dashboard/i\",\u001b[39m\n\u001b[31m+   \"/Front desk/i\",\u001b[39m\n\u001b[31m+   \"/Payouts/i\",\u001b[39m\n\u001b[31m+   \"/Add doctor/i\",\u001b[39m\n\u001b[31m+   \"/Bookings today/i\",\u001b[39m\n\u001b[31m+   \"/Checked in/i\",\u001b[39m\n\u001b[31m+   \"/No-shows/i\",\u001b[39m\n\u001b[31m+   \"/Revenue/i\",\u001b[39m\n\u001b[31m+   \"/Next payout/i\",\u001b[39m\n\u001b[31m+   \"/View statement/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  132 |\n  133 |       if (s.as) await context.storageState({ path: sf }).catch(() => {});\n> 134 |       expect.soft(missing, `${s.id} ${s.name}: missing required elements at ${page.url()}`).toEqual([]);\n      |                                                                                             ^\n  135 |       expect.soft(bad, `${s.id}: page shows \"${bad}\"`).toBeUndefined();\n  136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:134:93"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 61,
+                            "line": 136
+                          },
+                          "message": "Error: W03: no <h1> / level-1 heading\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: > \u001b[32m0\u001b[39m\nReceived:   \u001b[31m0\u001b[39m\n\n  134 |       expect.soft(missing, `${s.id} ${s.name}: missing required elements at ${page.url()}`).toEqual([]);\n  135 |       expect.soft(bad, `${s.id}: page shows \"${bad}\"`).toBeUndefined();\n> 136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n      |                                                             ^\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n  138 |       expect.soft(consoleErrors.slice(0, 5), `${s.id}: console errors`).toEqual([]);\n  139 |       if (s.action) {\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:136:61"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 73,
+                            "line": 138
+                          },
+                          "message": "Error: W03: console errors\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 5\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n> 138 |       expect.soft(consoleErrors.slice(0, 5), `${s.id}: console errors`).toEqual([]);\n      |                                                                         ^\n  139 |       if (s.action) {\n  140 |         const a = s.action;\n  141 |         for (const f of a.fill ?? []) await fillField(page, f.label, f.value);\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:138:73"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 9,
+                            "line": 39
+                          },
+                          "message": "Error: nothing visible to click matching /View statement/i\n\n  37 |     for (let i = 0; i < n; i++) if (await c.nth(i).isVisible()) { await c.nth(i).click(); return; }\n  38 |   }\n> 39 |   throw new Error(`nothing visible to click matching ${m}`);\n     |         ^\n  40 | }\n  41 |\n  42 | async function fillField(page: Page, label: Matcher, value: string) {\n    at clickFirst (/home/claude/urbanhealth/next/e2e/ui/harness.ts:39:9)\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:142:22"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-18T10:25:16.013Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W03-web-W03-Hospital-d-5479c-3-renders-required-elements-web/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W03-web-W03-Hospital-d-5479c-3-renders-required-elements-web/error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W03-web-W03-Hospital-d-5479c-3-renders-required-elements-web/trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                        "column": 93,
+                        "line": 134
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "4e9ad74d7aca9f352585-9265a16809b6efe004fc",
+              "file": "../harness.ts",
+              "line": 110,
+              "column": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "web/W04.spec.ts",
+      "file": "web/W04.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "web W04 Onboarding wizard",
+          "file": "../harness.ts",
+          "line": 105,
+          "column": 8,
+          "specs": [
+            {
+              "title": "W04 renders required elements",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "web",
+                  "projectName": "web",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 1,
+                      "status": "failed",
+                      "duration": 19656,
+                      "error": {
+                        "message": "Error: W04 Onboarding wizard: missing required elements at http://localhost:5173/hospital/onboarding\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 7\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/Hospital details/i\",\u001b[39m\n\u001b[31m+   \"/Licences and registrations/i\",\u001b[39m\n\u001b[31m+   \"/Bank and GST/i\",\u001b[39m\n\u001b[31m+   \"/Agreement/i\",\u001b[39m\n\u001b[31m+   \"/Save for later|Save and continue/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m",
+                        "stack": "Error: W04 Onboarding wizard: missing required elements at http://localhost:5173/hospital/onboarding\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 7\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/Hospital details/i\",\u001b[39m\n\u001b[31m+   \"/Licences and registrations/i\",\u001b[39m\n\u001b[31m+   \"/Bank and GST/i\",\u001b[39m\n\u001b[31m+   \"/Agreement/i\",\u001b[39m\n\u001b[31m+   \"/Save for later|Save and continue/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:134:93",
+                        "location": {
+                          "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                          "column": 93,
+                          "line": 134
+                        },
+                        "snippet": " \u001b[90m 132 |\u001b[39m\n \u001b[90m 133 |\u001b[39m       \u001b[36mif\u001b[39m (s\u001b[33m.\u001b[39mas) \u001b[36mawait\u001b[39m context\u001b[33m.\u001b[39mstorageState({ path\u001b[33m:\u001b[39m sf })\u001b[33m.\u001b[39mcatch(() \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 134 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(missing\u001b[33m,\u001b[39m \u001b[32m`${s.id} ${s.name}: missing required elements at ${page.url()}`\u001b[39m)\u001b[33m.\u001b[39mtoEqual([])\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                                                             \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 135 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(bad\u001b[33m,\u001b[39m \u001b[32m`${s.id}: page shows \"${bad}\"`\u001b[39m)\u001b[33m.\u001b[39mtoBeUndefined()\u001b[33m;\u001b[39m\n \u001b[90m 136 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(h1\u001b[33m,\u001b[39m \u001b[32m`${s.id}: no <h1> / level-1 heading`\u001b[39m)\u001b[33m.\u001b[39mtoBeGreaterThan(\u001b[35m0\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 137 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(failedApi\u001b[33m,\u001b[39m \u001b[32m`${s.id}: API 5xx`\u001b[39m)\u001b[33m.\u001b[39mtoEqual([])\u001b[33m;\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 93,
+                            "line": 134
+                          },
+                          "message": "Error: W04 Onboarding wizard: missing required elements at http://localhost:5173/hospital/onboarding\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 7\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/Hospital details/i\",\u001b[39m\n\u001b[31m+   \"/Licences and registrations/i\",\u001b[39m\n\u001b[31m+   \"/Bank and GST/i\",\u001b[39m\n\u001b[31m+   \"/Agreement/i\",\u001b[39m\n\u001b[31m+   \"/Save for later|Save and continue/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  132 |\n  133 |       if (s.as) await context.storageState({ path: sf }).catch(() => {});\n> 134 |       expect.soft(missing, `${s.id} ${s.name}: missing required elements at ${page.url()}`).toEqual([]);\n      |                                                                                             ^\n  135 |       expect.soft(bad, `${s.id}: page shows \"${bad}\"`).toBeUndefined();\n  136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:134:93"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 61,
+                            "line": 136
+                          },
+                          "message": "Error: W04: no <h1> / level-1 heading\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: > \u001b[32m0\u001b[39m\nReceived:   \u001b[31m0\u001b[39m\n\n  134 |       expect.soft(missing, `${s.id} ${s.name}: missing required elements at ${page.url()}`).toEqual([]);\n  135 |       expect.soft(bad, `${s.id}: page shows \"${bad}\"`).toBeUndefined();\n> 136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n      |                                                             ^\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n  138 |       expect.soft(consoleErrors.slice(0, 5), `${s.id}: console errors`).toEqual([]);\n  139 |       if (s.action) {\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:136:61"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 73,
+                            "line": 138
+                          },
+                          "message": "Error: W04: console errors\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 5\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n> 138 |       expect.soft(consoleErrors.slice(0, 5), `${s.id}: console errors`).toEqual([]);\n      |                                                                         ^\n  139 |       if (s.action) {\n  140 |         const a = s.action;\n  141 |         for (const f of a.fill ?? []) await fillField(page, f.label, f.value);\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:138:73"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-18T10:25:28.164Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W04-web-W04-Onboarding-f857b-4-renders-required-elements-web/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W04-web-W04-Onboarding-f857b-4-renders-required-elements-web/error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W04-web-W04-Onboarding-f857b-4-renders-required-elements-web/trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                        "column": 93,
+                        "line": 134
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "d57665f0f458ff55819d-37c5a63fb3374122af67",
+              "file": "../harness.ts",
+              "line": 110,
+              "column": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "web/W05.spec.ts",
+      "file": "web/W05.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "web W05 Doctors list",
+          "file": "../harness.ts",
+          "line": 105,
+          "column": 8,
+          "specs": [
+            {
+              "title": "W05 renders required elements",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "web",
+                  "projectName": "web",
+                  "results": [
+                    {
+                      "workerIndex": 4,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 10786,
+                      "error": {
+                        "message": "Error: W05 Doctors list: missing required elements at http://localhost:5173/hospital/doctors\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 3\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/Add doctor|Add/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m",
+                        "stack": "Error: W05 Doctors list: missing required elements at http://localhost:5173/hospital/doctors\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 3\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/Add doctor|Add/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:134:93",
+                        "location": {
+                          "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                          "column": 93,
+                          "line": 134
+                        },
+                        "snippet": " \u001b[90m 132 |\u001b[39m\n \u001b[90m 133 |\u001b[39m       \u001b[36mif\u001b[39m (s\u001b[33m.\u001b[39mas) \u001b[36mawait\u001b[39m context\u001b[33m.\u001b[39mstorageState({ path\u001b[33m:\u001b[39m sf })\u001b[33m.\u001b[39mcatch(() \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 134 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(missing\u001b[33m,\u001b[39m \u001b[32m`${s.id} ${s.name}: missing required elements at ${page.url()}`\u001b[39m)\u001b[33m.\u001b[39mtoEqual([])\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                                                             \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 135 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(bad\u001b[33m,\u001b[39m \u001b[32m`${s.id}: page shows \"${bad}\"`\u001b[39m)\u001b[33m.\u001b[39mtoBeUndefined()\u001b[33m;\u001b[39m\n \u001b[90m 136 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(h1\u001b[33m,\u001b[39m \u001b[32m`${s.id}: no <h1> / level-1 heading`\u001b[39m)\u001b[33m.\u001b[39mtoBeGreaterThan(\u001b[35m0\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 137 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(failedApi\u001b[33m,\u001b[39m \u001b[32m`${s.id}: API 5xx`\u001b[39m)\u001b[33m.\u001b[39mtoEqual([])\u001b[33m;\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 93,
+                            "line": 134
+                          },
+                          "message": "Error: W05 Doctors list: missing required elements at http://localhost:5173/hospital/doctors\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 3\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/Add doctor|Add/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  132 |\n  133 |       if (s.as) await context.storageState({ path: sf }).catch(() => {});\n> 134 |       expect.soft(missing, `${s.id} ${s.name}: missing required elements at ${page.url()}`).toEqual([]);\n      |                                                                                             ^\n  135 |       expect.soft(bad, `${s.id}: page shows \"${bad}\"`).toBeUndefined();\n  136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:134:93"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 61,
+                            "line": 136
+                          },
+                          "message": "Error: W05: no <h1> / level-1 heading\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: > \u001b[32m0\u001b[39m\nReceived:   \u001b[31m0\u001b[39m\n\n  134 |       expect.soft(missing, `${s.id} ${s.name}: missing required elements at ${page.url()}`).toEqual([]);\n  135 |       expect.soft(bad, `${s.id}: page shows \"${bad}\"`).toBeUndefined();\n> 136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n      |                                                             ^\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n  138 |       expect.soft(consoleErrors.slice(0, 5), `${s.id}: console errors`).toEqual([]);\n  139 |       if (s.action) {\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:136:61"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 73,
+                            "line": 138
+                          },
+                          "message": "Error: W05: console errors\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n> 138 |       expect.soft(consoleErrors.slice(0, 5), `${s.id}: console errors`).toEqual([]);\n      |                                                                         ^\n  139 |       if (s.action) {\n  140 |         const a = s.action;\n  141 |         for (const f of a.fill ?? []) await fillField(page, f.label, f.value);\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:138:73"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 9,
+                            "line": 39
+                          },
+                          "message": "Error: nothing visible to click matching /Add doctor/i\n\n  37 |     for (let i = 0; i < n; i++) if (await c.nth(i).isVisible()) { await c.nth(i).click(); return; }\n  38 |   }\n> 39 |   throw new Error(`nothing visible to click matching ${m}`);\n     |         ^\n  40 | }\n  41 |\n  42 | async function fillField(page: Page, label: Matcher, value: string) {\n    at clickFirst (/home/claude/urbanhealth/next/e2e/ui/harness.ts:39:9)\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:142:22"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-18T10:25:31.292Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W05-web-W05-Doctors-list-W05-renders-required-elements-web/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W05-web-W05-Doctors-list-W05-renders-required-elements-web/error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W05-web-W05-Doctors-list-W05-renders-required-elements-web/trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                        "column": 93,
+                        "line": 134
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "1310da4db9aa6fc46cd8-1c1eaa1611bfadbf359b",
+              "file": "../harness.ts",
+              "line": 110,
+              "column": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "web/W07.spec.ts",
+      "file": "web/W07.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "web W07 Schedule",
+          "file": "../harness.ts",
+          "line": 105,
+          "column": 8,
+          "specs": [
+            {
+              "title": "W07 renders required elements",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "web",
+                  "projectName": "web",
+                  "results": [
+                    {
+                      "workerIndex": 5,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 26697,
+                      "error": {
+                        "message": "Error: W07 Schedule: missing required elements at http://localhost:5173/hospital/schedule\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  -  1\u001b[39m\n\u001b[31m+ Received  + 11\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/MON|Mon/i\",\u001b[39m\n\u001b[31m+   \"/SUN|Sun/i\",\u001b[39m\n\u001b[31m+   \"/Leave or holiday/i\",\u001b[39m\n\u001b[31m+   \"/Save schedule/i\",\u001b[39m\n\u001b[31m+   \"/Slot length/i\",\u001b[39m\n\u001b[31m+   \"/Patients per slot/i\",\u001b[39m\n\u001b[31m+   \"/Clinic fee/i\",\u001b[39m\n\u001b[31m+   \"/Video fee/i\",\u001b[39m\n\u001b[31m+   \"/follow-up/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m",
+                        "stack": "Error: W07 Schedule: missing required elements at http://localhost:5173/hospital/schedule\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  -  1\u001b[39m\n\u001b[31m+ Received  + 11\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/MON|Mon/i\",\u001b[39m\n\u001b[31m+   \"/SUN|Sun/i\",\u001b[39m\n\u001b[31m+   \"/Leave or holiday/i\",\u001b[39m\n\u001b[31m+   \"/Save schedule/i\",\u001b[39m\n\u001b[31m+   \"/Slot length/i\",\u001b[39m\n\u001b[31m+   \"/Patients per slot/i\",\u001b[39m\n\u001b[31m+   \"/Clinic fee/i\",\u001b[39m\n\u001b[31m+   \"/Video fee/i\",\u001b[39m\n\u001b[31m+   \"/follow-up/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:134:93",
+                        "location": {
+                          "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                          "column": 93,
+                          "line": 134
+                        },
+                        "snippet": " \u001b[90m 132 |\u001b[39m\n \u001b[90m 133 |\u001b[39m       \u001b[36mif\u001b[39m (s\u001b[33m.\u001b[39mas) \u001b[36mawait\u001b[39m context\u001b[33m.\u001b[39mstorageState({ path\u001b[33m:\u001b[39m sf })\u001b[33m.\u001b[39mcatch(() \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 134 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(missing\u001b[33m,\u001b[39m \u001b[32m`${s.id} ${s.name}: missing required elements at ${page.url()}`\u001b[39m)\u001b[33m.\u001b[39mtoEqual([])\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                                                             \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 135 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(bad\u001b[33m,\u001b[39m \u001b[32m`${s.id}: page shows \"${bad}\"`\u001b[39m)\u001b[33m.\u001b[39mtoBeUndefined()\u001b[33m;\u001b[39m\n \u001b[90m 136 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(h1\u001b[33m,\u001b[39m \u001b[32m`${s.id}: no <h1> / level-1 heading`\u001b[39m)\u001b[33m.\u001b[39mtoBeGreaterThan(\u001b[35m0\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 137 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(failedApi\u001b[33m,\u001b[39m \u001b[32m`${s.id}: API 5xx`\u001b[39m)\u001b[33m.\u001b[39mtoEqual([])\u001b[33m;\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 93,
+                            "line": 134
+                          },
+                          "message": "Error: W07 Schedule: missing required elements at http://localhost:5173/hospital/schedule\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  -  1\u001b[39m\n\u001b[31m+ Received  + 11\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/MON|Mon/i\",\u001b[39m\n\u001b[31m+   \"/SUN|Sun/i\",\u001b[39m\n\u001b[31m+   \"/Leave or holiday/i\",\u001b[39m\n\u001b[31m+   \"/Save schedule/i\",\u001b[39m\n\u001b[31m+   \"/Slot length/i\",\u001b[39m\n\u001b[31m+   \"/Patients per slot/i\",\u001b[39m\n\u001b[31m+   \"/Clinic fee/i\",\u001b[39m\n\u001b[31m+   \"/Video fee/i\",\u001b[39m\n\u001b[31m+   \"/follow-up/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  132 |\n  133 |       if (s.as) await context.storageState({ path: sf }).catch(() => {});\n> 134 |       expect.soft(missing, `${s.id} ${s.name}: missing required elements at ${page.url()}`).toEqual([]);\n      |                                                                                             ^\n  135 |       expect.soft(bad, `${s.id}: page shows \"${bad}\"`).toBeUndefined();\n  136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:134:93"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 61,
+                            "line": 136
+                          },
+                          "message": "Error: W07: no <h1> / level-1 heading\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: > \u001b[32m0\u001b[39m\nReceived:   \u001b[31m0\u001b[39m\n\n  134 |       expect.soft(missing, `${s.id} ${s.name}: missing required elements at ${page.url()}`).toEqual([]);\n  135 |       expect.soft(bad, `${s.id}: page shows \"${bad}\"`).toBeUndefined();\n> 136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n      |                                                             ^\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n  138 |       expect.soft(consoleErrors.slice(0, 5), `${s.id}: console errors`).toEqual([]);\n  139 |       if (s.action) {\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:136:61"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 73,
+                            "line": 138
+                          },
+                          "message": "Error: W07: console errors\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 5\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n> 138 |       expect.soft(consoleErrors.slice(0, 5), `${s.id}: console errors`).toEqual([]);\n      |                                                                         ^\n  139 |       if (s.action) {\n  140 |         const a = s.action;\n  141 |         for (const f of a.fill ?? []) await fillField(page, f.label, f.value);\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:138:73"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 9,
+                            "line": 39
+                          },
+                          "message": "Error: nothing visible to click matching /Leave or holiday/i\n\n  37 |     for (let i = 0; i < n; i++) if (await c.nth(i).isVisible()) { await c.nth(i).click(); return; }\n  38 |   }\n> 39 |   throw new Error(`nothing visible to click matching ${m}`);\n     |         ^\n  40 | }\n  41 |\n  42 | async function fillField(page: Page, label: Matcher, value: string) {\n    at clickFirst (/home/claude/urbanhealth/next/e2e/ui/harness.ts:39:9)\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:142:22"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-18T10:25:42.750Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W07-web-W07-Schedule-W07-renders-required-elements-web/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W07-web-W07-Schedule-W07-renders-required-elements-web/error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W07-web-W07-Schedule-W07-renders-required-elements-web/trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                        "column": 93,
+                        "line": 134
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "099bb086ac3ec10186b9-1f6173a679abaae10879",
+              "file": "../harness.ts",
+              "line": 110,
+              "column": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "web/W08.spec.ts",
+      "file": "web/W08.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "web W08 Lab tests catalogue",
+          "file": "../harness.ts",
+          "line": 105,
+          "column": 8,
+          "specs": [
+            {
+              "title": "W08 renders required elements",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "web",
+                  "projectName": "web",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 2,
+                      "status": "failed",
+                      "duration": 13429,
+                      "error": {
+                        "message": "Error: W08 Lab tests catalogue: missing required elements at http://localhost:5173/hospital/lab-tests\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/Price|₹/i\",\u001b[39m\n\u001b[31m+   \"/Fasting|fasting/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m",
+                        "stack": "Error: W08 Lab tests catalogue: missing required elements at http://localhost:5173/hospital/lab-tests\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/Price|₹/i\",\u001b[39m\n\u001b[31m+   \"/Fasting|fasting/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:134:93",
+                        "location": {
+                          "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                          "column": 93,
+                          "line": 134
+                        },
+                        "snippet": " \u001b[90m 132 |\u001b[39m\n \u001b[90m 133 |\u001b[39m       \u001b[36mif\u001b[39m (s\u001b[33m.\u001b[39mas) \u001b[36mawait\u001b[39m context\u001b[33m.\u001b[39mstorageState({ path\u001b[33m:\u001b[39m sf })\u001b[33m.\u001b[39mcatch(() \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 134 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(missing\u001b[33m,\u001b[39m \u001b[32m`${s.id} ${s.name}: missing required elements at ${page.url()}`\u001b[39m)\u001b[33m.\u001b[39mtoEqual([])\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                                                             \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 135 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(bad\u001b[33m,\u001b[39m \u001b[32m`${s.id}: page shows \"${bad}\"`\u001b[39m)\u001b[33m.\u001b[39mtoBeUndefined()\u001b[33m;\u001b[39m\n \u001b[90m 136 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(h1\u001b[33m,\u001b[39m \u001b[32m`${s.id}: no <h1> / level-1 heading`\u001b[39m)\u001b[33m.\u001b[39mtoBeGreaterThan(\u001b[35m0\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 137 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(failedApi\u001b[33m,\u001b[39m \u001b[32m`${s.id}: API 5xx`\u001b[39m)\u001b[33m.\u001b[39mtoEqual([])\u001b[33m;\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 93,
+                            "line": 134
+                          },
+                          "message": "Error: W08 Lab tests catalogue: missing required elements at http://localhost:5173/hospital/lab-tests\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/Price|₹/i\",\u001b[39m\n\u001b[31m+   \"/Fasting|fasting/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  132 |\n  133 |       if (s.as) await context.storageState({ path: sf }).catch(() => {});\n> 134 |       expect.soft(missing, `${s.id} ${s.name}: missing required elements at ${page.url()}`).toEqual([]);\n      |                                                                                             ^\n  135 |       expect.soft(bad, `${s.id}: page shows \"${bad}\"`).toBeUndefined();\n  136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:134:93"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 61,
+                            "line": 136
+                          },
+                          "message": "Error: W08: no <h1> / level-1 heading\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: > \u001b[32m0\u001b[39m\nReceived:   \u001b[31m0\u001b[39m\n\n  134 |       expect.soft(missing, `${s.id} ${s.name}: missing required elements at ${page.url()}`).toEqual([]);\n  135 |       expect.soft(bad, `${s.id}: page shows \"${bad}\"`).toBeUndefined();\n> 136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n      |                                                             ^\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n  138 |       expect.soft(consoleErrors.slice(0, 5), `${s.id}: console errors`).toEqual([]);\n  139 |       if (s.action) {\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:136:61"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 73,
+                            "line": 138
+                          },
+                          "message": "Error: W08: console errors\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n> 138 |       expect.soft(consoleErrors.slice(0, 5), `${s.id}: console errors`).toEqual([]);\n      |                                                                         ^\n  139 |       if (s.action) {\n  140 |         const a = s.action;\n  141 |         for (const f of a.fill ?? []) await fillField(page, f.label, f.value);\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:138:73"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-18T10:25:47.172Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W08-web-W08-Lab-tests--37cd6-8-renders-required-elements-web/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W08-web-W08-Lab-tests--37cd6-8-renders-required-elements-web/error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W08-web-W08-Lab-tests--37cd6-8-renders-required-elements-web/trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                        "column": 93,
+                        "line": 134
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "54108b6d157f6b9cded8-58a2e0f45ac7c311a7ae",
+              "file": "../harness.ts",
+              "line": 110,
+              "column": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "web/W09.spec.ts",
+      "file": "web/W09.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "web W09 Staff and access",
+          "file": "../harness.ts",
+          "line": 105,
+          "column": 8,
+          "specs": [
+            {
+              "title": "W09 renders required elements",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "web",
+                  "projectName": "web",
+                  "results": [
+                    {
+                      "workerIndex": 7,
+                      "parallelIndex": 1,
+                      "status": "failed",
+                      "duration": 10997,
+                      "error": {
+                        "message": "Error: W09 Staff and access: missing required elements at http://localhost:5173/hospital/staff\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 3\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/Invite/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m",
+                        "stack": "Error: W09 Staff and access: missing required elements at http://localhost:5173/hospital/staff\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 3\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/Invite/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:134:93",
+                        "location": {
+                          "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                          "column": 93,
+                          "line": 134
+                        },
+                        "snippet": " \u001b[90m 132 |\u001b[39m\n \u001b[90m 133 |\u001b[39m       \u001b[36mif\u001b[39m (s\u001b[33m.\u001b[39mas) \u001b[36mawait\u001b[39m context\u001b[33m.\u001b[39mstorageState({ path\u001b[33m:\u001b[39m sf })\u001b[33m.\u001b[39mcatch(() \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 134 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(missing\u001b[33m,\u001b[39m \u001b[32m`${s.id} ${s.name}: missing required elements at ${page.url()}`\u001b[39m)\u001b[33m.\u001b[39mtoEqual([])\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                                                             \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 135 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(bad\u001b[33m,\u001b[39m \u001b[32m`${s.id}: page shows \"${bad}\"`\u001b[39m)\u001b[33m.\u001b[39mtoBeUndefined()\u001b[33m;\u001b[39m\n \u001b[90m 136 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(h1\u001b[33m,\u001b[39m \u001b[32m`${s.id}: no <h1> / level-1 heading`\u001b[39m)\u001b[33m.\u001b[39mtoBeGreaterThan(\u001b[35m0\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 137 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(failedApi\u001b[33m,\u001b[39m \u001b[32m`${s.id}: API 5xx`\u001b[39m)\u001b[33m.\u001b[39mtoEqual([])\u001b[33m;\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 93,
+                            "line": 134
+                          },
+                          "message": "Error: W09 Staff and access: missing required elements at http://localhost:5173/hospital/staff\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 3\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/Invite/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  132 |\n  133 |       if (s.as) await context.storageState({ path: sf }).catch(() => {});\n> 134 |       expect.soft(missing, `${s.id} ${s.name}: missing required elements at ${page.url()}`).toEqual([]);\n      |                                                                                             ^\n  135 |       expect.soft(bad, `${s.id}: page shows \"${bad}\"`).toBeUndefined();\n  136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:134:93"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 61,
+                            "line": 136
+                          },
+                          "message": "Error: W09: no <h1> / level-1 heading\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: > \u001b[32m0\u001b[39m\nReceived:   \u001b[31m0\u001b[39m\n\n  134 |       expect.soft(missing, `${s.id} ${s.name}: missing required elements at ${page.url()}`).toEqual([]);\n  135 |       expect.soft(bad, `${s.id}: page shows \"${bad}\"`).toBeUndefined();\n> 136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n      |                                                             ^\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n  138 |       expect.soft(consoleErrors.slice(0, 5), `${s.id}: console errors`).toEqual([]);\n  139 |       if (s.action) {\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:136:61"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 73,
+                            "line": 138
+                          },
+                          "message": "Error: W09: console errors\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n> 138 |       expect.soft(consoleErrors.slice(0, 5), `${s.id}: console errors`).toEqual([]);\n      |                                                                         ^\n  139 |       if (s.action) {\n  140 |         const a = s.action;\n  141 |         for (const f of a.fill ?? []) await fillField(page, f.label, f.value);\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:138:73"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-18T10:25:48.600Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W09-web-W09-Staff-and--f17a7-9-renders-required-elements-web/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W09-web-W09-Staff-and--f17a7-9-renders-required-elements-web/error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W09-web-W09-Staff-and--f17a7-9-renders-required-elements-web/trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                        "column": 93,
+                        "line": 134
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "c9f31b2d5ec0788e9700-517c22088381dd85db37",
+              "file": "../harness.ts",
+              "line": 110,
+              "column": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "web/W10.spec.ts",
+      "file": "web/W10.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "web W10 Hospital bookings",
+          "file": "../harness.ts",
+          "line": 105,
+          "column": 8,
+          "specs": [
+            {
+              "title": "W10 renders required elements",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "web",
+                  "projectName": "web",
+                  "results": [
+                    {
+                      "workerIndex": 8,
+                      "parallelIndex": 1,
+                      "status": "failed",
+                      "duration": 14148,
+                      "error": {
+                        "message": "Error: W10 Hospital bookings: missing required elements at http://localhost:5173/hospital/bookings\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/[BLD]\\\\d{3,}/i\",\u001b[39m\n\u001b[31m+   \"/Status|status/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m",
+                        "stack": "Error: W10 Hospital bookings: missing required elements at http://localhost:5173/hospital/bookings\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/[BLD]\\\\d{3,}/i\",\u001b[39m\n\u001b[31m+   \"/Status|status/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:134:93",
+                        "location": {
+                          "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                          "column": 93,
+                          "line": 134
+                        },
+                        "snippet": " \u001b[90m 132 |\u001b[39m\n \u001b[90m 133 |\u001b[39m       \u001b[36mif\u001b[39m (s\u001b[33m.\u001b[39mas) \u001b[36mawait\u001b[39m context\u001b[33m.\u001b[39mstorageState({ path\u001b[33m:\u001b[39m sf })\u001b[33m.\u001b[39mcatch(() \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 134 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(missing\u001b[33m,\u001b[39m \u001b[32m`${s.id} ${s.name}: missing required elements at ${page.url()}`\u001b[39m)\u001b[33m.\u001b[39mtoEqual([])\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                                                             \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 135 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(bad\u001b[33m,\u001b[39m \u001b[32m`${s.id}: page shows \"${bad}\"`\u001b[39m)\u001b[33m.\u001b[39mtoBeUndefined()\u001b[33m;\u001b[39m\n \u001b[90m 136 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(h1\u001b[33m,\u001b[39m \u001b[32m`${s.id}: no <h1> / level-1 heading`\u001b[39m)\u001b[33m.\u001b[39mtoBeGreaterThan(\u001b[35m0\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 137 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(failedApi\u001b[33m,\u001b[39m \u001b[32m`${s.id}: API 5xx`\u001b[39m)\u001b[33m.\u001b[39mtoEqual([])\u001b[33m;\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 93,
+                            "line": 134
+                          },
+                          "message": "Error: W10 Hospital bookings: missing required elements at http://localhost:5173/hospital/bookings\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/[BLD]\\\\d{3,}/i\",\u001b[39m\n\u001b[31m+   \"/Status|status/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  132 |\n  133 |       if (s.as) await context.storageState({ path: sf }).catch(() => {});\n> 134 |       expect.soft(missing, `${s.id} ${s.name}: missing required elements at ${page.url()}`).toEqual([]);\n      |                                                                                             ^\n  135 |       expect.soft(bad, `${s.id}: page shows \"${bad}\"`).toBeUndefined();\n  136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:134:93"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 61,
+                            "line": 136
+                          },
+                          "message": "Error: W10: no <h1> / level-1 heading\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: > \u001b[32m0\u001b[39m\nReceived:   \u001b[31m0\u001b[39m\n\n  134 |       expect.soft(missing, `${s.id} ${s.name}: missing required elements at ${page.url()}`).toEqual([]);\n  135 |       expect.soft(bad, `${s.id}: page shows \"${bad}\"`).toBeUndefined();\n> 136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n      |                                                             ^\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n  138 |       expect.soft(consoleErrors.slice(0, 5), `${s.id}: console errors`).toEqual([]);\n  139 |       if (s.action) {\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:136:61"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 73,
+                            "line": 138
+                          },
+                          "message": "Error: W10: console errors\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n> 138 |       expect.soft(consoleErrors.slice(0, 5), `${s.id}: console errors`).toEqual([]);\n      |                                                                         ^\n  139 |       if (s.action) {\n  140 |         const a = s.action;\n  141 |         for (const f of a.fill ?? []) await fillField(page, f.label, f.value);\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:138:73"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-18T10:26:00.162Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W10-web-W10-Hospital-b-9a239-0-renders-required-elements-web/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W10-web-W10-Hospital-b-9a239-0-renders-required-elements-web/error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W10-web-W10-Hospital-b-9a239-0-renders-required-elements-web/trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                        "column": 93,
+                        "line": 134
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "bb2cd160411ace8e01ad-630947e440868ed8c6aa",
+              "file": "../harness.ts",
+              "line": 110,
+              "column": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "web/W11.spec.ts",
+      "file": "web/W11.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "web W11 Payouts",
+          "file": "../harness.ts",
+          "line": 105,
+          "column": 8,
+          "specs": [
+            {
+              "title": "W11 renders required elements",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "web",
+                  "projectName": "web",
+                  "results": [
+                    {
+                      "workerIndex": 9,
+                      "parallelIndex": 2,
+                      "status": "failed",
+                      "duration": 19699,
+                      "error": {
+                        "message": "Error: W11 Payouts: missing required elements at http://localhost:5173/hospital/payouts\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 7\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/Payouts/i\",\u001b[39m\n\u001b[31m+   \"/Commission/i\",\u001b[39m\n\u001b[31m+   \"/TDS/i\",\u001b[39m\n\u001b[31m+   \"/Net|net/i\",\u001b[39m\n\u001b[31m+   \"/statement|CSV/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m",
+                        "stack": "Error: W11 Payouts: missing required elements at http://localhost:5173/hospital/payouts\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 7\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/Payouts/i\",\u001b[39m\n\u001b[31m+   \"/Commission/i\",\u001b[39m\n\u001b[31m+   \"/TDS/i\",\u001b[39m\n\u001b[31m+   \"/Net|net/i\",\u001b[39m\n\u001b[31m+   \"/statement|CSV/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:134:93",
+                        "location": {
+                          "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                          "column": 93,
+                          "line": 134
+                        },
+                        "snippet": " \u001b[90m 132 |\u001b[39m\n \u001b[90m 133 |\u001b[39m       \u001b[36mif\u001b[39m (s\u001b[33m.\u001b[39mas) \u001b[36mawait\u001b[39m context\u001b[33m.\u001b[39mstorageState({ path\u001b[33m:\u001b[39m sf })\u001b[33m.\u001b[39mcatch(() \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 134 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(missing\u001b[33m,\u001b[39m \u001b[32m`${s.id} ${s.name}: missing required elements at ${page.url()}`\u001b[39m)\u001b[33m.\u001b[39mtoEqual([])\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                                                             \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 135 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(bad\u001b[33m,\u001b[39m \u001b[32m`${s.id}: page shows \"${bad}\"`\u001b[39m)\u001b[33m.\u001b[39mtoBeUndefined()\u001b[33m;\u001b[39m\n \u001b[90m 136 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(h1\u001b[33m,\u001b[39m \u001b[32m`${s.id}: no <h1> / level-1 heading`\u001b[39m)\u001b[33m.\u001b[39mtoBeGreaterThan(\u001b[35m0\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 137 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(failedApi\u001b[33m,\u001b[39m \u001b[32m`${s.id}: API 5xx`\u001b[39m)\u001b[33m.\u001b[39mtoEqual([])\u001b[33m;\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 93,
+                            "line": 134
+                          },
+                          "message": "Error: W11 Payouts: missing required elements at http://localhost:5173/hospital/payouts\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 7\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/Payouts/i\",\u001b[39m\n\u001b[31m+   \"/Commission/i\",\u001b[39m\n\u001b[31m+   \"/TDS/i\",\u001b[39m\n\u001b[31m+   \"/Net|net/i\",\u001b[39m\n\u001b[31m+   \"/statement|CSV/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  132 |\n  133 |       if (s.as) await context.storageState({ path: sf }).catch(() => {});\n> 134 |       expect.soft(missing, `${s.id} ${s.name}: missing required elements at ${page.url()}`).toEqual([]);\n      |                                                                                             ^\n  135 |       expect.soft(bad, `${s.id}: page shows \"${bad}\"`).toBeUndefined();\n  136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:134:93"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 61,
+                            "line": 136
+                          },
+                          "message": "Error: W11: no <h1> / level-1 heading\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: > \u001b[32m0\u001b[39m\nReceived:   \u001b[31m0\u001b[39m\n\n  134 |       expect.soft(missing, `${s.id} ${s.name}: missing required elements at ${page.url()}`).toEqual([]);\n  135 |       expect.soft(bad, `${s.id}: page shows \"${bad}\"`).toBeUndefined();\n> 136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n      |                                                             ^\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n  138 |       expect.soft(consoleErrors.slice(0, 5), `${s.id}: console errors`).toEqual([]);\n  139 |       if (s.action) {\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:136:61"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 73,
+                            "line": 138
+                          },
+                          "message": "Error: W11: console errors\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n> 138 |       expect.soft(consoleErrors.slice(0, 5), `${s.id}: console errors`).toEqual([]);\n      |                                                                         ^\n  139 |       if (s.action) {\n  140 |         const a = s.action;\n  141 |         for (const f of a.fill ?? []) await fillField(page, f.label, f.value);\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:138:73"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-18T10:26:01.069Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W11-web-W11-Payouts-W11-renders-required-elements-web/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W11-web-W11-Payouts-W11-renders-required-elements-web/error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W11-web-W11-Payouts-W11-renders-required-elements-web/trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                        "column": 93,
+                        "line": 134
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "c3a7b0962dfbad413225-2b933f3035037a7cd0fc",
+              "file": "../harness.ts",
+              "line": 110,
+              "column": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "web/W13.spec.ts",
+      "file": "web/W13.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "web W13 Front desk today",
+          "file": "../harness.ts",
+          "line": 105,
+          "column": 8,
+          "specs": [
+            {
+              "title": "W13 renders required elements",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "web",
+                  "projectName": "web",
+                  "results": [
+                    {
+                      "workerIndex": 10,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 28987,
+                      "error": {
+                        "message": "Error: W13 Front desk today: missing required elements at http://localhost:5173/desk\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  -  1\u001b[39m\n\u001b[31m+ Received  + 12\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/Today/i\",\u001b[39m\n\u001b[31m+   \"/Find a patient/i\",\u001b[39m\n\u001b[31m+   \"/Add walk-in/i\",\u001b[39m\n\u001b[31m+   \"/Booked today/i\",\u001b[39m\n\u001b[31m+   \"/Waiting now/i\",\u001b[39m\n\u001b[31m+   \"/With a doctor/i\",\u001b[39m\n\u001b[31m+   \"/Done/i\",\u001b[39m\n\u001b[31m+   \"/Arriving next/i\",\u001b[39m\n\u001b[31m+   \"/Waiting room/i\",\u001b[39m\n\u001b[31m+   \"/Check in/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m",
+                        "stack": "Error: W13 Front desk today: missing required elements at http://localhost:5173/desk\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  -  1\u001b[39m\n\u001b[31m+ Received  + 12\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/Today/i\",\u001b[39m\n\u001b[31m+   \"/Find a patient/i\",\u001b[39m\n\u001b[31m+   \"/Add walk-in/i\",\u001b[39m\n\u001b[31m+   \"/Booked today/i\",\u001b[39m\n\u001b[31m+   \"/Waiting now/i\",\u001b[39m\n\u001b[31m+   \"/With a doctor/i\",\u001b[39m\n\u001b[31m+   \"/Done/i\",\u001b[39m\n\u001b[31m+   \"/Arriving next/i\",\u001b[39m\n\u001b[31m+   \"/Waiting room/i\",\u001b[39m\n\u001b[31m+   \"/Check in/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:134:93",
+                        "location": {
+                          "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                          "column": 93,
+                          "line": 134
+                        },
+                        "snippet": " \u001b[90m 132 |\u001b[39m\n \u001b[90m 133 |\u001b[39m       \u001b[36mif\u001b[39m (s\u001b[33m.\u001b[39mas) \u001b[36mawait\u001b[39m context\u001b[33m.\u001b[39mstorageState({ path\u001b[33m:\u001b[39m sf })\u001b[33m.\u001b[39mcatch(() \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 134 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(missing\u001b[33m,\u001b[39m \u001b[32m`${s.id} ${s.name}: missing required elements at ${page.url()}`\u001b[39m)\u001b[33m.\u001b[39mtoEqual([])\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                                                             \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 135 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(bad\u001b[33m,\u001b[39m \u001b[32m`${s.id}: page shows \"${bad}\"`\u001b[39m)\u001b[33m.\u001b[39mtoBeUndefined()\u001b[33m;\u001b[39m\n \u001b[90m 136 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(h1\u001b[33m,\u001b[39m \u001b[32m`${s.id}: no <h1> / level-1 heading`\u001b[39m)\u001b[33m.\u001b[39mtoBeGreaterThan(\u001b[35m0\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 137 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(failedApi\u001b[33m,\u001b[39m \u001b[32m`${s.id}: API 5xx`\u001b[39m)\u001b[33m.\u001b[39mtoEqual([])\u001b[33m;\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 93,
+                            "line": 134
+                          },
+                          "message": "Error: W13 Front desk today: missing required elements at http://localhost:5173/desk\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  -  1\u001b[39m\n\u001b[31m+ Received  + 12\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/Today/i\",\u001b[39m\n\u001b[31m+   \"/Find a patient/i\",\u001b[39m\n\u001b[31m+   \"/Add walk-in/i\",\u001b[39m\n\u001b[31m+   \"/Booked today/i\",\u001b[39m\n\u001b[31m+   \"/Waiting now/i\",\u001b[39m\n\u001b[31m+   \"/With a doctor/i\",\u001b[39m\n\u001b[31m+   \"/Done/i\",\u001b[39m\n\u001b[31m+   \"/Arriving next/i\",\u001b[39m\n\u001b[31m+   \"/Waiting room/i\",\u001b[39m\n\u001b[31m+   \"/Check in/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  132 |\n  133 |       if (s.as) await context.storageState({ path: sf }).catch(() => {});\n> 134 |       expect.soft(missing, `${s.id} ${s.name}: missing required elements at ${page.url()}`).toEqual([]);\n      |                                                                                             ^\n  135 |       expect.soft(bad, `${s.id}: page shows \"${bad}\"`).toBeUndefined();\n  136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:134:93"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 61,
+                            "line": 136
+                          },
+                          "message": "Error: W13: no <h1> / level-1 heading\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: > \u001b[32m0\u001b[39m\nReceived:   \u001b[31m0\u001b[39m\n\n  134 |       expect.soft(missing, `${s.id} ${s.name}: missing required elements at ${page.url()}`).toEqual([]);\n  135 |       expect.soft(bad, `${s.id}: page shows \"${bad}\"`).toBeUndefined();\n> 136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n      |                                                             ^\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n  138 |       expect.soft(consoleErrors.slice(0, 5), `${s.id}: console errors`).toEqual([]);\n  139 |       if (s.action) {\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:136:61"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 73,
+                            "line": 138
+                          },
+                          "message": "Error: W13: console errors\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 6\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n> 138 |       expect.soft(consoleErrors.slice(0, 5), `${s.id}: console errors`).toEqual([]);\n      |                                                                         ^\n  139 |       if (s.action) {\n  140 |         const a = s.action;\n  141 |         for (const f of a.fill ?? []) await fillField(page, f.label, f.value);\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:138:73"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 9,
+                            "line": 39
+                          },
+                          "message": "Error: nothing visible to click matching /Add walk-in/i\n\n  37 |     for (let i = 0; i < n; i++) if (await c.nth(i).isVisible()) { await c.nth(i).click(); return; }\n  38 |   }\n> 39 |   throw new Error(`nothing visible to click matching ${m}`);\n     |         ^\n  40 | }\n  41 |\n  42 | async function fillField(page: Page, label: Matcher, value: string) {\n    at clickFirst (/home/claude/urbanhealth/next/e2e/ui/harness.ts:39:9)\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:142:22"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-18T10:26:10.049Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W13-web-W13-Front-desk-45e89-3-renders-required-elements-web/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W13-web-W13-Front-desk-45e89-3-renders-required-elements-web/error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W13-web-W13-Front-desk-45e89-3-renders-required-elements-web/trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                        "column": 93,
+                        "line": 134
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "fd95d54f2ee2d3578f22-c3cf6333192bdf34c4c8",
+              "file": "../harness.ts",
+              "line": 110,
+              "column": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "web/W16.spec.ts",
+      "file": "web/W16.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "web W16 Doctor today",
+          "file": "../harness.ts",
+          "line": 105,
+          "column": 8,
+          "specs": [
+            {
+              "title": "W16 renders required elements",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "web",
+                  "projectName": "web",
+                  "results": [
+                    {
+                      "workerIndex": 11,
+                      "parallelIndex": 1,
+                      "status": "failed",
+                      "duration": 21211,
+                      "error": {
+                        "message": "Error: W16 Doctor today: missing required elements at http://localhost:5173/doctor\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 8\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/Good (morning|afternoon|evening)/i\",\u001b[39m\n\u001b[31m+   \"/Today/i\",\u001b[39m\n\u001b[31m+   \"/Waiting/i\",\u001b[39m\n\u001b[31m+   \"/Done/i\",\u001b[39m\n\u001b[31m+   \"/Up next|UP NEXT/i\",\u001b[39m\n\u001b[31m+   \"/Start consult|History/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m",
+                        "stack": "Error: W16 Doctor today: missing required elements at http://localhost:5173/doctor\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 8\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/Good (morning|afternoon|evening)/i\",\u001b[39m\n\u001b[31m+   \"/Today/i\",\u001b[39m\n\u001b[31m+   \"/Waiting/i\",\u001b[39m\n\u001b[31m+   \"/Done/i\",\u001b[39m\n\u001b[31m+   \"/Up next|UP NEXT/i\",\u001b[39m\n\u001b[31m+   \"/Start consult|History/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:134:93",
+                        "location": {
+                          "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                          "column": 93,
+                          "line": 134
+                        },
+                        "snippet": " \u001b[90m 132 |\u001b[39m\n \u001b[90m 133 |\u001b[39m       \u001b[36mif\u001b[39m (s\u001b[33m.\u001b[39mas) \u001b[36mawait\u001b[39m context\u001b[33m.\u001b[39mstorageState({ path\u001b[33m:\u001b[39m sf })\u001b[33m.\u001b[39mcatch(() \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 134 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(missing\u001b[33m,\u001b[39m \u001b[32m`${s.id} ${s.name}: missing required elements at ${page.url()}`\u001b[39m)\u001b[33m.\u001b[39mtoEqual([])\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                                                             \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 135 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(bad\u001b[33m,\u001b[39m \u001b[32m`${s.id}: page shows \"${bad}\"`\u001b[39m)\u001b[33m.\u001b[39mtoBeUndefined()\u001b[33m;\u001b[39m\n \u001b[90m 136 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(h1\u001b[33m,\u001b[39m \u001b[32m`${s.id}: no <h1> / level-1 heading`\u001b[39m)\u001b[33m.\u001b[39mtoBeGreaterThan(\u001b[35m0\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 137 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(failedApi\u001b[33m,\u001b[39m \u001b[32m`${s.id}: API 5xx`\u001b[39m)\u001b[33m.\u001b[39mtoEqual([])\u001b[33m;\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 93,
+                            "line": 134
+                          },
+                          "message": "Error: W16 Doctor today: missing required elements at http://localhost:5173/doctor\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 8\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/Good (morning|afternoon|evening)/i\",\u001b[39m\n\u001b[31m+   \"/Today/i\",\u001b[39m\n\u001b[31m+   \"/Waiting/i\",\u001b[39m\n\u001b[31m+   \"/Done/i\",\u001b[39m\n\u001b[31m+   \"/Up next|UP NEXT/i\",\u001b[39m\n\u001b[31m+   \"/Start consult|History/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  132 |\n  133 |       if (s.as) await context.storageState({ path: sf }).catch(() => {});\n> 134 |       expect.soft(missing, `${s.id} ${s.name}: missing required elements at ${page.url()}`).toEqual([]);\n      |                                                                                             ^\n  135 |       expect.soft(bad, `${s.id}: page shows \"${bad}\"`).toBeUndefined();\n  136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:134:93"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 61,
+                            "line": 136
+                          },
+                          "message": "Error: W16: no <h1> / level-1 heading\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: > \u001b[32m0\u001b[39m\nReceived:   \u001b[31m0\u001b[39m\n\n  134 |       expect.soft(missing, `${s.id} ${s.name}: missing required elements at ${page.url()}`).toEqual([]);\n  135 |       expect.soft(bad, `${s.id}: page shows \"${bad}\"`).toBeUndefined();\n> 136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n      |                                                             ^\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n  138 |       expect.soft(consoleErrors.slice(0, 5), `${s.id}: console errors`).toEqual([]);\n  139 |       if (s.action) {\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:136:61"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 73,
+                            "line": 138
+                          },
+                          "message": "Error: W16: console errors\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 5\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n> 138 |       expect.soft(consoleErrors.slice(0, 5), `${s.id}: console errors`).toEqual([]);\n      |                                                                         ^\n  139 |       if (s.action) {\n  140 |         const a = s.action;\n  141 |         for (const f of a.fill ?? []) await fillField(page, f.label, f.value);\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:138:73"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-18T10:26:15.209Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W16-web-W16-Doctor-today-W16-renders-required-elements-web/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W16-web-W16-Doctor-today-W16-renders-required-elements-web/error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W16-web-W16-Doctor-today-W16-renders-required-elements-web/trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                        "column": 93,
+                        "line": 134
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "a51fffe031f733d7f8ce-ec3879e45e760952ef7c",
+              "file": "../harness.ts",
+              "line": 110,
+              "column": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "web/W17.spec.ts",
+      "file": "web/W17.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "web W17 Consult + prescription",
+          "file": "../harness.ts",
+          "line": 105,
+          "column": 8,
+          "specs": [
+            {
+              "title": "W17 renders required elements",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "web",
+                  "projectName": "web",
+                  "results": [
+                    {
+                      "workerIndex": 12,
+                      "parallelIndex": 2,
+                      "status": "failed",
+                      "duration": 1841,
+                      "error": {
+                        "message": "Error: nothing visible to click matching /Start consult|Open|History/i",
+                        "stack": "Error: nothing visible to click matching /Start consult|Open|History/i\n    at clickFirst (/home/claude/urbanhealth/next/e2e/ui/harness.ts:39:9)\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:121:20",
+                        "location": {
+                          "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                          "column": 9,
+                          "line": 39
+                        },
+                        "snippet": " \u001b[90m 37 |\u001b[39m     \u001b[36mfor\u001b[39m (\u001b[36mlet\u001b[39m i \u001b[33m=\u001b[39m \u001b[35m0\u001b[39m\u001b[33m;\u001b[39m i \u001b[33m<\u001b[39m n\u001b[33m;\u001b[39m i\u001b[33m++\u001b[39m) \u001b[36mif\u001b[39m (\u001b[36mawait\u001b[39m c\u001b[33m.\u001b[39mnth(i)\u001b[33m.\u001b[39misVisible()) { \u001b[36mawait\u001b[39m c\u001b[33m.\u001b[39mnth(i)\u001b[33m.\u001b[39mclick()\u001b[33m;\u001b[39m \u001b[36mreturn\u001b[39m\u001b[33m;\u001b[39m }\n \u001b[90m 38 |\u001b[39m   }\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 39 |\u001b[39m   \u001b[36mthrow\u001b[39m \u001b[36mnew\u001b[39m \u001b[33mError\u001b[39m(\u001b[32m`nothing visible to click matching ${m}`\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m         \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 40 |\u001b[39m }\n \u001b[90m 41 |\u001b[39m\n \u001b[90m 42 |\u001b[39m \u001b[36masync\u001b[39m \u001b[36mfunction\u001b[39m fillField(page\u001b[33m:\u001b[39m \u001b[33mPage\u001b[39m\u001b[33m,\u001b[39m label\u001b[33m:\u001b[39m \u001b[33mMatcher\u001b[39m\u001b[33m,\u001b[39m value\u001b[33m:\u001b[39m string) {"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 9,
+                            "line": 39
+                          },
+                          "message": "Error: nothing visible to click matching /Start consult|Open|History/i\n\n  37 |     for (let i = 0; i < n; i++) if (await c.nth(i).isVisible()) { await c.nth(i).click(); return; }\n  38 |   }\n> 39 |   throw new Error(`nothing visible to click matching ${m}`);\n     |         ^\n  40 | }\n  41 |\n  42 | async function fillField(page: Page, label: Matcher, value: string) {\n    at clickFirst (/home/claude/urbanhealth/next/e2e/ui/harness.ts:39:9)\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:121:20"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-18T10:26:21.501Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W17-web-W17-Consult-pr-48399-7-renders-required-elements-web/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W17-web-W17-Consult-pr-48399-7-renders-required-elements-web/error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W17-web-W17-Consult-pr-48399-7-renders-required-elements-web/trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                        "column": 9,
+                        "line": 39
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "2526006d474b8eaffe10-6da966e9af4c9858a862",
+              "file": "../harness.ts",
+              "line": 110,
+              "column": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "web/W20.spec.ts",
+      "file": "web/W20.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "web W20 Doctor leave",
+          "file": "../harness.ts",
+          "line": 105,
+          "column": 8,
+          "specs": [
+            {
+              "title": "W20 renders required elements",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "web",
+                  "projectName": "web",
+                  "results": [
+                    {
+                      "workerIndex": 13,
+                      "parallelIndex": 2,
+                      "status": "failed",
+                      "duration": 13420,
+                      "error": {
+                        "message": "Error: W20 Doctor leave: missing required elements at http://localhost:5173/doctor/leave\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/Leave/i\",\u001b[39m\n\u001b[31m+   \"/Reason/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m",
+                        "stack": "Error: W20 Doctor leave: missing required elements at http://localhost:5173/doctor/leave\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/Leave/i\",\u001b[39m\n\u001b[31m+   \"/Reason/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:134:93",
+                        "location": {
+                          "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                          "column": 93,
+                          "line": 134
+                        },
+                        "snippet": " \u001b[90m 132 |\u001b[39m\n \u001b[90m 133 |\u001b[39m       \u001b[36mif\u001b[39m (s\u001b[33m.\u001b[39mas) \u001b[36mawait\u001b[39m context\u001b[33m.\u001b[39mstorageState({ path\u001b[33m:\u001b[39m sf })\u001b[33m.\u001b[39mcatch(() \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 134 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(missing\u001b[33m,\u001b[39m \u001b[32m`${s.id} ${s.name}: missing required elements at ${page.url()}`\u001b[39m)\u001b[33m.\u001b[39mtoEqual([])\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                                                             \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 135 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(bad\u001b[33m,\u001b[39m \u001b[32m`${s.id}: page shows \"${bad}\"`\u001b[39m)\u001b[33m.\u001b[39mtoBeUndefined()\u001b[33m;\u001b[39m\n \u001b[90m 136 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(h1\u001b[33m,\u001b[39m \u001b[32m`${s.id}: no <h1> / level-1 heading`\u001b[39m)\u001b[33m.\u001b[39mtoBeGreaterThan(\u001b[35m0\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 137 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(failedApi\u001b[33m,\u001b[39m \u001b[32m`${s.id}: API 5xx`\u001b[39m)\u001b[33m.\u001b[39mtoEqual([])\u001b[33m;\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 93,
+                            "line": 134
+                          },
+                          "message": "Error: W20 Doctor leave: missing required elements at http://localhost:5173/doctor/leave\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 4\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/Leave/i\",\u001b[39m\n\u001b[31m+   \"/Reason/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  132 |\n  133 |       if (s.as) await context.storageState({ path: sf }).catch(() => {});\n> 134 |       expect.soft(missing, `${s.id} ${s.name}: missing required elements at ${page.url()}`).toEqual([]);\n      |                                                                                             ^\n  135 |       expect.soft(bad, `${s.id}: page shows \"${bad}\"`).toBeUndefined();\n  136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:134:93"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 61,
+                            "line": 136
+                          },
+                          "message": "Error: W20: no <h1> / level-1 heading\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: > \u001b[32m0\u001b[39m\nReceived:   \u001b[31m0\u001b[39m\n\n  134 |       expect.soft(missing, `${s.id} ${s.name}: missing required elements at ${page.url()}`).toEqual([]);\n  135 |       expect.soft(bad, `${s.id}: page shows \"${bad}\"`).toBeUndefined();\n> 136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n      |                                                             ^\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n  138 |       expect.soft(consoleErrors.slice(0, 5), `${s.id}: console errors`).toEqual([]);\n  139 |       if (s.action) {\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:136:61"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 73,
+                            "line": 138
+                          },
+                          "message": "Error: W20: console errors\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 5\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n> 138 |       expect.soft(consoleErrors.slice(0, 5), `${s.id}: console errors`).toEqual([]);\n      |                                                                         ^\n  139 |       if (s.action) {\n  140 |         const a = s.action;\n  141 |         for (const f of a.fill ?? []) await fillField(page, f.label, f.value);\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:138:73"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-18T10:26:23.958Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W20-web-W20-Doctor-leave-W20-renders-required-elements-web/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W20-web-W20-Doctor-leave-W20-renders-required-elements-web/error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W20-web-W20-Doctor-leave-W20-renders-required-elements-web/trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                        "column": 93,
+                        "line": 134
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "70653a2dd00e730c67cf-dd5f14b33b2f96298a11",
+              "file": "../harness.ts",
+              "line": 110,
+              "column": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "web/W21.spec.ts",
+      "file": "web/W21.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "web W21 Lab bookings",
+          "file": "../harness.ts",
+          "line": 105,
+          "column": 8,
+          "specs": [
+            {
+              "title": "W21 renders required elements",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "web",
+                  "projectName": "web",
+                  "results": [
+                    {
+                      "workerIndex": 14,
+                      "parallelIndex": 1,
+                      "status": "failed",
+                      "duration": 16642,
+                      "error": {
+                        "message": "Error: W21 Lab bookings: missing required elements at http://localhost:5173/lab\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 5\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/L\\\\d{2,}/i\",\u001b[39m\n\u001b[31m+   \"/Assign|collector/i\",\u001b[39m\n\u001b[31m+   \"/Upload report|Upload/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m",
+                        "stack": "Error: W21 Lab bookings: missing required elements at http://localhost:5173/lab\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 5\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/L\\\\d{2,}/i\",\u001b[39m\n\u001b[31m+   \"/Assign|collector/i\",\u001b[39m\n\u001b[31m+   \"/Upload report|Upload/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:134:93",
+                        "location": {
+                          "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                          "column": 93,
+                          "line": 134
+                        },
+                        "snippet": " \u001b[90m 132 |\u001b[39m\n \u001b[90m 133 |\u001b[39m       \u001b[36mif\u001b[39m (s\u001b[33m.\u001b[39mas) \u001b[36mawait\u001b[39m context\u001b[33m.\u001b[39mstorageState({ path\u001b[33m:\u001b[39m sf })\u001b[33m.\u001b[39mcatch(() \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 134 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(missing\u001b[33m,\u001b[39m \u001b[32m`${s.id} ${s.name}: missing required elements at ${page.url()}`\u001b[39m)\u001b[33m.\u001b[39mtoEqual([])\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                                                             \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 135 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(bad\u001b[33m,\u001b[39m \u001b[32m`${s.id}: page shows \"${bad}\"`\u001b[39m)\u001b[33m.\u001b[39mtoBeUndefined()\u001b[33m;\u001b[39m\n \u001b[90m 136 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(h1\u001b[33m,\u001b[39m \u001b[32m`${s.id}: no <h1> / level-1 heading`\u001b[39m)\u001b[33m.\u001b[39mtoBeGreaterThan(\u001b[35m0\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 137 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(failedApi\u001b[33m,\u001b[39m \u001b[32m`${s.id}: API 5xx`\u001b[39m)\u001b[33m.\u001b[39mtoEqual([])\u001b[33m;\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 93,
+                            "line": 134
+                          },
+                          "message": "Error: W21 Lab bookings: missing required elements at http://localhost:5173/lab\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 5\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/L\\\\d{2,}/i\",\u001b[39m\n\u001b[31m+   \"/Assign|collector/i\",\u001b[39m\n\u001b[31m+   \"/Upload report|Upload/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  132 |\n  133 |       if (s.as) await context.storageState({ path: sf }).catch(() => {});\n> 134 |       expect.soft(missing, `${s.id} ${s.name}: missing required elements at ${page.url()}`).toEqual([]);\n      |                                                                                             ^\n  135 |       expect.soft(bad, `${s.id}: page shows \"${bad}\"`).toBeUndefined();\n  136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:134:93"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 61,
+                            "line": 136
+                          },
+                          "message": "Error: W21: no <h1> / level-1 heading\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: > \u001b[32m0\u001b[39m\nReceived:   \u001b[31m0\u001b[39m\n\n  134 |       expect.soft(missing, `${s.id} ${s.name}: missing required elements at ${page.url()}`).toEqual([]);\n  135 |       expect.soft(bad, `${s.id}: page shows \"${bad}\"`).toBeUndefined();\n> 136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n      |                                                             ^\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n  138 |       expect.soft(consoleErrors.slice(0, 5), `${s.id}: console errors`).toEqual([]);\n  139 |       if (s.action) {\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:136:61"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 73,
+                            "line": 138
+                          },
+                          "message": "Error: W21: console errors\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 5\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n> 138 |       expect.soft(consoleErrors.slice(0, 5), `${s.id}: console errors`).toEqual([]);\n      |                                                                         ^\n  139 |       if (s.action) {\n  140 |         const a = s.action;\n  141 |         for (const f of a.fill ?? []) await fillField(page, f.label, f.value);\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:138:73"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-18T10:26:37.454Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W21-web-W21-Lab-bookings-W21-renders-required-elements-web/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W21-web-W21-Lab-bookings-W21-renders-required-elements-web/error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W21-web-W21-Lab-bookings-W21-renders-required-elements-web/trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                        "column": 93,
+                        "line": 134
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "2c02386442b6eae62760-66a8683b26b5eda1bcdf",
+              "file": "../harness.ts",
+              "line": 110,
+              "column": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "web/W22.spec.ts",
+      "file": "web/W22.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "web W22 Collector today",
+          "file": "../harness.ts",
+          "line": 105,
+          "column": 8,
+          "specs": [
+            {
+              "title": "W22 renders required elements",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "web",
+                  "projectName": "web",
+                  "results": [
+                    {
+                      "workerIndex": 15,
+                      "parallelIndex": 2,
+                      "status": "failed",
+                      "duration": 19442,
+                      "error": {
+                        "message": "Error: W22 Collector today: missing required elements at http://localhost:5173/lab/collector\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 7\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/Home visits|collections/i\",\u001b[39m\n\u001b[31m+   \"/Collected/i\",\u001b[39m\n\u001b[31m+   \"/Next stop|NEXT STOP/i\",\u001b[39m\n\u001b[31m+   \"/Navigate/i\",\u001b[39m\n\u001b[31m+   \"/On the way|Collected|Arrived/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m",
+                        "stack": "Error: W22 Collector today: missing required elements at http://localhost:5173/lab/collector\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 7\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/Home visits|collections/i\",\u001b[39m\n\u001b[31m+   \"/Collected/i\",\u001b[39m\n\u001b[31m+   \"/Next stop|NEXT STOP/i\",\u001b[39m\n\u001b[31m+   \"/Navigate/i\",\u001b[39m\n\u001b[31m+   \"/On the way|Collected|Arrived/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:134:93",
+                        "location": {
+                          "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                          "column": 93,
+                          "line": 134
+                        },
+                        "snippet": " \u001b[90m 132 |\u001b[39m\n \u001b[90m 133 |\u001b[39m       \u001b[36mif\u001b[39m (s\u001b[33m.\u001b[39mas) \u001b[36mawait\u001b[39m context\u001b[33m.\u001b[39mstorageState({ path\u001b[33m:\u001b[39m sf })\u001b[33m.\u001b[39mcatch(() \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 134 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(missing\u001b[33m,\u001b[39m \u001b[32m`${s.id} ${s.name}: missing required elements at ${page.url()}`\u001b[39m)\u001b[33m.\u001b[39mtoEqual([])\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                                                             \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 135 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(bad\u001b[33m,\u001b[39m \u001b[32m`${s.id}: page shows \"${bad}\"`\u001b[39m)\u001b[33m.\u001b[39mtoBeUndefined()\u001b[33m;\u001b[39m\n \u001b[90m 136 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(h1\u001b[33m,\u001b[39m \u001b[32m`${s.id}: no <h1> / level-1 heading`\u001b[39m)\u001b[33m.\u001b[39mtoBeGreaterThan(\u001b[35m0\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 137 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(failedApi\u001b[33m,\u001b[39m \u001b[32m`${s.id}: API 5xx`\u001b[39m)\u001b[33m.\u001b[39mtoEqual([])\u001b[33m;\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 93,
+                            "line": 134
+                          },
+                          "message": "Error: W22 Collector today: missing required elements at http://localhost:5173/lab/collector\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 7\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/Home visits|collections/i\",\u001b[39m\n\u001b[31m+   \"/Collected/i\",\u001b[39m\n\u001b[31m+   \"/Next stop|NEXT STOP/i\",\u001b[39m\n\u001b[31m+   \"/Navigate/i\",\u001b[39m\n\u001b[31m+   \"/On the way|Collected|Arrived/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  132 |\n  133 |       if (s.as) await context.storageState({ path: sf }).catch(() => {});\n> 134 |       expect.soft(missing, `${s.id} ${s.name}: missing required elements at ${page.url()}`).toEqual([]);\n      |                                                                                             ^\n  135 |       expect.soft(bad, `${s.id}: page shows \"${bad}\"`).toBeUndefined();\n  136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:134:93"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 61,
+                            "line": 136
+                          },
+                          "message": "Error: W22: no <h1> / level-1 heading\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: > \u001b[32m0\u001b[39m\nReceived:   \u001b[31m0\u001b[39m\n\n  134 |       expect.soft(missing, `${s.id} ${s.name}: missing required elements at ${page.url()}`).toEqual([]);\n  135 |       expect.soft(bad, `${s.id}: page shows \"${bad}\"`).toBeUndefined();\n> 136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n      |                                                             ^\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n  138 |       expect.soft(consoleErrors.slice(0, 5), `${s.id}: console errors`).toEqual([]);\n  139 |       if (s.action) {\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:136:61"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 73,
+                            "line": 138
+                          },
+                          "message": "Error: W22: console errors\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 5\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n> 138 |       expect.soft(consoleErrors.slice(0, 5), `${s.id}: console errors`).toEqual([]);\n      |                                                                         ^\n  139 |       if (s.action) {\n  140 |         const a = s.action;\n  141 |         for (const f of a.fill ?? []) await fillField(page, f.label, f.value);\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:138:73"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-18T10:26:38.348Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W22-web-W22-Collector--b651c-2-renders-required-elements-web/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W22-web-W22-Collector--b651c-2-renders-required-elements-web/error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W22-web-W22-Collector--b651c-2-renders-required-elements-web/trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                        "column": 93,
+                        "line": 134
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "d607a65931609c7e76e1-99f8156c446ddbadacc4",
+              "file": "../harness.ts",
+              "line": 110,
+              "column": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "web/W99.spec.ts",
+      "file": "web/W99.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "web W99 Not found",
+          "file": "../harness.ts",
+          "line": 105,
+          "column": 8,
+          "specs": [
+            {
+              "title": "W99 renders required elements",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "web",
+                  "projectName": "web",
+                  "results": [
+                    {
+                      "workerIndex": 16,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 10639,
+                      "error": {
+                        "message": "Error: W99 Not found: missing required elements at http://localhost:5173/no-such-page\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 3\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/not found/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m",
+                        "stack": "Error: W99 Not found: missing required elements at http://localhost:5173/no-such-page\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 3\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/not found/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:134:93",
+                        "location": {
+                          "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                          "column": 93,
+                          "line": 134
+                        },
+                        "snippet": " \u001b[90m 132 |\u001b[39m\n \u001b[90m 133 |\u001b[39m       \u001b[36mif\u001b[39m (s\u001b[33m.\u001b[39mas) \u001b[36mawait\u001b[39m context\u001b[33m.\u001b[39mstorageState({ path\u001b[33m:\u001b[39m sf })\u001b[33m.\u001b[39mcatch(() \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 134 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(missing\u001b[33m,\u001b[39m \u001b[32m`${s.id} ${s.name}: missing required elements at ${page.url()}`\u001b[39m)\u001b[33m.\u001b[39mtoEqual([])\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                                                             \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 135 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(bad\u001b[33m,\u001b[39m \u001b[32m`${s.id}: page shows \"${bad}\"`\u001b[39m)\u001b[33m.\u001b[39mtoBeUndefined()\u001b[33m;\u001b[39m\n \u001b[90m 136 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(h1\u001b[33m,\u001b[39m \u001b[32m`${s.id}: no <h1> / level-1 heading`\u001b[39m)\u001b[33m.\u001b[39mtoBeGreaterThan(\u001b[35m0\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 137 |\u001b[39m       expect\u001b[33m.\u001b[39msoft(failedApi\u001b[33m,\u001b[39m \u001b[32m`${s.id}: API 5xx`\u001b[39m)\u001b[33m.\u001b[39mtoEqual([])\u001b[33m;\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 93,
+                            "line": 134
+                          },
+                          "message": "Error: W99 Not found: missing required elements at http://localhost:5173/no-such-page\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 3\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"/not found/i\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  132 |\n  133 |       if (s.as) await context.storageState({ path: sf }).catch(() => {});\n> 134 |       expect.soft(missing, `${s.id} ${s.name}: missing required elements at ${page.url()}`).toEqual([]);\n      |                                                                                             ^\n  135 |       expect.soft(bad, `${s.id}: page shows \"${bad}\"`).toBeUndefined();\n  136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:134:93"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 61,
+                            "line": 136
+                          },
+                          "message": "Error: W99: no <h1> / level-1 heading\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: > \u001b[32m0\u001b[39m\nReceived:   \u001b[31m0\u001b[39m\n\n  134 |       expect.soft(missing, `${s.id} ${s.name}: missing required elements at ${page.url()}`).toEqual([]);\n  135 |       expect.soft(bad, `${s.id}: page shows \"${bad}\"`).toBeUndefined();\n> 136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n      |                                                             ^\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n  138 |       expect.soft(consoleErrors.slice(0, 5), `${s.id}: console errors`).toEqual([]);\n  139 |       if (s.action) {\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:136:61"
+                        },
+                        {
+                          "location": {
+                            "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                            "column": 73,
+                            "line": 138
+                          },
+                          "message": "Error: W99: console errors\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 3\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   \"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\n  136 |       expect.soft(h1, `${s.id}: no <h1> / level-1 heading`).toBeGreaterThan(0);\n  137 |       expect.soft(failedApi, `${s.id}: API 5xx`).toEqual([]);\n> 138 |       expect.soft(consoleErrors.slice(0, 5), `${s.id}: console errors`).toEqual([]);\n      |                                                                         ^\n  139 |       if (s.action) {\n  140 |         const a = s.action;\n  141 |         for (const f of a.fill ?? []) await fillField(page, f.label, f.value);\n    at /home/claude/urbanhealth/next/e2e/ui/harness.ts:138:73"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-18T10:26:39.798Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W99-web-W99-Not-found-W99-renders-required-elements-web/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W99-web-W99-Not-found-W99-renders-required-elements-web/error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "/home/claude/urbanhealth/next/e2e/test-results/web-W99-web-W99-Not-found-W99-renders-required-elements-web/trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
+                        "column": 93,
+                        "line": 134
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "6dc6a4dd8a694fd21901-f72e0899264beabb2359",
+              "file": "../harness.ts",
+              "line": 110,
+              "column": 5
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-18T10:25:14.995Z",
+    "duration": 103141.193,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 17,
+    "flaky": 0
+  }
+}

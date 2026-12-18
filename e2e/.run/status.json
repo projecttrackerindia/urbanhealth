@@ -1,0 +1,11 @@
+{
+ "db": "up (DATABASE_URL=postgresql://uh@127.0.0.1:54329/uh  REDIS_URL=redis://127.0.0.1:63790)",
+ "migrate": "ok",
+ "seed": "ok",
+ "api": "up at http://localhost:4010/v1",
+ "web (real)": "up at http://localhost:5273/",
+ "admin (real)": "up at http://localhost:5274/",
+ "site (real)": "up at http://localhost:4421/",
+ "mobile (real)": "up at http://localhost:8181/",
+ "ui real run": "exit 1 (log e2e/.run/ui-real.log)"
+}

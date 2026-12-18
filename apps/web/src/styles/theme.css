@@ -297,7 +297,9 @@ table.dt th.sortable button:focus-visible { box-shadow: var(--focus); border-rad
   .mobile-top { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: var(--sidebar-grad); color: #fff; position: sticky; top: 0; z-index: 30; }
   .mobile-top button { background: rgba(255,255,255,.12); color: #fff; border: 0; border-radius: 12px; height: 44px; min-width: 44px; font-weight: 800; }
   .main { padding: 16px 14px 32px; }
-  .toasts { top: 72px; left: 12px; right: 12px; max-width: none; }
+  .toasts { top: 64px; left: 0; right: 0; max-width: none; gap: 0; }
+  .toast { border-radius: 0; padding: 8px 14px; font-size: 13px; font-weight: 700; box-shadow: 0 8px 16px -10px rgba(10, 27, 90, .5); align-items: center; }
+  .toast button { font-size: 14px; padding: 0 4px; }
   .grid-2, .grid-3, .grid-4, .grid-5 { grid-template-columns: minmax(0, 1fr); }
   .grid-4.keep, .grid-3.keep { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .week { grid-template-columns: minmax(0, 1fr); }
