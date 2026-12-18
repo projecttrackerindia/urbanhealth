@@ -137,7 +137,7 @@ export const prescription = (p: W.WPrescription): V.Prescription => ({
   provider: p.provider, hospital: { id: p.hospital.id, name: p.hospital.name }, patient: { id: p.patient.id, name: p.patient.name },
 });
 
-const KINDS: V.NotificationKind[] = ['booking_confirmed', 'reminder', 'video_room_open', 'collector_on_way', 'report_ready', 'prescription_ready', 'refund_sent', 'booking_cancelled_by_clinic', 'follow_up_due'];
+const KINDS: V.NotificationKind[] = ['booking_confirmed', 'reminder', 'video_room_open', 'collector_on_way', 'collector_arrived', 'report_ready', 'prescription_ready', 'refund_sent', 'booking_cancelled_by_clinic', 'follow_up_due'];
 export const notification = (n: W.WNotification): V.AppNotification => ({
   id: n.id, kind: KINDS.includes(n.kind as V.NotificationKind) ? (n.kind as V.NotificationKind) : 'general', title: n.title, body: n.body,
   data: (n.data ?? {}) as V.AppNotification['data'], readAt: n.readAt, sentAt: n.createdAt,

@@ -16,7 +16,7 @@ import { colors } from '@/theme/tokens';
 import { t } from '@/strings';
 
 const iconFor = (k: AppNotification['kind']) =>
-  k === 'collector_on_way' || k === 'report_ready' ? (k === 'report_ready' ? 'file' : 'lab') : k === 'refund_sent' ? 'refund' : k === 'follow_up_due' || k === 'reminder' ? 'clock' : 'calendar';
+  k === 'collector_on_way' || k === 'collector_arrived' || k === 'report_ready' ? (k === 'report_ready' ? 'file' : 'lab') : k === 'refund_sent' ? 'refund' : k === 'follow_up_due' || k === 'reminder' ? 'clock' : 'calendar';
 
 export default function Notifications() {
   const q = useNotifications();

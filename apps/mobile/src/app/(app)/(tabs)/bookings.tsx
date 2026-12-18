@@ -72,7 +72,7 @@ function UpcomingItem({ b }: { b: BookingSummary }) {
           </View>
         </Row>
         {roomOpen ? <Button title={t.bookings.waitingRoom} variant="muted" size="sm" onPress={() => router.push(`/booking/${b.id}/video`)} testID={`waiting-${b.id}`} />
-          : b.type === 'lab' && b.mode === 'home' && ['collector_assigned', 'collector_on_way'].includes(b.status) ? <Button title={t.bookings.track} variant="muted" size="sm" onPress={() => router.push(`/booking/${b.id}`)} /> : null}
+          : b.type === 'lab' && b.mode === 'home' && ['collector_assigned', 'collector_on_way', 'collector_arrived'].includes(b.status) ? <Button title={t.bookings.track} variant="muted" size="sm" onPress={() => router.push(`/booking/${b.id}`)} /> : null}
       </Row>
       {showStatus ? <Badge label={STATUS_LABEL[b.status]} tone={statusTone(b.status)} /> : null}
     </Card>

@@ -127,9 +127,9 @@ export const t = {
   },
   track: {
     title: 'Home sample collection', arriving: 'Arriving in', mins: (n: number) => `${n} mins`, slot: (s: string) => `Slot ${s}`, verified: 'ID verified',
-    call: 'Call collector', fastTitle: 'Keep fasting until the sample is taken', fastSub: (h: number) => `Water is fine · ${h} hours needed`,
+    call: 'Call collector', arrived: 'Collector is here', arrivedSub: 'Please keep your ID ready', atDoor: 'AT YOUR DOOR', fastTitle: 'Keep fasting until the sample is taken', fastSub: (h: number) => `Water is fine · ${h} hours needed`,
     reportEta: 'usually within 24 hours', help: 'Get help', mapLabel: 'Map with the collector on the way to your home',
-    steps: { confirmed: 'Confirmed', collector_assigned: 'Collector assigned', collector_on_way: 'On the way', sample_collected: 'Sample collected', processing: 'At the lab', report_ready: 'Report ready', checked_in: 'Checked in at the lab' },
+    steps: { confirmed: 'Confirmed', collector_assigned: 'Collector assigned', collector_on_way: 'On the way', collector_arrived: 'Collector arrived', sample_collected: 'Sample collected', processing: 'At the lab', report_ready: 'Report ready', checked_in: 'Checked in at the lab' },
   },
   reports: {
     title: 'Reports', prescriptions: 'Prescriptions', ready: 'Ready', processing: 'Processing', inRange: 'In usual range', discuss: 'To discuss with a doctor',

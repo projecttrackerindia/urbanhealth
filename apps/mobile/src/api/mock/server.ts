@@ -456,10 +456,11 @@ export function createMockServer(opts: MockOptions = {}) {
   });
 
   // Home and discovery
-  const UPCOMING: BookingStatus[] = ['pending_payment', 'confirmed', 'checked_in', 'with_doctor', 'waiting_room', 'in_call', 'collector_assigned', 'collector_on_way', 'sample_collected', 'processing'];
+  const UPCOMING: BookingStatus[] = ['pending_payment', 'confirmed', 'checked_in', 'with_doctor', 'waiting_room', 'in_call', 'collector_assigned', 'collector_on_way', 'collector_arrived', 'sample_collected', 'processing'];
+  const HOME_UPCOMING: BookingStatus[] = UPCOMING.filter((s) => s !== 'sample_collected' && s !== 'processing');
   on('GET', '/home', (c) => {
     const u = userOf(c);
-    const upcoming = db.bookings.filter((b) => b.customerId === u.id && new Date(b.endsAt).getTime() >= now().getTime() && UPCOMING.slice(0, 8).includes(b.status))
+    const upcoming = db.bookings.filter((b) => b.customerId === u.id && new Date(b.endsAt).getTime() >= now().getTime() && HOME_UPCOMING.includes(b.status))
       .sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
     const pref = db.dietPrefs.get(u.id);
     const v = S.dietVideos[0];

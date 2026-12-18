@@ -156,11 +156,13 @@ describe('mock backend: booking state machine (CONTRACT §5, §6)', () => {
     const { server, api } = await signedIn();
     expect(() => server.advance('bk_l210', 'processing', 'collector')).toThrow(); // must collect first
     expect(() => server.advance('bk_l210', 'sample_collected', 'doctor')).toThrow(); // wrong role
+    server.advance('bk_l210', 'collector_arrived', 'collector');
     server.advance('bk_l210', 'sample_collected', 'collector');
     server.advance('bk_l210', 'processing', 'lab_staff');
     server.advance('bk_l210', 'report_ready', 'lab_staff');
     const b = await api.bookings.get('bk_l210');
-    expect(b.events.map((e) => e.to)).toEqual(['pending_payment', 'confirmed', 'collector_assigned', 'collector_on_way', 'sample_collected', 'processing', 'report_ready']);
+    expect(b.events.map((e) => e.to)).toEqual(['pending_payment', 'confirmed', 'collector_assigned', 'collector_on_way', 'collector_arrived', 'sample_collected', 'processing', 'report_ready']);
+    expect(() => server.advance('bk_l205', 'collector_arrived', 'collector')).toThrow(); // lab visits have no collector steps
     const past = await api.bookings.list('past');
     expect(past.items.some((x) => x.id === 'bk_l210')).toBe(true);
   });

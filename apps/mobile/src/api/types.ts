@@ -169,7 +169,7 @@ export type Prescription = {
 
 // ── Notifications ────────────────────────────────────────────────────
 export type NotificationKind =
-  | 'booking_confirmed' | 'reminder' | 'video_room_open' | 'collector_on_way' | 'report_ready' | 'prescription_ready'
+  | 'booking_confirmed' | 'reminder' | 'video_room_open' | 'collector_on_way' | 'collector_arrived' | 'report_ready' | 'prescription_ready'
   | 'refund_sent' | 'booking_cancelled_by_clinic' | 'follow_up_due' | 'general';
 export type AppNotification = {
   id: ID; kind: NotificationKind; title: string; body: string;

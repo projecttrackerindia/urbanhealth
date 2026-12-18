@@ -162,11 +162,12 @@ function LabTracking({ b, refetch, refreshing }: { b: Booking; refetch: () => vo
   const { canCancel, canReschedule } = useActions(b);
   const home = b.mode === 'home';
   const onWay = b.status === 'collector_on_way';
+  const arrived = b.status === 'collector_arrived';
   const fasting = b.fastingHours ?? 0;
   const slot = `${fmtTime(b.startsAt).replace(':00', '')} to ${fmtTime(b.endsAt).replace(':00', '')}`;
   const steps = buildTimeline(b, {
     ...t.track.steps,
-    sample_collected: b.status === 'collector_on_way' || b.status === 'collector_assigned' ? `${t.track.steps.sample_collected} · tubes barcoded` : t.track.steps.sample_collected,
+    sample_collected: ['collector_assigned', 'collector_on_way', 'collector_arrived'].includes(b.status) ? `${t.track.steps.sample_collected} · tubes barcoded` : t.track.steps.sample_collected,
     report_ready: isTerminal(b.status) ? t.track.steps.report_ready : `${t.track.steps.report_ready} · ${t.track.reportEta}`,
   });
 
@@ -180,17 +181,18 @@ function LabTracking({ b, refetch, refreshing }: { b: Booking; refetch: () => vo
         </View>
         <View style={{ width: 44 }} />
       </Row>
-      {home && onWay ? (
+      {home && (onWay || arrived) ? (
         <View style={{ height: 150, borderRadius: radius.xxl, overflow: 'hidden', backgroundColor: '#E8EDF6' }}>
           <Svg width="100%" height={150} viewBox="0 0 358 150" accessibilityRole="image" accessibilityLabel={t.track.mapLabel}>
             <Path d="M0 40h358M0 118h358M60 0v150M200 0v150M300 0v150" stroke="#FFFFFF" strokeWidth={14} />
             <Path d="M214 60h110v50H214z" fill="#D3ECDD" />
             <Path d="M80 112l114 6 2-74 104-6" stroke={colors.greenIcon} strokeOpacity={0.18} strokeWidth={12} strokeLinecap="round" strokeLinejoin="round" fill="none" />
             <Path d="M80 112l114 6 1-42" stroke={colors.greenIcon} strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-            <Path d="M195 76l1-32 104-6" stroke={colors.greenIcon} strokeWidth={4} strokeLinecap="round" strokeDasharray="1 9" fill="none" />
-            <Circle cx={195} cy={76} r={18} fill="#19B45F" fillOpacity={0.2} />
-            <Circle cx={195} cy={76} r={9} fill={colors.greenIcon} stroke="#FFFFFF" strokeWidth={3} />
-            <Circle cx={300} cy={38} r={11} fill={colors.orange} stroke="#FFFFFF" strokeWidth={3} />
+            {arrived ? <Path d="M195 76l1-32 104-6" stroke={colors.greenIcon} strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+              : <Path d="M195 76l1-32 104-6" stroke={colors.greenIcon} strokeWidth={4} strokeLinecap="round" strokeDasharray="1 9" fill="none" />}
+            <Circle cx={arrived ? 300 : 195} cy={arrived ? 38 : 76} r={18} fill="#19B45F" fillOpacity={0.2} />
+            <Circle cx={arrived ? 300 : 195} cy={arrived ? 38 : 76} r={9} fill={colors.greenIcon} stroke="#FFFFFF" strokeWidth={3} />
+            {!arrived ? <Circle cx={300} cy={38} r={11} fill={colors.orange} stroke="#FFFFFF" strokeWidth={3} /> : null}
           </Svg>
           <View style={{ position: 'absolute', right: 12, bottom: 12, paddingVertical: 4, paddingHorizontal: 10, borderRadius: 9, backgroundColor: colors.navy }}>
             <Txt v="overline" c="#FFFFFF" style={{ letterSpacing: 0.6 }}>HOME</Txt>
@@ -199,7 +201,10 @@ function LabTracking({ b, refetch, refreshing }: { b: Booking; refetch: () => vo
       ) : null}
       <Row justify="space-between" align="flex-end">
         <View>
-          {home && onWay && b.collector?.etaMin ? (<>
+          {home && arrived ? (<>
+            <Txt v="caption" w={700} c="#FFFFFF" style={{ letterSpacing: 1.2 }}>{t.track.atDoor}</Txt>
+            <Txt v="h2" c="#FFFFFF" accessibilityLiveRegion="polite" testID="arrived">{t.track.arrived}</Txt>
+          </>) : home && onWay && b.collector?.etaMin ? (<>
             <Txt v="caption" w={700} c="#FFFFFF" style={{ letterSpacing: 1.2 }}>{t.track.arriving.toUpperCase()}</Txt>
             <Txt v="hero" size={34} c="#FFFFFF" accessibilityLiveRegion="polite" testID="eta">{t.track.mins(b.collector.etaMin)}</Txt>
           </>) : (<>

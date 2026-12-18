@@ -161,6 +161,8 @@ export const seedBookingSpecs: SeedBookingSpec[] = [
   { id: 'bk_4502', code: 'B4502', type: 'doctor', mode: 'clinic', status: 'confirmed', patientId: 'pt_priya', providerId: 'pr_anil', hospitalId: 'h_periyar', startsInMin: D + 120, durationMin: 30, history: ['pending_payment', 'confirmed'], tokenNo: 7 },
   { id: 'bk_l210', code: 'L210', type: 'lab', mode: 'home', status: 'collector_on_way', patientId: 'pt_priya', labTestIds: ['lt_fbc'], hospitalId: 'h_cochinlab', startsInMin: 15, durationMin: 60, addressId: 'ad_home',
     history: ['pending_payment', 'confirmed', 'collector_assigned', 'collector_on_way'], collector: { name: 'Suresh Kumar', phone: '+919847012345', eta: 8 } },
+  { id: 'bk_l212', code: 'L212', type: 'lab', mode: 'home', status: 'collector_arrived', patientId: 'pt_lakshmi', labTestIds: ['lt_dm'], hospitalId: 'h_cochinlab', startsInMin: -10, durationMin: 60, addressId: 'ad_parents',
+    history: ['pending_payment', 'confirmed', 'collector_assigned', 'collector_on_way', 'collector_arrived'], collector: { name: 'Anitha Joseph', phone: '+919895066778', eta: 0 } },
   { id: 'bk_4519', code: 'B4519', type: 'doctor', mode: 'video', status: 'confirmed', patientId: 'pt_priya', providerId: 'pr_meera', hospitalId: 'h_malabar', startsInMin: 9, durationMin: 15, history: ['pending_payment', 'confirmed'] },
   { id: 'bk_d088', code: 'D0088', type: 'diet', mode: 'video', status: 'confirmed', patientId: 'pt_priya', providerId: 'pr_neha', hospitalId: 'h_nourish', startsInMin: 4 * D + 300, durationMin: 30, history: ['pending_payment', 'confirmed'] },
   { id: 'bk_4410', code: 'B4410', type: 'doctor', mode: 'clinic', status: 'completed', patientId: 'pt_priya', providerId: 'pr_anil', hospitalId: 'h_periyar', startsInMin: -16 * D, durationMin: 30, history: ['pending_payment', 'confirmed', 'checked_in', 'with_doctor', 'completed'], tokenNo: 3 },
@@ -194,6 +196,7 @@ export const seedReports: (Omit<MockLabReport, 'releasedAt'> & { offsetMin: numb
 ];
 
 export const seedNotifications: (Omit<AppNotification, 'sentAt' | 'readAt'> & { offsetMin: number; read: boolean })[] = [
+  { id: 'nt_0', kind: 'collector_arrived', title: 'Collector has arrived', body: "Anitha Joseph is at your parents' home for your mother's diabetes panel.", data: { path: '/booking/bk_l212', bookingId: 'bk_l212' }, offsetMin: -2, read: false },
   { id: 'nt_1', kind: 'collector_on_way', title: 'Collector arriving in 8 mins', body: 'Suresh Kumar is on the way for your full body checkup.', data: { path: '/booking/bk_l210', bookingId: 'bk_l210' }, offsetMin: -5, read: false },
   { id: 'nt_2', kind: 'booking_confirmed', title: 'Booking confirmed', body: 'Dr. Anil Kurian, tomorrow. Details also sent on WhatsApp.', data: { path: '/booking/bk_4502', bookingId: 'bk_4502' }, offsetMin: -50, read: false },
   { id: 'nt_3', kind: 'report_ready', title: 'Report ready', body: 'Your full body checkup report is in the app.', data: { path: '/reports', reportId: 'rp_l198' }, offsetMin: -D, read: true },
