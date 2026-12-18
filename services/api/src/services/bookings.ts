@@ -6,7 +6,7 @@ import { AppError, badRequest, conflict, forbidden, notFound, unprocessable } fr
 import { withTx, type Effects } from '../lib/effects.js';
 import type { Actor } from '../lib/auth.js';
 import { clock } from '../lib/clock.js';
-import { istDate, istDayBounds } from '../lib/time.js';
+import { istDate, istDayBounds, istWeekday } from '../lib/time.js';
 import { getSetting, refundWindows } from './settings.js';
 import { labSlotKey, labSlots, providerSlotKey, providerSlots, invalidateSlots, LIVE_STATUSES, type Slot } from './slots.js';
 import { transition, applySideEffects } from './transition.js';
@@ -122,10 +122,7 @@ async function insertBooking(tx: Tx, fx: Effects, customerId: string, i: Booking
   if (taken >= r.slot.capacity) throw conflict('slot_full', 'Sorry, that slot was just taken. Please pick another time.');
   const startsAt = new Date(r.slot.startsAt);
   let tokenNo: number | null = null;
-  if (i.mode === 'clinic' && r.providerId) {
-    const { from, to } = istDayBounds(istDate(startsAt));
-    tokenNo = (await tx.booking.count({ where: { providerId: r.providerId, startsAt: { gte: from, lt: to }, mode: 'clinic' } })) + 1;
-  }
+  if (i.mode === 'clinic' && r.providerId) tokenNo = await nextToken(tx, r.providerId, startsAt);
   const immediate = q.totalPaise === 0 || i.payMode === 'at_clinic';
   const status = immediate ? 'confirmed' : 'pending_payment';
   const booking = await tx.booking.create({
@@ -315,3 +312,48 @@ export function assertCustomerOwns(a: Actor, b: Booking) {
 }
 
 export { DEFAULTS, forbidden };
+
+/** Next clinic token for a provider's day, under its own advisory lock so tokens never repeat. */
+async function nextToken(tx: Tx, providerId: string, startsAt: Date) {
+  const date = istDate(startsAt);
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`token:${providerId}:${date}`}, 0))`;
+  const { from, to } = istDayBounds(date);
+  return (await tx.booking.count({ where: { providerId, startsAt: { gte: from, lt: to }, mode: 'clinic' } })) + 1;
+}
+
+/**
+ * Front-desk overbooking: a walk-in added today even when the slot is full. Skips slot capacity, takes the next
+ * token, is marked `isExtra`, and is paid at the clinic.
+ */
+export async function createExtraBooking(a: Actor, customerId: string, i: { providerId: string; patientId: string; startsAt?: string; notes?: string }) {
+  const p = await prisma.provider.findUnique({ where: { id: i.providerId }, include: { hospital: true } });
+  if (!p || p.status === 'inactive') throw notFound('Provider');
+  if (p.hospital.status !== 'live') throw unprocessable('provider_unavailable', 'This clinic is not taking bookings');
+  const now = clock.now();
+  const startsAt = i.startsAt ? new Date(i.startsAt) : new Date(Math.ceil(now.getTime() / 60_000) * 60_000);
+  if (Number.isNaN(startsAt.getTime()) || istDate(startsAt) !== istDate(now)) throw unprocessable('extra_today_only', 'Extra tokens are for today only', 'startsAt');
+  const schedule = await prisma.schedule.findFirst({ where: { providerId: p.id, mode: 'clinic', weekday: istWeekday(istDate(now)) } });
+  const minutes = schedule?.slotMinutes ?? 15;
+  await assertPatient(customerId, i.patientId);
+  const followUp = await freeFollowUpOf(prisma, p.id, i.patientId, startsAt);
+  const q = moneyQuote(p.clinicFeePaise, { payMode: 'at_clinic', freeFollowUp: !!followUp });
+  return withTx(async (tx, fx) => {
+    const tokenNo = await nextToken(tx, p.id, startsAt);
+    const type: BookingType = p.kind === 'dietitian' ? 'diet' : 'doctor';
+    const b = await tx.booking.create({
+      data: {
+        code: await nextCode(tx, type), type, mode: 'clinic', patientId: i.patientId, customerId, hospitalId: p.hospitalId, branchId: schedule?.branchId ?? null,
+        providerId: p.id, startsAt, endsAt: new Date(startsAt.getTime() + minutes * 60_000), status: 'confirmed', payMode: 'at_clinic',
+        feePaise: q.feePaise, platformFeePaise: 0, discountPaise: 0, totalPaise: q.totalPaise, notes: i.notes ?? 'Walk-in (extra token)',
+        followUpOfId: followUp, tokenNo, isExtra: true, slotKey: `extra:${p.id}:${startsAt.toISOString()}:${tokenNo}`, slotExclusive: false, createdAt: now,
+      },
+    });
+    await tx.bookingEvent.create({ data: { bookingId: b.id, from: null, to: 'confirmed', actorUserId: a.userId, actorRole: a.role, reason: 'extra token (walk-in)', at: now } });
+    await applySideEffects(tx, fx, b, b, a, {});
+    const owner = await tx.user.findUniqueOrThrow({ where: { id: customerId }, select: { shareReportsConsent: true } });
+    if (owner.shareReportsConsent) {
+      await tx.shareGrant.upsert({ where: { patientId_providerId_scope: { patientId: i.patientId, providerId: p.id, scope: 'reports' } }, create: { patientId: i.patientId, providerId: p.id }, update: { expiresAt: null } });
+    }
+    return b;
+  });
+}

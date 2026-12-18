@@ -9,7 +9,7 @@ import { clock } from '../lib/clock.js';
  * and tax (GST / TCS / TDS payable). For every booking, the entries sum to what the gateway holds for it:
  * captured − refunded. Moves between books always net to zero.
  */
-type Row = { account: LedgerAccount; kind: LedgerKind; amountPaise: number; memo?: string };
+type Row = { account: LedgerAccount; kind: LedgerKind; amountPaise: number; memo?: string; method?: string };
 
 /** TCS applies only to taxable supplies; doctor, diagnostic and dietitian fees are exempt healthcare. */
 export const isTaxableSupply = (_b: Pick<Booking, 'type'>) => false;
@@ -46,10 +46,10 @@ export async function recordCapture(tx: Tx, b: Booking, h: Pick<Hospital, 'commi
 }
 
 /** Pay-at-clinic: the hospital holds the cash, so it owes commission + GST, recovered from the next payout. */
-export async function recordPaidAtClinic(tx: Tx, b: Booking, h: Pick<Hospital, 'commissionBps'>) {
+export async function recordPaidAtClinic(tx: Tx, b: Booking, h: Pick<Hospital, 'commissionBps'>, method: 'cash' | 'upi' | 'card' = 'cash') {
   const fee = b.feePaise - b.discountPaise;
   const s = partnerSplit(fee, { commissionBps: h.commissionBps, taxable: isTaxableSupply(b), tdsBps: 0 });
-  await write(tx, b, [...splitRows(fee, s, false), { account: 'partner', kind: 'adjustment', amountPaise: -fee, memo: 'collected at clinic' }]);
+  await write(tx, b, [...splitRows(fee, s, false), { account: 'partner', kind: 'adjustment', amountPaise: -fee, memo: `collected at clinic (${method})`, method }]);
 }
 
 /** Refund: allocate to the fee first, then the platform fee; re-derive the split on what is left. */

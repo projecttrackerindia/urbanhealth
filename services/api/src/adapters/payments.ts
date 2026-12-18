@@ -11,7 +11,23 @@ export interface PaymentGateway {
   createTransfer(i: { paymentId: string; account: string; amountPaise: number; onHold: boolean }): Promise<{ transferId: string }>;
   releaseTransfer(transferId: string): Promise<void>;
   payout(i: { account: string; amountPaise: number; reference: string }): Promise<{ transferId: string; utr: string }>;
+  /**
+   * Create (or update the bank of) a Razorpay Route linked account. Bank details pass straight through and are never
+   * stored or logged by the API.
+   */
+  upsertLinkedAccount(i: LinkedAccountInput): Promise<{ accountId: string }>;
 }
+
+export type LinkedAccountInput = {
+  existingAccountId?: string | null;
+  reference: string;
+  legalName: string;
+  email: string;
+  phone: string;
+  pan?: string | null;
+  gstin?: string | null;
+  bank: { accountHolder: string; accountNumber: string; ifsc: string };
+};
 
 export function signWebhook(body: string, secret: string): string {
   return crypto.createHmac('sha256', secret).update(body).digest('hex');
@@ -47,6 +63,13 @@ export class FakeGateway implements PaymentGateway {
   async createTransfer(i: { paymentId: string; account: string; amountPaise: number; onHold: boolean }) { this.calls.push({ op: 'transfer', args: i }); return { transferId: this.id('trf') }; }
   async releaseTransfer(transferId: string) { this.calls.push({ op: 'release', args: transferId }); }
   async payout(i: { account: string; amountPaise: number; reference: string }) { this.calls.push({ op: 'payout', args: i }); return { transferId: this.id('trf'), utr: `UTR${crypto.randomInt(1e9, 9e9)}` }; }
+  failLinking = false;
+  async upsertLinkedAccount(i: LinkedAccountInput) {
+    // Record only non-sensitive facts so tests can prove the full number never leaves this call.
+    this.calls.push({ op: 'linked_account', args: { reference: i.reference, existing: i.existingAccountId ?? null, last4: i.bank.accountNumber.slice(-4), ifsc: i.bank.ifsc } });
+    if (this.failLinking) throw new Error('linked account rejected');
+    return { accountId: i.existingAccountId ?? `acc_fake${crypto.createHash('sha256').update(i.reference).digest('hex').slice(0, 10)}` };
+  }
 }
 
 export class RazorpayGateway implements PaymentGateway {
@@ -70,6 +93,21 @@ export class RazorpayGateway implements PaymentGateway {
   }
   async releaseTransfer(transferId: string) {
     await this.rp.transfers.edit(transferId, { on_hold: 0 });
+  }
+  /** Route linked accounts (v2): account → route product config → settlement bank. Confirm fields with Razorpay before go-live. */
+  async upsertLinkedAccount(i: LinkedAccountInput) {
+    let accountId = i.existingAccountId ?? null;
+    if (!accountId) {
+      const acc = await this.rp.accounts.create({
+        email: i.email, phone: i.phone, type: 'route', reference_id: i.reference.slice(0, 20), legal_business_name: i.legalName,
+        business_type: 'partnership', contact_name: i.bank.accountHolder,
+        legal_info: { ...(i.pan ? { pan: i.pan } : {}), ...(i.gstin ? { gst: i.gstin } : {}) },
+      });
+      accountId = acc.id as string;
+    }
+    const product = await this.rp.products.requestProductConfiguration(accountId, { product_name: 'route', tnc_accepted: true });
+    await this.rp.products.edit(accountId, product.id, { settlements: { account_number: i.bank.accountNumber, ifsc_code: i.bank.ifsc, beneficiary_name: i.bank.accountHolder }, tnc_accepted: true });
+    return { accountId: accountId! };
   }
   async payout(i: { account: string; amountPaise: number; reference: string }) {
     // Route: funds already sit in the linked account; a direct transfer settles adjustments.

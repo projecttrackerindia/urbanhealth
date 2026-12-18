@@ -118,6 +118,7 @@ enum BookingStatus {
   completed
   collector_assigned
   collector_on_way
+  collector_arrived
   sample_collected
   processing
   report_ready
@@ -329,6 +330,9 @@ model Hospital {
   gstin          String?
   pan            String?
   bankAccountRef String?
+  bankName       String?
+  bankLast4      String?
+  bankLinkedAt   DateTime?
   commissionBps  Int            @default(1000)
   city           String
   area           String
@@ -513,6 +517,10 @@ model Booking {
   discountPaise     Int           @default(0)
   totalPaise        Int
   paidAtClinic      Boolean       @default(false)
+  /// cash | upi | card, recorded by the desk at check-in for pay-at-clinic bookings.
+  clinicPayMethod   String?
+  /// Walk-in added past a full slot (front desk overbooking).
+  isExtra           Boolean       @default(false)
   notes             String?
   cancelReason      String?
   cancelledBy       Role?
@@ -624,6 +632,8 @@ model LedgerEntry {
   kind         LedgerKind
   amountPaise  Int
   memo         String?
+  /// Payment method for money collected outside the gateway (cash | upi | card).
+  method       String?
   settlementId String?
   at           DateTime      @default(now())
   booking      Booking?      @relation(fields: [bookingId], references: [id])
@@ -646,6 +656,8 @@ model Settlement {
   tdsPaise        Int
   refundsPaise    Int
   adjustmentsPaise Int             @default(0)
+  /// Pay-at-clinic money the hospital collected itself, by method: { cash, upi, card } in paise.
+  clinicCollections Json           @default("{}")
   netPaise        Int
   bookingCount    Int              @default(0)
   gstin           String?

@@ -12,6 +12,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { paymentText } from './Bookings';
 import { isUhRole, ROLE_LABEL } from '@/lib/perm';
 
+const CH: Record<string, string> = { whatsapp: 'WhatsApp', email: 'Email', push: 'Push', inapp: 'In-app' };
 const ROLE_TEXT: Record<string, string> = { customer: 'Customer', front_desk: 'Front desk', hospital_admin: 'Hospital admin', doctor: 'Doctor', dietitian: 'Dietitian', lab_staff: 'Lab staff', collector: 'Collector', system: 'Automatic' };
 
 export function BookingDetail() {
@@ -95,7 +96,13 @@ export function BookingDetail() {
               <ul className="col" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 8 }}>
                 {d.notifications.map((n) => (
                   <li key={n.id} className="callout" style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-                    <Chip tone={n.channel === 'whatsapp' ? 'green' : n.channel === 'email' ? 'blue' : 'navy'}>{n.channel === 'whatsapp' ? 'WhatsApp' : n.channel}</Chip>
+                    <div className="col" style={{ gap: 4 }}>
+                      {(n.deliveries ?? [{ channel: n.channel, status: 'sent', sentAt: n.sentAt }]).map((x, i) => (
+                        <Chip key={i} tone={x.status === 'failed' ? 'red' : x.status === 'sent' || x.status === 'delivered' ? (x.channel === 'whatsapp' ? 'green' : 'blue') : 'orange'} title={x.lastError ?? undefined}>
+                          {CH[x.channel] ?? x.channel}{x.status !== 'sent' ? ` · ${x.status}` : ''}
+                        </Chip>
+                      ))}
+                    </div>
                     <div style={{ flex: 1 }}><div style={{ fontWeight: 800 }}>{n.title}</div><div className="small muted">{n.body}</div></div>
                     <div className="small muted nowrap">{n.sentAt ? fmtDateTime(n.sentAt) : 'queued'}{n.readAt && ' · read'}</div>
                   </li>

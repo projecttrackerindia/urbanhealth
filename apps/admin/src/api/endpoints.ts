@@ -76,6 +76,7 @@ export const api = {
     rejectDoc: async (id: string, docId: string, note: string) => nPartnerDetail(await call<Raw>('POST', `/admin/partners/${id}/documents/${docId}/reject`, { body: { note } })),
     goLive: async (id: string, reason: string) => nPartnerDetail(await call<Raw>('POST', `/admin/partners/${id}/go-live`, { body: { reason } })),
     resume: async (id: string, reason: string) => nPartnerDetail(await call<Raw>('POST', `/admin/partners/${id}/${MOCK ? 'go-live' : 'resume'}`, { body: { reason } })),
+    reject: async (id: string, reason: string) => nPartnerDetail(await call<Raw>('POST', `/admin/partners/${id}/reject`, { body: { reason } })),
     pause: async (id: string, reason: string) => nPartnerDetail(await call<Raw>('POST', `/admin/partners/${id}/pause`, { body: { reason } })),
     commission: async (id: string, commissionBps: number, reason: string) => nPartnerDetail(await call<Raw>('PATCH', `/admin/partners/${id}/commission`, { body: { commissionBps, reason } })),
     clearReview: async (id: string, reason: string) => nPartnerDetail(await call<Raw>('POST', `/admin/partners/${id}/clear-review`, { body: { reason } })),

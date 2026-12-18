@@ -378,6 +378,7 @@ async function main() {
   await push(book(ctx, { customer: 2, providerId: bDocs[0]!.id, mode: 'clinic', date: today, slot: 0, path: [['checked_in', bdesk]], leadHours: 30 }));
   await push(book(ctx, { customer: 1, tests: [tests[6]!.id], mode: 'home', date: today, slot: 1, path: [['collector_assigned', labS], ['collector_on_way', coll]], leadHours: 30 }));
   await push(book(ctx, { customer: 0, tests: [tests[0]!.id, tests[13]!.id], mode: 'home', date: today, slot: 3, path: [['collector_assigned', labS]], leadHours: 30 }));
+  await push(book(ctx, { customer: 4, patient: 0, tests: [tests[11]!.id], mode: 'home', date: today, slot: 2, path: [['collector_assigned', labS], ['collector_on_way', coll], ['collector_arrived', coll]], leadHours: 30 }));
   await push(book(ctx, { customer: 4, tests: [tests[8]!.id], mode: 'lab_visit', date: today, slot: 2, path: [['checked_in', labS], ['sample_collected', labS]], leadHours: 30 }));
   await push(book(ctx, { customer: 3, tests: [tests[23]!.id], mode: 'lab_visit', date: today, slot: 0, path: [['checked_in', labS], ['sample_collected', labS], ['processing', labS]], leadHours: 30 }));
   await push(book(ctx, { customer: 2, providerId: bDocs[2]!.id, mode: 'clinic', date: today, slot: 3, pay: 'none', justNow: true }).catch(() => made[0]!));

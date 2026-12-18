@@ -295,7 +295,7 @@ export function createMockServer(db: DB = createDb()) {
     alerts.sort((a, b) => (a.severity === b.severity ? a.at.localeCompare(b.at) : a.severity === 'high' ? -1 : 1));
     const stages: [string, BookingStatus[]][] = [
       ['Unpaid', ['pending_payment']], ['Confirmed', ['confirmed']], ['Arrived', ['checked_in', 'waiting_room']],
-      ['In consult', ['with_doctor', 'in_call']], ['Lab running', ['collector_assigned', 'collector_on_way', 'sample_collected', 'processing']],
+      ['In consult', ['with_doctor', 'in_call']], ['Lab running', ['collector_assigned', 'collector_on_way', 'collector_arrived', 'sample_collected', 'processing']],
       ['Done', ['completed', 'report_ready']],
     ];
     const handed = db.messages.filter((m) => m.from === 'system' && m.body.startsWith('Handed') && istDate(m.at) === today).length;
@@ -494,6 +494,15 @@ export function createMockServer(db: DB = createDb()) {
     h.status = 'paused';
     audit(u, 'partner.pause', 'hospital', h.id, { status: 'live' }, { status: 'paused' }, reason);
     return partnerDetail(h.id);
+  });
+  on('POST', '/admin/partners/:id/reject', ({ user, params, body }) => {
+    const u = need(user, 'partners.review');
+    const reason = requireReason(body?.reason);
+    const h = partnerDetail(params.id).hospital;
+    if (h.status !== 'in_review' && h.status !== 'draft') throw new HttpErr(409, 'invalid_state', `Cannot reject a ${h.status} partner.`);
+    const before = h.status; h.status = 'rejected';
+    audit(u, 'partner.reject', 'hospital', h.id, { status: before }, { status: 'rejected' }, reason);
+    return { ...partnerDetail(h.id), rejectReason: reason };
   });
   on('PATCH', '/admin/partners/:id/commission', ({ user, params, body }) => {
     const u = need(user, 'partners.commission');

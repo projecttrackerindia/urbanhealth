@@ -10,6 +10,7 @@ export type NotifyEvent =
   | 'reminder_1h'
   | 'video_room_open'
   | 'collector_on_way'
+  | 'collector_arrived'
   | 'report_ready'
   | 'prescription_ready'
   | 'diet_plan_ready'
@@ -62,6 +63,12 @@ export const TEMPLATES: Record<NotifyEvent, Template> = {
     title: () => 'Collector on the way',
     body: (d) => `${d.collectorName} is on the way and will reach in about ${d.etaMin} min. Booking ${d.code}.`,
     whatsapp: { template: 'uh_collector_on_way', params: (d) => [d.collectorName, String(d.etaMin), d.code] },
+    push: true,
+  },
+  collector_arrived: {
+    title: () => 'Collector has arrived',
+    body: (d) => `${d.collectorName} is at your door for booking ${d.code}. Please keep your ID ready.`,
+    whatsapp: { template: 'uh_collector_arrived', params: (d) => [d.collectorName, d.code] },
     push: true,
   },
   report_ready: {

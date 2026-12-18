@@ -46,6 +46,7 @@ export type Hospital = {
 export type PartnerRow = Pick<Hospital, 'id' | 'name' | 'type' | 'status' | 'city' | 'area' | 'commissionBps'> & {
   reviewFlag: boolean; clinicCancellations7d: number | null; docsVerified: number | null; docsTotal: number | null;
   providers: number; bookings30d: number | null;
+  bankLinked?: boolean | null;
 };
 export type PartnerDetail = {
   hospital: Hospital; documents: PartnerDocument[]; branches: Branch[];
@@ -72,9 +73,12 @@ export type BookingEvent = {
   id: ID; bookingId: ID; from: BookingStatus | null; to: BookingStatus;
   actorUserId: ID | null; actorName: string; actorRole: Role; reason: string | null; at: ISO;
 };
+export type NotificationDelivery = { channel: 'push' | 'whatsapp' | 'email' | 'inapp'; status: string; sentAt: ISO | null; lastError?: string | null };
 export type NotificationSent = {
   id: ID; userId: ID; kind: string; title: string; body: string;
   channel: 'push' | 'whatsapp' | 'email' | 'inapp'; sentAt: ISO | null; readAt: ISO | null;
+  /** One entry per channel the message went out on (real API). */
+  deliveries?: NotificationDelivery[];
 };
 export type BookingRow = {
   id: ID; code: string; type: BookingType; mode: BookingMode; status: BookingStatus;
@@ -109,7 +113,8 @@ export type LiveAlert = {
 };
 export type LiveSnapshot = {
   at: ISO;
-  counts: { today: number; inProgress: number; needAttention: number; completedToday: number; cancelledToday: number; noShowToday: number; grossTodayPaise: number | null; pendingPaymentAll?: number };
+  counts: { today: number; inProgress: number; needAttention: number; completedToday: number; cancelledToday: number; noShowToday: number; grossTodayPaise: number | null; pendingPaymentAll?: number;
+    lateDoctors?: number; paymentFailures24h?: number; clinicCancellations24h?: number };
   byStage: { stage: string; count: number }[];
   alerts: LiveAlert[];
   support: { waitingHuman: number; withHuman: number | null; botResolvedToday: number | null; handedOffToday: number | null };

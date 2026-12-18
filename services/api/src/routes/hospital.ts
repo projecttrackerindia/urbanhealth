@@ -22,6 +22,7 @@ import { statementCsv } from '../services/settlements.js';
 import { bookingDetail } from './bookings.js';
 import { ownsKey } from './files.js';
 import { revokeAllSessions } from '../services/sessions.js';
+import { deps } from '../deps.js';
 
 const admin = requireRoles('hospital_admin');
 const staffRead = requireRoles('hospital_admin', 'front_desk', 'lab_staff');
@@ -57,8 +58,9 @@ async function onboardingState(hospitalId: string) {
     { step: 6, key: 'agreement', title: 'Agreement', done: !!h.agreementAcceptedAt },
   ];
   return {
-    hospital: { id: h.id, name: h.name, slug: h.slug, type: h.type, status: h.status, city: h.city, area: h.area, gstin: h.gstin, pan: h.pan, bankLinked: !!h.bankAccountRef, rejectReason: h.rejectReason, commissionBps: h.commissionBps },
+    hospital: { id: h.id, name: h.name, slug: h.slug, type: h.type, status: h.status, city: h.city, area: h.area, gstin: h.gstin, pan: h.pan, bankLinked: !!h.bankAccountRef, bankName: h.bankName, bankLast4: h.bankLast4, rejectReason: h.rejectReason, commissionBps: h.commissionBps },
     steps,
+    drafts: (ob.drafts ?? {}) as Record<string, unknown>,
     documents: h.documents.map((d) => ({ id: d.id, kind: d.kind, fileName: d.fileName, status: d.status, expiresAt: d.expiresAt?.toISOString() ?? null, note: d.note })),
   };
 }
@@ -84,13 +86,22 @@ export const hospitalRoutes: FastifyPluginAsyncZod = async (app) => {
   // ---------- Onboarding ----------
   app.get('/hospital/onboarding', { onRequest: admin, schema: { tags: ['hospital'] } }, async (req) => onboardingState(requireHospitalId(actor(req))));
 
-  app.put('/hospital/onboarding/:step', { onRequest: admin, schema: { tags: ['hospital'], params: z.object({ step: z.coerce.number().int().min(1).max(6) }), body: z.record(z.string(), z.unknown()) } }, async (req) => {
+  app.put('/hospital/onboarding/:step', { onRequest: admin, schema: { tags: ['hospital'], description: 'Save a step (validated). With ?draft=1 the body is stored as-is for save-for-later and returned in GET /hospital/onboarding `drafts` (bank account numbers are never stored).', params: z.object({ step: z.coerce.number().int().min(1).max(6) }), querystring: z.object({ draft: z.enum(['1', 'true', '0', 'false']).optional() }), body: z.record(z.string(), z.unknown()) } }, async (req) => {
     const a = actor(req);
     const hid = requireHospitalId(a);
     const h = await prisma.hospital.findUniqueOrThrow({ where: { id: hid } });
     if (h.status === 'in_review') throw unprocessable('in_review', 'Your application is being reviewed; changes are locked');
     const ob = { ...((h.onboarding ?? {}) as Record<string, unknown>) };
     const step = req.params.step;
+    const drafts = { ...((ob.drafts ?? {}) as Record<string, unknown>) };
+    if (req.query.draft === '1' || req.query.draft === 'true') {
+      if (JSON.stringify(req.body).length > 20_000) throw badRequest('draft_too_large', 'Draft is too large');
+      drafts[String(step)] = stripBank(req.body);
+      await prisma.hospital.update({ where: { id: hid }, data: { onboarding: { ...ob, drafts } as Prisma.InputJsonValue } });
+      return onboardingState(hid);
+    }
+    delete drafts[String(step)];
+    ob.drafts = drafts;
     const parse = <T extends z.ZodTypeAny>(s: T): z.infer<T> => {
       const r = s.safeParse(req.body);
       if (!r.success) throw badRequest('validation_error', r.error.issues[0]?.message ?? 'Invalid', r.error.issues[0]?.path.join('.'));
@@ -99,7 +110,7 @@ export const hospitalRoutes: FastifyPluginAsyncZod = async (app) => {
     if (step === 1) {
       const d = parse(OnboardingStep1);
       await prisma.$transaction(async (tx) => {
-        await tx.hospital.update({ where: { id: hid }, data: { name: d.name, type: d.type, city: d.city, area: d.area, about: d.about, phone: d.phone, email: d.email, lat: d.lat, lng: d.lng, onboarding: { ...ob, 1: true } } });
+        await tx.hospital.update({ where: { id: hid }, data: { name: d.name, type: d.type, city: d.city, area: d.area, about: d.about, phone: d.phone, email: d.email, lat: d.lat, lng: d.lng, onboarding: { ...ob, 1: true } as Prisma.InputJsonValue } });
         if (d.branch) {
           const first = await tx.branch.findFirst({ where: { hospitalId: hid } });
           const data = { name: d.branch.name, line1: d.branch.line1, line2: d.branch.line2, area: d.branch.area, city: d.branch.city, pincode: d.branch.pincode, lat: d.branch.lat ?? d.lat, lng: d.branch.lng ?? d.lng, phone: d.branch.phone };
@@ -112,22 +123,37 @@ export const hospitalRoutes: FastifyPluginAsyncZod = async (app) => {
       const d = parse(OnboardingStep2);
       for (const doc of d.documents) if (!ownsKey(hid, doc.fileKey)) throw forbidden('That file was not uploaded by your hospital', 'out_of_scope');
       await prisma.partnerDocument.createMany({ data: d.documents.map((x) => ({ hospitalId: hid, kind: x.kind, fileKey: x.fileKey, fileName: x.fileName, expiresAt: x.expiresAt ? new Date(x.expiresAt) : null })) });
-      await prisma.hospital.update({ where: { id: hid }, data: { onboarding: { ...ob, 2: true } } });
+      await prisma.hospital.update({ where: { id: hid }, data: { onboarding: { ...ob, 2: true } as Prisma.InputJsonValue } });
     } else if (step === 3) {
       parse(OnboardingStep3);
-      await prisma.hospital.update({ where: { id: hid }, data: { onboarding: { ...ob, 3: true } } });
+      await prisma.hospital.update({ where: { id: hid }, data: { onboarding: { ...ob, 3: true } as Prisma.InputJsonValue } });
     } else if (step === 4) {
       const d = parse(OnboardingStep4);
-      await prisma.hospital.update({ where: { id: hid }, data: { homePincodes: d.homePincodes, labSlotMinutes: d.labSlotMinutes, labPerSlot: d.labPerSlot, homePerSlot: d.homeCollection ? d.homePerSlot : 0, onboarding: { ...ob, 4: { offersLab: d.offersLab, homeCollection: d.homeCollection } } } });
+      await prisma.hospital.update({ where: { id: hid }, data: { homePincodes: d.homePincodes, labSlotMinutes: d.labSlotMinutes, labPerSlot: d.labPerSlot, homePerSlot: d.homeCollection ? d.homePerSlot : 0, onboarding: { ...ob, 4: { offersLab: d.offersLab, homeCollection: d.homeCollection } } as Prisma.InputJsonValue } });
     } else if (step === 5) {
       const d = parse(OnboardingStep5);
-      await prisma.hospital.update({ where: { id: hid }, data: { gstin: d.gstin, pan: d.pan, bankAccountRef: d.bankAccountRef ?? h.bankAccountRef, onboarding: { ...ob, 5: true } } });
+      const bank: Prisma.HospitalUpdateInput = {};
+      if (d.bank) {
+        const admin = await prisma.user.findUniqueOrThrow({ where: { id: a.userId! } });
+        let linked: { accountId: string };
+        try {
+          linked = await deps().gateway.upsertLinkedAccount({
+            existingAccountId: h.bankAccountRef, reference: h.id, legalName: h.name, email: h.email ?? admin.email ?? `partners+${h.slug}@urbanhealth.in`,
+            phone: h.phone ?? admin.phone ?? '', pan: d.pan, gstin: d.gstin, bank: d.bank,
+          });
+        } catch (e) {
+          req.log.warn({ hospitalId: hid, err: (e as Error).message }, 'linked account failed');
+          throw new AppError(502, 'bank_link_failed', 'We could not link this bank account. Check the details and try again.');
+        }
+        Object.assign(bank, { bankAccountRef: linked.accountId, bankName: bankNameFor(d.bank.ifsc), bankLast4: d.bank.accountNumber.slice(-4), bankLinkedAt: clock.now() });
+      } else if (d.bankAccountRef) bank.bankAccountRef = d.bankAccountRef;
+      await prisma.hospital.update({ where: { id: hid }, data: { gstin: d.gstin, pan: d.pan, ...bank, onboarding: { ...ob, 5: true } as Prisma.InputJsonValue } });
     } else {
       const d = parse(OnboardingStep6);
       const state = await onboardingState(hid);
       const missing = state.steps.filter((s) => s.step < 6 && !s.done).map((s) => s.title);
       if (missing.length) throw new AppError(422, 'onboarding_incomplete', `Finish these first: ${missing.join(', ')}`, undefined, { missing });
-      await prisma.hospital.update({ where: { id: hid }, data: { agreementAcceptedAt: clock.now(), status: 'in_review', rejectReason: null, onboarding: { ...ob, 6: { signatoryName: d.signatoryName } } } });
+      await prisma.hospital.update({ where: { id: hid }, data: { agreementAcceptedAt: clock.now(), status: 'in_review', rejectReason: null, onboarding: { ...ob, 6: { signatoryName: d.signatoryName } } as Prisma.InputJsonValue } });
     }
     await audit(prisma, a, req, `onboarding.step${step}`, 'Hospital', hid, undefined, req.body);
     return onboardingState(hid);
@@ -179,9 +205,9 @@ export const hospitalRoutes: FastifyPluginAsyncZod = async (app) => {
     if (p.hospitalId !== hid) throw forbidden('This belongs to another hospital', 'out_of_scope');
     return p;
   };
-  app.get('/hospital/providers', { onRequest: staffRead, schema: { tags: ['hospital'], querystring: PageQuery.extend({ q: z.string().optional(), kind: z.enum(['doctor', 'dietitian']).optional() }) } }, async (req) => {
+  app.get('/hospital/providers', { onRequest: staffRead, schema: { tags: ['hospital'], querystring: PageQuery.extend({ q: z.string().optional(), kind: z.enum(['doctor', 'dietitian']).optional(), status: z.enum(['active', 'on_leave', 'inactive']).optional() }) } }, async (req) => {
     const hid = requireHospitalId(actor(req));
-    const rows = await prisma.provider.findMany({ where: { hospitalId: hid, kind: req.query.kind, ...(req.query.q ? { name: { contains: req.query.q, mode: 'insensitive' } } : {}) }, orderBy: [{ name: 'asc' }, { id: 'asc' }], ...cursorArgs(req.query.cursor, req.query.limit) });
+    const rows = await prisma.provider.findMany({ where: { hospitalId: hid, kind: req.query.kind, status: req.query.status, ...(req.query.q ? { name: { contains: req.query.q, mode: 'insensitive' } } : {}) }, orderBy: [{ name: 'asc' }, { id: 'asc' }], ...cursorArgs(req.query.cursor, req.query.limit) });
     const p = paginate(rows, req.query.limit);
     return { items: p.items.map(providerDTO), nextCursor: p.nextCursor };
   });
@@ -260,9 +286,19 @@ export const hospitalRoutes: FastifyPluginAsyncZod = async (app) => {
     const p = await ownProvider(requireHospitalId(a), req.params.id);
     return reply.code(201).send(await addLeave(a, p.id, req.body, !!req.query.apply, req));
   });
+  app.get('/hospital/providers/:id/leave', { onRequest: staffRead, schema: { tags: ['hospital'], description: 'Current and upcoming leave.', params: IdParam } }, async (req) => {
+    const p = await ownProvider(requireHospitalId(actor(req)), req.params.id);
+    const now = clock.now();
+    const rows = await prisma.leave.findMany({ where: { providerId: p.id, to: { gt: now } }, orderBy: { from: 'asc' } });
+    return { items: rows.map((l) => ({ id: l.id, from: l.from.toISOString(), to: l.to.toISOString(), reason: l.reason, started: l.from <= now, createdAt: l.createdAt.toISOString() })), nextCursor: null };
+  });
+  /** Only leave that has not started can be removed (past or running leave stays for the record). */
   app.delete('/hospital/providers/:id/leave/:leaveId', { onRequest: admin, schema: { tags: ['hospital'], params: IdParam.extend({ leaveId: z.string() }) } }, async (req) => {
     const p = await ownProvider(requireHospitalId(actor(req)), req.params.id);
-    await prisma.leave.deleteMany({ where: { id: req.params.leaveId, providerId: p.id } });
+    const l = await prisma.leave.findUnique({ where: { id: req.params.leaveId } });
+    if (!l || l.providerId !== p.id) throw notFound('Leave');
+    if (l.from <= clock.now()) throw conflict('leave_started', 'This leave has already started and cannot be removed');
+    await prisma.leave.delete({ where: { id: l.id } });
     await invalidateSlots({ providerId: p.id });
     return { ok: true };
   });
@@ -349,6 +385,7 @@ export const hospitalRoutes: FastifyPluginAsyncZod = async (app) => {
       hospitalId: hid,
       ...(q.status ? { status: q.status } : {}),
       ...(q.type ? { type: q.type } : {}),
+      ...(q.providerId ? { providerId: q.providerId } : {}),
       ...(q.date ? { startsAt: { gte: istDayBounds(q.date).from, lt: istDayBounds(q.date).to } } : {}),
       ...(q.q ? { OR: [{ code: { contains: q.q, mode: 'insensitive' } }, { patient: { name: { contains: q.q, mode: 'insensitive' } } }, { customer: { phone: { contains: q.q } } }] } : {}),
     };
@@ -393,7 +430,7 @@ export const settlementDTO = (s: any) => ({
   gstPaise: s.gstPaise, tcsPaise: s.tcsPaise, tdsPaise: s.tdsPaise, refundsPaise: s.refundsPaise, adjustmentsPaise: s.adjustmentsPaise, netPaise: s.netPaise, bookingCount: s.bookingCount,
   status: s.status, holdReason: s.holdReason, utr: s.utr, paidAt: s.paidAt?.toISOString() ?? null, ...(s.hospital ? { hospital: { id: s.hospital.id, name: s.hospital.name } } : {}),
   hospitalName: s.hospital?.name ?? null, bookings: s.bookingCount, transferId: s.transferId, approvedBy: s.approvedBy, createdAt: s.createdAt.toISOString(),
-  gstin: s.gstin ?? '', pan: s.pan ?? '', taxablePaise: s.taxablePaise, taxableRefundsPaise: s.taxableRefundsPaise, invoiceNo: s.invoiceNo ?? '',
+  clinicCollections: s.clinicCollections ?? {}, gstin: s.gstin ?? '', pan: s.pan ?? '', taxablePaise: s.taxablePaise, taxableRefundsPaise: s.taxableRefundsPaise, invoiceNo: s.invoiceNo ?? '',
 });
 
 /** Leave for a provider. Without apply, affected bookings come back as 409; with apply they are cancelled as clinic cancellations. */
@@ -408,3 +445,22 @@ export async function addLeave(a: ReturnType<typeof actor>, providerId: string, 
   await audit(prisma, a, req, 'leave.create', 'Provider', providerId, undefined, { from: body.from, to: body.to, cancelled });
   return { id: leave.id, from: leave.from.toISOString(), to: leave.to.toISOString(), reason: leave.reason, cancelledBookingIds: cancelled };
 }
+
+/** Drafts never keep a bank account number; only its last 4 digits, so the form can show "ending 1234". */
+function stripBank(body: Record<string, unknown>) {
+  const b = JSON.parse(JSON.stringify(body)) as Record<string, any>;
+  if (b.bank && typeof b.bank === 'object') {
+    const num = String(b.bank.accountNumber ?? '');
+    delete b.bank.accountNumber;
+    if (num) b.bank.accountLast4 = num.replace(/\D/g, '').slice(-4);
+  }
+  for (const k of Object.keys(b)) if (/account.?number/i.test(k)) delete b[k];
+  return b;
+}
+
+const BANKS: Record<string, string> = {
+  HDFC: 'HDFC Bank', ICIC: 'ICICI Bank', SBIN: 'State Bank of India', UTIB: 'Axis Bank', KKBK: 'Kotak Mahindra Bank', FDRL: 'Federal Bank',
+  SIBL: 'South Indian Bank', CNRB: 'Canara Bank', BARB: 'Bank of Baroda', PUNB: 'Punjab National Bank', IDIB: 'Indian Bank', UBIN: 'Union Bank of India',
+  YESB: 'Yes Bank', IDFB: 'IDFC FIRST Bank', INDB: 'IndusInd Bank', KARB: 'Karnataka Bank', CSBK: 'CSB Bank', ESAF: 'ESAF Small Finance Bank',
+};
+export const bankNameFor = (ifsc: string) => BANKS[ifsc.slice(0, 4)] ?? `${ifsc.slice(0, 4)} bank`;

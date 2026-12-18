@@ -299,6 +299,7 @@ export function createDb(nowFn: () => Date = () => new Date()): DB {
     { status: 'in_call', type: 'doctor', mode: 'video', hospitalId: I, startsAt: nowMs - 6 * MIN },
     { status: 'collector_assigned', type: 'lab', mode: 'home', hospitalId: P, startsAt: nowMs + 90 * MIN },
     { status: 'collector_on_way', type: 'lab', mode: 'home', hospitalId: I, startsAt: nowMs + 20 * MIN },
+    { status: 'collector_arrived', type: 'lab', mode: 'home', hospitalId: P, startsAt: nowMs - 3 * MIN },
     { status: 'sample_collected', type: 'lab', mode: 'home', hospitalId: P, startsAt: nowMs - 2 * HOUR },
     { status: 'processing', type: 'lab', mode: 'home', hospitalId: I, startsAt: nowMs - 4 * HOUR },
     { status: 'sample_rejected', type: 'lab', mode: 'lab_visit', hospitalId: P, startsAt: nowMs - 5 * HOUR },

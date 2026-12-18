@@ -418,7 +418,7 @@ async function partnerDetail(id: string) {
   const clinicCancels = await prisma.bookingEvent.count({ where: { to: 'cancelled_by_clinic', at: { gte: since }, booking: { hospitalId: h.id } } });
   const docs = await Promise.all(h.documents.map(async (d) => ({ id: d.id, kind: d.kind, fileName: d.fileName, status: d.status, note: d.note, expiresAt: d.expiresAt?.toISOString() ?? null, url: await deps().storage.signedGetUrl(d.fileKey) })));
   return {
-    id: h.id, name: h.name, slug: h.slug, type: h.type, status: h.status, gstin: h.gstin, pan: h.pan, bankLinked: !!h.bankAccountRef, commissionBps: h.commissionBps, city: h.city, area: h.area,
+    id: h.id, name: h.name, slug: h.slug, type: h.type, status: h.status, gstin: h.gstin, pan: h.pan, bankLinked: !!h.bankAccountRef, bankName: h.bankName, bankLast4: h.bankLast4, bankLinkedAt: h.bankLinkedAt?.toISOString() ?? null, commissionBps: h.commissionBps, city: h.city, area: h.area,
     about: h.about, reviewFlag: h.reviewFlag, clinicCancels7d: clinicCancels, agreementAcceptedAt: h.agreementAcceptedAt?.toISOString() ?? null, rejectReason: h.rejectReason, onboarding: h.onboarding,
     documents: docs, branches: h.branches, providers: h.providers.map((p) => ({ id: p.id, name: p.name, kind: p.kind, status: p.status, registrationNo: p.registrationNo })), users: h.users,
   };

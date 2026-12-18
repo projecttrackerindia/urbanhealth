@@ -7,7 +7,7 @@ describe('seed', () => {
   it('loads the §11 data set with every status, a balanced ledger and a clean event history', async () => {
     execSync('npx tsx prisma/seed.ts', { env: { ...process.env }, stdio: 'pipe', timeout: 120_000 });
     const statuses = await prisma.booking.groupBy({ by: ['status'], _count: { _all: true } });
-    expect(statuses).toHaveLength(18);
+    expect(statuses).toHaveLength(19);
     expect(await prisma.booking.count()).toBeGreaterThanOrEqual(55);
     expect(await prisma.provider.count({ where: { kind: 'doctor' } })).toBe(12);
     expect(await prisma.provider.count({ where: { kind: 'dietitian' } })).toBe(2);

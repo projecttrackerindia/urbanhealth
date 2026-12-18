@@ -9,7 +9,7 @@ import { addDays, hhmmToMin, istDate, istDayBounds, istToUtc, istWeekday } from 
  */
 export const LIVE_STATUSES = [
   'pending_payment', 'confirmed', 'checked_in', 'with_doctor', 'waiting_room', 'in_call', 'completed',
-  'collector_assigned', 'collector_on_way', 'sample_collected', 'processing', 'report_ready', 'sample_rejected', 'no_show',
+  'collector_assigned', 'collector_on_way', 'collector_arrived', 'sample_collected', 'processing', 'report_ready', 'sample_rejected', 'no_show',
 ] as const;
 
 export type Slot = {

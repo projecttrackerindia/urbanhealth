@@ -58,6 +58,8 @@ export async function runSettlements(period = previousWeek(), only?: { hospitalI
       const tdsBps = await getSetting('tds_bps', tx);
       const tds = bps(entries.filter((e) => e.kind === 'fee').reduce((a, e) => a + e.amountPaise, 0), tdsBps);
       const t = { ...totals(entries), tdsPaise: tds };
+      const clinicCollections: Record<string, number> = { cash: 0, upi: 0, card: 0 };
+      for (const e of entries) if (e.kind === 'adjustment' && e.method) clinicCollections[e.method] = (clinicCollections[e.method] ?? 0) - e.amountPaise;
       t.netPaise -= tds;
       const hosp = await tx.hospital.findUniqueOrThrow({ where: { id: h.id }, select: { gstin: true, pan: true } });
       const bookings = await tx.booking.findMany({ where: { id: { in: entries.map((e) => e.bookingId).filter(Boolean) as string[] } }, select: { id: true, type: true } });
@@ -68,7 +70,7 @@ export async function runSettlements(period = previousWeek(), only?: { hospitalI
       const last = await tx.settlement.aggregate({ where: { invoiceFy: fy }, _max: { invoiceSeq: true } });
       const seq = (last._max.invoiceSeq ?? 0) + 1;
       const st = await tx.settlement.create({ data: {
-        hospitalId: h.id, periodFrom: period.from, periodTo: period.to, ...t, status: 'draft',
+        hospitalId: h.id, periodFrom: period.from, periodTo: period.to, ...t, status: 'draft', clinicCollections,
         gstin: hosp.gstin, pan: hosp.pan,
         taxablePaise: taxable.filter((e) => e.kind === 'fee').reduce((s2, e) => s2 + e.amountPaise, 0),
         taxableRefundsPaise: -taxable.filter((e) => e.kind === 'refund').reduce((s2, e) => s2 + e.amountPaise, 0),
@@ -147,10 +149,11 @@ export async function statementCsv(id: string) {
     const b = es[0]!.booking;
     const t = totals(es);
     rows.push([b?.code ?? (es[0]!.kind === 'tds' ? 'TDS_194O' : 'ADJUSTMENT'), b ? istDate(b.startsAt) : istDate(es[0]!.at), b?.type ?? '', b?.mode ?? '', b?.status ?? es[0]!.memo ?? '',
-      t.grossPaise / 100, t.commissionPaise / 100, t.gstPaise / 100, t.tcsPaise / 100, t.tdsPaise / 100, t.refundsPaise / 100, t.adjustmentsPaise / 100, t.netPaise / 100]);
+      t.grossPaise / 100, t.commissionPaise / 100, t.gstPaise / 100, t.tcsPaise / 100, t.tdsPaise / 100, t.refundsPaise / 100, t.adjustmentsPaise / 100, t.netPaise / 100,
+      es.find((e) => e.method)?.method ?? '']);
   }
-  rows.push(['TOTAL', '', '', '', s.status, s.grossPaise / 100, s.commissionPaise / 100, s.gstPaise / 100, s.tcsPaise / 100, s.tdsPaise / 100, s.refundsPaise / 100, s.adjustmentsPaise / 100, s.netPaise / 100]);
-  return toCsv(['booking', 'date', 'type', 'mode', 'status', 'fee_inr', 'commission_inr', 'gst_on_commission_inr', 'tcs_inr', 'tds_inr', 'refunds_inr', 'adjustments_inr', 'net_inr'], rows);
+  rows.push(['TOTAL', '', '', '', s.status, s.grossPaise / 100, s.commissionPaise / 100, s.gstPaise / 100, s.tcsPaise / 100, s.tdsPaise / 100, s.refundsPaise / 100, s.adjustmentsPaise / 100, s.netPaise / 100, '']);
+  return toCsv(['booking', 'date', 'type', 'mode', 'status', 'fee_inr', 'commission_inr', 'gst_on_commission_inr', 'tcs_inr', 'tds_inr', 'refunds_inr', 'adjustments_inr', 'net_inr', 'collected_at_clinic_by'], rows);
 }
 
 /** Indian financial year (April–March) of an instant, in IST: "2026-27". */

@@ -65,7 +65,7 @@ Every page has skeletons, an empty state, an error state with retry, confirm dia
 
 `src/api/endpoints.ts` is the typed client for `services/api/openapi.json`. `src/api/normalize.ts` maps the API's responses onto the console's view types. Every normaliser is idempotent, so the mock, which already speaks the view shape, passes straight through. `normalize.test.ts` uses payloads recorded from the seeded API.
 
-**Request headers.** Every request sends `X-Client: web`; without it the API won't set the httpOnly refresh cookie. Every write also sends an `Idempotency-Key`. Errors come back as `{ error: { code, message, field? } }`. Lists are `{ items, nextCursor }`, with at most 100 items per page.
+**Request headers.** Every write sends an `Idempotency-Key`. The refresh token stays in the API's httpOnly cookie. Errors come back as `{ error: { code, message, field? } }`. Lists are `{ items, nextCursor }`, with at most 100 items per page.
 
 **Refresh.** Only one refresh runs at a time, because refresh tokens rotate and a replayed token would end the session.
 
@@ -94,7 +94,13 @@ Every page has skeletons, an empty state, an error state with retry, confirm dia
 
 **Filtered in the browser:** the API has no action filter on audit and no `?q=` on refunds, so the console filters the current page.
 
-**Derived in the browser:** the support SLA timer counts from the thread's `updatedAt`, and the booking commission rate comes from the ledger. Both are worked out because the API doesn't send them.
+**Derived in the browser:** the support SLA timer counts from the thread's `updatedAt`, and the booking commission rate comes from the first commission ledger entry. Both are worked out because the API doesn't send them.
+
+**Shown from the API:**
+- **Live operations:** payment failures, clinic cancellations, late doctors and review flags.
+- **Bookings list:** payment status, lab test names and the customer phone (masked for finance).
+- **Booking detail:** the customer, and messages sent with per-channel delivery status.
+- **Partners:** a reject-application action, and the payout-account column when the list sends `bankLinked`.
 
 ## Mock backend
 

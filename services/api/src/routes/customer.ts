@@ -98,7 +98,7 @@ export const customerRoutes: FastifyPluginAsyncZod = async (app) => {
     const [user, upcoming, specialties, pref, unread] = await Promise.all([
       prisma.user.findUniqueOrThrow({ where: { id: a.userId! } }),
       prisma.booking.findFirst({
-        where: { customerId: a.userId!, endsAt: { gte: clock.now() }, status: { in: ['pending_payment', 'confirmed', 'checked_in', 'with_doctor', 'waiting_room', 'in_call', 'collector_assigned', 'collector_on_way'] } },
+        where: { customerId: a.userId!, endsAt: { gte: clock.now() }, status: { in: ['pending_payment', 'confirmed', 'checked_in', 'with_doctor', 'waiting_room', 'in_call', 'collector_assigned', 'collector_on_way', 'collector_arrived'] } },
         orderBy: { startsAt: 'asc' }, include: bookingInclude,
       }),
       prisma.specialty.findMany({ orderBy: { name: 'asc' }, take: 8 }),

@@ -54,7 +54,7 @@ export function statusLabel(s: BookingStatus): string {
 
 export const isCancelled = (s: BookingStatus) => CANCELLED.includes(s);
 export const isInProgress = (s: BookingStatus) =>
-  ['checked_in', 'with_doctor', 'waiting_room', 'in_call', 'collector_assigned', 'collector_on_way', 'sample_collected', 'processing'].includes(s);
+  ['checked_in', 'with_doctor', 'waiting_room', 'in_call', 'collector_assigned', 'collector_on_way', 'collector_arrived', 'sample_collected', 'processing'].includes(s);
 
 export const MODE_LABEL: Record<BookingMode, string> = { clinic: 'clinic', video: 'video', home: 'home collection', lab_visit: 'at lab' };
 export const TYPE_LABEL: Record<BookingType, string> = { doctor: 'Doctor', lab: 'Lab test', diet: 'Dietitian' };

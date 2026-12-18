@@ -81,7 +81,7 @@ export const BookingDTO = z.object({
   labTestIds: z.array(z.string()), startsAt: z.string(), endsAt: z.string(), addressId: z.string().nullable(), payMode: z.enum(['online', 'at_clinic']),
   feePaise: paise, platformFeePaise: paise, discountPaise: paise, totalPaise: paise, paidAtClinic: z.boolean(), notes: z.string().nullable(),
   cancelReason: z.string().nullable(), cancelledBy: z.string().nullable(), followUpOfId: z.string().nullable(), rescheduledFromId: z.string().nullable(),
-  rescheduleCount: z.number(), tokenNo: z.number().nullable(), videoRoomId: z.string().nullable(), collectorUserId: z.string().nullable(), collectorEtaMin: z.number().nullable(),
+  rescheduleCount: z.number(), tokenNo: z.number().nullable(), isExtra: z.boolean().optional(), clinicPayMethod: z.string().nullable().optional(), videoRoomId: z.string().nullable(), collectorUserId: z.string().nullable(), collectorEtaMin: z.number().nullable(),
   createdAt: z.string(),
   patient: z.object({ id: z.string(), name: z.string(), relation: z.string() }).optional(),
   provider: z.object({ id: z.string(), name: z.string(), kind: z.string(), qualification: z.string(), photoUrl: z.string().nullable() }).nullable().optional(),
@@ -122,7 +122,12 @@ export const OnboardingStep1 = z.object({ name: z.string().min(2).max(120), type
 export const OnboardingStep2 = z.object({ documents: z.array(z.object({ kind: z.enum(['clinical_establishment', 'lab_accreditation', 'gst', 'pan', 'cancelled_cheque', 'agreement']), fileKey: z.string(), fileName: z.string().optional(), expiresAt: isoDate.optional() })).min(1) });
 export const OnboardingStep3 = z.object({ providerIds: z.array(z.string()).default([]), done: z.boolean().default(true) });
 export const OnboardingStep4 = z.object({ offersLab: z.boolean(), homeCollection: z.boolean().default(false), homePincodes: z.array(z.string().regex(/^\d{6}$/)).default([]), labSlotMinutes: z.number().int().min(10).max(120).default(30), labPerSlot: z.number().int().min(1).max(50).default(3), homePerSlot: z.number().int().min(1).max(50).default(2) });
-export const OnboardingStep5 = z.object({ gstin: z.string().regex(/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, 'Invalid GSTIN'), pan: z.string().regex(/^[A-Z]{5}\d{4}[A-Z]$/, 'Invalid PAN'), bankAccountRef: z.string().regex(/^acc_[A-Za-z0-9]+$/, 'Razorpay linked account id (acc_...)').optional() });
+export const BankDetails = z.object({
+  accountHolder: z.string().min(2).max(120),
+  accountNumber: z.string().regex(/^\d{9,18}$/, 'Account number must be 9–18 digits'),
+  ifsc: z.string().transform((s) => s.toUpperCase()).pipe(z.string().regex(/^[A-Z]{4}0[A-Z0-9]{6}$/, 'Invalid IFSC')),
+});
+export const OnboardingStep5 = z.object({ bank: BankDetails.optional().describe('Sent to Razorpay to create the Route linked account; only the account id, bank name and last 4 digits are stored'), gstin: z.string().regex(/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, 'Invalid GSTIN'), pan: z.string().regex(/^[A-Z]{5}\d{4}[A-Z]$/, 'Invalid PAN'), bankAccountRef: z.string().regex(/^acc_[A-Za-z0-9]+$/, 'Razorpay linked account id (acc_...)').optional() });
 export const OnboardingStep6 = z.object({ acceptAgreement: z.literal(true), signatoryName: z.string().min(2).max(100) });
 
 export const ProviderBody = z.object({
@@ -140,12 +145,12 @@ export const ApplyQuery = z.object({ apply: boolish.optional() });
 export const LabTestBody = z.object({ name: z.string().min(2).max(120), code: z.string().min(1).max(30), includes: z.array(z.string().max(80)).max(100).default([]), sampleType: z.string().max(40), fastingHours: z.number().int().min(0).max(24).default(0), priceP: paise, homeCollection: z.boolean().default(true), tatHours: z.number().int().min(1).max(720).default(24), active: z.boolean().optional() });
 export const StaffInviteBody = z.object({ name: z.string().min(1).max(100), phone: phone.optional(), email: email.optional(), role: z.enum(['hospital_admin', 'front_desk', 'doctor', 'dietitian', 'lab_staff', 'collector']), providerId: z.string().optional() })
   .refine((s) => s.phone || s.email, { message: 'Phone or email is required', path: ['phone'] });
-export const HospitalBookingsQuery = PageQuery.extend({ q: z.string().max(80).optional(), date: isoDate.optional(), status: BookingStatusSchema.optional(), type: BookingTypeSchema.optional() });
+export const HospitalBookingsQuery = PageQuery.extend({ q: z.string().max(80).optional(), providerId: z.string().optional(), date: isoDate.optional(), status: BookingStatusSchema.optional(), type: BookingTypeSchema.optional() });
 
 // ---------- Desk / doctor / lab ----------
 export const QueueQuery = z.object({ date: isoDate.optional(), providerId: z.string().optional() });
-export const WalkInBody = z.object({ phone, name: z.string().min(1).max(100), patientId: z.string().optional().describe('Existing family member from GET /desk/patients'), gender: Gender.optional(), providerId: z.string(), startsAt: isoTime.optional(), payMode: z.enum(['online', 'at_clinic']).default('at_clinic'), notes: z.string().max(500).optional() });
-export const CheckInBody = z.object({ paidAtClinic: z.boolean().optional() });
+export const WalkInBody = z.object({ phone, name: z.string().min(1).max(100), extraToken: z.boolean().optional().describe('Today only: add past full slots (overbooking) with the next token number'), patientId: z.string().optional().describe('Existing family member from GET /desk/patients'), gender: Gender.optional(), providerId: z.string(), startsAt: isoTime.optional(), payMode: z.enum(['online', 'at_clinic']).default('at_clinic'), notes: z.string().max(500).optional() });
+export const CheckInBody = z.object({ paidAtClinic: z.boolean().optional(), method: z.enum(['cash', 'upi', 'card']).optional().describe('How the patient paid at the clinic (default cash)') });
 export const ReasonBody = z.object({ reason: z.string().max(300).optional() });
 export const Medicine = z.object({ name: z.string().min(1).max(120), dose: z.string().max(60), frequency: z.string().max(60), days: z.number().int().min(0).max(365), notes: z.string().max(200).optional() });
 export const PrescriptionBody = z.object({ diagnosis: z.string().min(1).max(500), medicines: z.array(Medicine).max(30), advice: z.string().max(2000).optional(), tests: z.array(z.string().max(120)).max(30).default([]), followUpInDays: z.number().int().min(1).max(365).optional() });

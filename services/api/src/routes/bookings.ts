@@ -13,7 +13,7 @@ import { quoteBooking, createBooking, cancelPreview, reschedule, assertCustomerO
 import { transition } from '../services/transition.js';
 
 const customer = requireRoles('customer');
-const UPCOMING: BookingStatus[] = ['pending_payment', 'confirmed', 'checked_in', 'with_doctor', 'waiting_room', 'in_call', 'collector_assigned', 'collector_on_way', 'sample_collected', 'processing'];
+const UPCOMING: BookingStatus[] = ['pending_payment', 'confirmed', 'checked_in', 'with_doctor', 'waiting_room', 'in_call', 'collector_assigned', 'collector_on_way', 'collector_arrived', 'sample_collected', 'processing'];
 
 export async function bookingDetail(id: string, role: import('@uh/shared').Role) {
   const b = await prisma.booking.findUnique({

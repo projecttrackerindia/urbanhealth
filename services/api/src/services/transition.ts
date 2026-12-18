@@ -24,7 +24,7 @@ export type TransitionOpts = {
   /** Override the policy refund (e.g. admin chose an amount). */
   refundOverridePaise?: number;
   /** Extra fields to set with the status change. */
-  patch?: Partial<Pick<Booking, 'collectorUserId' | 'collectorEtaMin' | 'paidAtClinic' | 'doctorJoinedAt'>>;
+  patch?: Partial<Pick<Booking, 'collectorUserId' | 'collectorEtaMin' | 'paidAtClinic' | 'clinicPayMethod' | 'doctorJoinedAt'>>;
   ip?: string | null;
   /** The bot cancels on the customer's behalf: cap the refund. */
   refundCapPaise?: number;
@@ -98,11 +98,11 @@ export async function transition(tx: Tx, fx: Effects, bookingId: string, to: Boo
 }
 
 function flowHas(b: Booking, to: BookingStatus) {
-  const lab = ['collector_assigned', 'collector_on_way', 'sample_collected', 'processing', 'report_ready', 'sample_rejected', 'checked_in'];
+  const lab = ['collector_assigned', 'collector_on_way', 'collector_arrived', 'sample_collected', 'processing', 'report_ready', 'sample_rejected', 'checked_in'];
   const clinic = ['checked_in', 'with_doctor', 'completed'];
   const video = ['waiting_room', 'in_call', 'completed'];
   const common = ['confirmed'];
-  if (b.type === 'lab') return [...lab, ...common].includes(to) && (b.mode === 'home' || to !== 'collector_assigned' && to !== 'collector_on_way');
+  if (b.type === 'lab') return [...lab, ...common].includes(to) && (b.mode === 'home' || !['collector_assigned', 'collector_on_way', 'collector_arrived'].includes(to));
   return [...common, ...(b.mode === 'video' ? video : clinic)].includes(to);
 }
 
@@ -154,6 +154,11 @@ export async function applySideEffects(tx: Tx, fx: Effects, before: Booking, b: 
   if (to === 'collector_on_way') {
     const collector = b.collectorUserId ? await tx.user.findUnique({ where: { id: b.collectorUserId }, select: { name: true } }) : null;
     await notify(tx, b.customerId, 'collector_on_way', { ...(await s()), collectorName: collector?.name ?? 'Our collector', etaMin: b.collectorEtaMin ?? 30 });
+  }
+
+  if (to === 'collector_arrived') {
+    const collector = b.collectorUserId ? await tx.user.findUnique({ where: { id: b.collectorUserId }, select: { name: true } }) : null;
+    await notify(tx, b.customerId, 'collector_arrived', { ...(await s()), collectorName: collector?.name ?? 'Our collector' });
   }
 
   if (to === 'report_ready') {

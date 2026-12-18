@@ -44,6 +44,22 @@ describe('API normalisers', () => {
     expect(l.partners.reviewFlags).toBe(1);
   });
 
+  it('new API fields: notifications deliveries, payment-failure alerts, row payment and tests', () => {
+    const d = nBookingDetail({ ...apiBooking, customer: { id: 'c1', name: 'Arjun Iyer', phone: '+919876500003', email: null },
+      notifications: [{ id: 'n', kind: 'booking_confirmed', title: 'Booking confirmed', body: 'x', createdAt: '2026-12-18T12:21:52.491Z', readAt: null,
+        deliveries: [{ channel: 'whatsapp', status: 'sent', sentAt: '2026-12-18T12:21:52.903Z' }, { channel: 'email', status: 'failed', sentAt: null, lastError: 'smtp' }] }] });
+    expect(d.customer).toMatchObject({ name: 'Arjun Iyer', phone: '+919876500003' });
+    expect(d.notifications[0]).toMatchObject({ channel: 'whatsapp', sentAt: '2026-12-18T12:21:52.903Z' });
+    expect(d.notifications[0].deliveries?.[1]).toMatchObject({ channel: 'email', status: 'failed' });
+    const l = nLive({ counts: {}, total: 0, paymentFailures24h: 1, clinicCancellations24h: 0, lateDoctors: 0, reviewFlags: 2,
+      alerts: [{ kind: 'payment_failures', severity: 'medium', count: 1, bookingIds: ['b9'], message: '1 payment failure(s)' }] });
+    expect(l.alerts[0]).toMatchObject({ kind: 'payment_failed', bookingId: 'b9' });
+    expect(l.counts.paymentFailures24h).toBe(1);
+    expect(l.partners.reviewFlags).toBe(2);
+    expect(nBookingRow({ ...apiBooking, paymentStatus: 'captured', customerPhone: '+91•••••00003', labTestNames: ['HbA1c'] }))
+      .toMatchObject({ paymentStatus: 'captured', customerPhone: '+91•••••00003', labTestNames: ['HbA1c'] });
+  });
+
   it('partners', () => {
     const l = nPartnerList({ items: [{ id: 'h1', name: 'A', type: 'lab', status: 'live', city: 'Kochi', area: 'E', commissionBps: 1500, reviewFlag: false, providers: 0, documents: 6 }], counts: { live: 3, in_review: 1, review: 0 } });
     expect(l.counts.all).toBe(4);

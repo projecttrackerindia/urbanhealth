@@ -32,8 +32,9 @@ export function ForceTransitionDialog({ open, onOpenChange, booking }: {
   const submit = handleSubmit(async (v) => {
     setServerErr(null);
     try {
-      const d = await api.bookings.transition(booking.id, v.to as BookingStatus, v.reason.trim());
-      qc.setQueryData(['booking', booking.id], d);
+      await api.bookings.transition(booking.id, v.to as BookingStatus, v.reason.trim());
+      // Refetch: the transition response is a slimmer detail than GET /admin/bookings/:id.
+      void qc.invalidateQueries({ queryKey: ['booking', booking.id] });
       void qc.invalidateQueries({ queryKey: ['bookings'] });
       void qc.invalidateQueries({ queryKey: ['live'] });
       toast.success(`${booking.code} moved to ${statusLabel(v.to as BookingStatus)}`);

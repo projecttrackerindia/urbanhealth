@@ -23,7 +23,7 @@ export function bookingDTO(b: BookingWith, o: { role?: Role; labTests?: Pick<Lab
     labTestIds: b.labTestIds, startsAt: b.startsAt.toISOString(), endsAt: b.endsAt.toISOString(), addressId: b.addressId, payMode: b.payMode,
     feePaise: b.feePaise, platformFeePaise: b.platformFeePaise, discountPaise: b.discountPaise, totalPaise: b.totalPaise, paidAtClinic: b.paidAtClinic,
     notes: b.notes, cancelReason: b.cancelReason, cancelledBy: b.cancelledBy, followUpOfId: b.followUpOfId, rescheduledFromId: b.rescheduledFromId,
-    rescheduleCount: b.rescheduleCount, tokenNo: b.tokenNo, videoRoomId: b.videoRoomId, collectorUserId: b.collectorUserId, collectorEtaMin: b.collectorEtaMin,
+    rescheduleCount: b.rescheduleCount, tokenNo: b.tokenNo, isExtra: b.isExtra, clinicPayMethod: b.clinicPayMethod, videoRoomId: b.videoRoomId, collectorUserId: b.collectorUserId, collectorEtaMin: b.collectorEtaMin,
     createdAt: b.createdAt.toISOString(),
     ...(b.patient ? { patient: { id: b.patient.id, name: b.patient.name, relation: b.patient.relation } } : {}),
     ...(b.provider !== undefined ? { provider: b.provider ? { id: b.provider.id, name: b.provider.name, kind: b.provider.kind, qualification: b.provider.qualification, photoUrl: b.provider.photoUrl } : null } : {}),

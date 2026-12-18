@@ -60,6 +60,9 @@ describe('state machines', () => {
     walk('doctor', 'video', [['confirmed', 'system'], ['waiting_room', 'customer'], ['in_call', 'doctor'], ['completed', 'doctor']]);
     walk('diet', 'video', [['confirmed', 'system'], ['in_call', 'dietitian'], ['completed', 'dietitian']]);
     walk('lab', 'home', [['confirmed', 'system'], ['collector_assigned', 'lab_staff'], ['collector_on_way', 'collector'], ['sample_collected', 'collector'], ['processing', 'lab_staff'], ['report_ready', 'lab_staff']]);
+    walk('lab', 'home', [['confirmed', 'system'], ['collector_assigned', 'lab_staff'], ['collector_on_way', 'collector'], ['collector_arrived', 'collector'], ['sample_collected', 'collector'], ['processing', 'lab_staff'], ['report_ready', 'lab_staff']]);
+    expect(canTransition('lab', 'lab_visit', 'confirmed', 'collector_arrived', 'lab_staff')).toEqual({ ok: false, code: 'invalid_transition' });
+    expect(canTransition('lab', 'home', 'collector_arrived', 'sample_collected', 'customer')).toEqual({ ok: false, code: 'forbidden' });
     walk('lab', 'lab_visit', [['confirmed', 'system'], ['checked_in', 'lab_staff'], ['sample_collected', 'lab_staff'], ['processing', 'lab_staff'], ['report_ready', 'lab_staff']]);
   });
 
@@ -71,7 +74,8 @@ describe('state machines', () => {
 
   it('nextStatuses lists only moves the role may make', () => {
     expect(nextStatuses('doctor', 'clinic', 'confirmed', 'customer').sort()).toEqual(['cancelled_by_patient', 'rescheduled'].sort());
-    expect(nextStatuses('lab', 'home', 'collector_on_way', 'collector').sort()).toEqual(['no_show', 'sample_collected'].sort());
+    expect(nextStatuses('lab', 'home', 'collector_on_way', 'collector').sort()).toEqual(['collector_arrived', 'no_show', 'sample_collected'].sort());
+    expect(nextStatuses('lab', 'home', 'collector_arrived', 'collector').sort()).toEqual(['no_show', 'sample_collected'].sort());
     expect(nextStatuses('doctor', 'clinic', 'completed', 'doctor')).toEqual([]);
   });
 });

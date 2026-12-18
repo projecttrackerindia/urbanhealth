@@ -14,7 +14,7 @@ import { clock } from '../lib/clock.js';
 import { istDate, istDayBounds } from '../lib/time.js';
 import { withTx } from '../lib/effects.js';
 import { transition } from '../services/transition.js';
-import { createBooking, reschedule } from '../services/bookings.js';
+import { createBooking, createExtraBooking, reschedule } from '../services/bookings.js';
 import { providerSlots } from '../services/slots.js';
 import { recordPaidAtClinic } from '../services/ledger.js';
 
@@ -69,15 +69,31 @@ export const deskRoutes: FastifyPluginAsyncZod = async (app) => {
       const hasSelf = await prisma.patient.findFirst({ where: { ownerUserId: user.id, relation: 'self', deletedAt: null } });
       patient = await prisma.patient.create({ data: { ownerUserId: user.id, name: req.body.name, relation: hasSelf ? 'other' : 'self', gender: req.body.gender } });
     }
-    let startsAt = req.body.startsAt;
-    if (!startsAt) {
-      const slot = (await providerSlots(p.id, istDate(clock.now()), 'clinic', { fresh: true })).find((s) => s.available);
-      if (!slot) throw unprocessable('no_slot_today', 'No free clinic slot left today for this doctor');
-      startsAt = slot.startsAt;
+    let booking: Awaited<ReturnType<typeof createBooking>>['booking'];
+    let payment: Awaited<ReturnType<typeof createBooking>>['payment'] = null;
+    try {
+    if (req.body.extraToken) {
+      if (req.body.payMode !== 'at_clinic') throw unprocessable('extra_pay_at_clinic', 'Extra tokens are paid at the clinic', 'payMode');
+      booking = await createExtraBooking(a, user.id, { providerId: p.id, patientId: patient.id, startsAt: req.body.startsAt, notes: req.body.notes });
+    } else {
+      let startsAt = req.body.startsAt;
+      if (!startsAt) {
+        const slot = (await providerSlots(p.id, istDate(clock.now()), 'clinic', { fresh: true })).find((s) => s.available);
+        if (!slot) throw unprocessable('no_slot_today', 'No free clinic slot left today for this doctor. Add an extra token instead.');
+        startsAt = slot.startsAt;
+      }
+      ({ booking, payment } = await createBooking(a, user.id, {
+        type: p.kind === 'dietitian' ? 'diet' : 'doctor', mode: 'clinic', patientId: patient.id, providerId: p.id, startsAt, payMode: req.body.payMode, notes: req.body.notes ?? 'Walk-in',
+      }));
     }
-    const { booking, payment } = await createBooking(a, user.id, {
-      type: p.kind === 'dietitian' ? 'diet' : 'doctor', mode: 'clinic', patientId: patient.id, providerId: p.id, startsAt, payMode: req.body.payMode, notes: req.body.notes ?? 'Walk-in',
-    });
+    } catch (e) {
+      // Do not leave an empty account behind when the walk-in could not be booked (a retry must not need consent).
+      if (createdNow) {
+        await prisma.patient.deleteMany({ where: { ownerUserId: user.id } });
+        await prisma.user.delete({ where: { id: user.id } }).catch(() => undefined);
+      }
+      throw e;
+    }
     const full = await prisma.booking.findUniqueOrThrow({ where: { id: booking.id }, include: bookingInclude });
     return reply.code(201).send({ booking: bookingDTO(full, { role: a.role }), payment, customerCreated: createdNow });
   });
@@ -153,10 +169,11 @@ export const deskRoutes: FastifyPluginAsyncZod = async (app) => {
     const { a, b } = await scoped(req);
     const collect = b.payMode === 'at_clinic' && !!req.body.paidAtClinic && !b.paidAtClinic && b.totalPaise > 0;
     const u = await withTx(async (tx, fx) => {
-      const u = await transition(tx, fx, b.id, 'checked_in', a, { reason: collect ? 'checked in, paid at clinic' : 'checked in', patch: collect ? { paidAtClinic: true } : undefined });
+      const method = req.body.method ?? 'cash';
+      const u = await transition(tx, fx, b.id, 'checked_in', a, { reason: collect ? `checked in, paid at clinic (${method})` : 'checked in', patch: collect ? { paidAtClinic: true, clinicPayMethod: method } : undefined });
       if (collect) {
         const h = await tx.hospital.findUniqueOrThrow({ where: { id: b.hospitalId } });
-        await recordPaidAtClinic(tx, u, h);
+        await recordPaidAtClinic(tx, u, h, method);
       }
       return u;
     });

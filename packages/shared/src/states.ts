@@ -14,7 +14,7 @@ export type BookingMode = (typeof BOOKING_MODES)[number];
 export const BOOKING_STATUSES = [
   'pending_payment', 'payment_failed', 'confirmed',
   'checked_in', 'with_doctor', 'waiting_room', 'in_call', 'completed',
-  'collector_assigned', 'collector_on_way', 'sample_collected', 'processing', 'report_ready', 'sample_rejected',
+  'collector_assigned', 'collector_on_way', 'collector_arrived', 'sample_collected', 'processing', 'report_ready', 'sample_rejected',
   'cancelled_by_patient', 'cancelled_by_clinic', 'no_show', 'rescheduled',
 ] as const;
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
@@ -70,6 +70,12 @@ const labHome: Flow = {
     ...CANCEL_EDGES(['lab_staff']),
   ],
   collector_on_way: [
+    { to: 'collector_arrived', by: ['collector', 'lab_staff'] },
+    { to: 'sample_collected', by: ['collector', 'lab_staff'] },
+    { to: 'no_show', by: ['collector', 'lab_staff'] },
+  ],
+  // Optional step: the collector marks arrival at the door before collecting.
+  collector_arrived: [
     { to: 'sample_collected', by: ['collector', 'lab_staff'] },
     { to: 'no_show', by: ['collector', 'lab_staff'] },
   ],
@@ -114,7 +120,7 @@ export function nextStatuses(type: BookingType, mode: BookingMode, from: Booking
 export const STATUS_LABEL: Record<BookingStatus, string> = {
   pending_payment: 'Waiting for payment', payment_failed: 'Payment failed', confirmed: 'Confirmed',
   checked_in: 'Checked in', with_doctor: 'With doctor', waiting_room: 'In waiting room', in_call: 'In call',
-  completed: 'Completed', collector_assigned: 'Collector assigned', collector_on_way: 'Collector on the way',
+  completed: 'Completed', collector_assigned: 'Collector assigned', collector_on_way: 'Collector on the way', collector_arrived: 'Collector arrived',
   sample_collected: 'Sample collected', processing: 'Processing', report_ready: 'Report ready',
   sample_rejected: 'Sample needs re-collection', cancelled_by_patient: 'Cancelled', cancelled_by_clinic: 'Cancelled by clinic',
   no_show: 'Missed', rescheduled: 'Rescheduled',

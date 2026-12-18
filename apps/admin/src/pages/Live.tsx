@@ -4,7 +4,7 @@ import { rupees } from '@uh/shared';
 import { api } from '@/api/endpoints';
 import type { LiveAlert } from '@/api/types';
 import { Card, CardSkeleton, Empty, ErrorState, PageHeader, Skeleton, Stat } from '@/ui/basics';
-import { fmtDay, fmtTime } from '@/lib/time';
+import { fmtDay, fmtTime, istDate } from '@/lib/time';
 import { useAuth } from '@/auth/AuthContext';
 
 const BAR = ['#C5D6FF', '#8FB0FF', '#5B8CFF', '#2460FF', '#0F3FE0', '#19B45F'];
@@ -74,6 +74,7 @@ export function Live() {
                           {a.threadId && can('support.view') && <Link className="btn sm dark" to={`/support?thread=${a.threadId}`}>Open chat</Link>}
                           {!a.threadId && a.kind === 'support_sla' && can('support.view') && <Link className="btn sm dark" to="/support">Open inbox</Link>}
                           {a.kind === 'refund_failed' && <Link className="btn sm" to="/refunds?status=failed">Open refunds</Link>}
+                          {a.kind === 'payment_failed' && !a.bookingId && <Link className="btn sm" to={`/bookings?status=payment_failed&date=${istDate()}`}>Open bookings</Link>}
                         </li>
                       ))}
                     </ul>
@@ -83,12 +84,15 @@ export function Live() {
             </div>
             <div className="col" style={{ width: 300, flexShrink: 0, gap: 14 }}>
               <section className="card dark">
-                <h2 style={{ fontSize: 16 }}>Partners now</h2>
+                <h2 style={{ fontSize: 16 }}>Partners and payments</h2>
                 {d ? <>
                   {d.partners.live != null && <div className="kv" style={{ color: '#fff' }}><span style={{ color: '#C9D6F7' }}>Live hospitals</span><span>{d.partners.live}</span></div>}
                   <div className="kv"><span style={{ color: '#C9D6F7' }}>Waiting for review</span><span>{d.partners.inReview}</span></div>
                   {d.partners.providersOnShift != null && <div className="kv"><span style={{ color: '#C9D6F7' }}>Doctors and dietitians active</span><span>{d.partners.providersOnShift}</span></div>}
                   {d.counts.pendingPaymentAll != null && <div className="kv"><span style={{ color: '#C9D6F7' }}>Waiting for payment (all days)</span><span>{d.counts.pendingPaymentAll}</span></div>}
+                  {d.counts.paymentFailures24h != null && <div className="kv"><span style={{ color: '#C9D6F7' }}>Payment failures (24 h)</span><span style={{ color: d.counts.paymentFailures24h ? '#FFB45C' : '#6FE3A5' }}>{d.counts.paymentFailures24h}</span></div>}
+                  {d.counts.clinicCancellations24h != null && <div className="kv"><span style={{ color: '#C9D6F7' }}>Clinic cancellations (24 h)</span><span style={{ color: d.counts.clinicCancellations24h ? '#FFB45C' : '#6FE3A5' }}>{d.counts.clinicCancellations24h}</span></div>}
+                  {d.counts.lateDoctors != null && <div className="kv"><span style={{ color: '#C9D6F7' }}>Doctors late now</span><span style={{ color: d.counts.lateDoctors ? '#FFB45C' : '#6FE3A5' }}>{d.counts.lateDoctors}</span></div>}
                   <div className="kv"><span style={{ color: '#C9D6F7' }}>Under review (3 clinic cancels)</span><span style={{ color: d.partners.reviewFlags ? '#FFB45C' : '#6FE3A5' }}>{d.partners.reviewFlags || 'None'}</span></div>
                 </> : <Skeleton h={80} />}
               </section>

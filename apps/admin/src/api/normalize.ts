@@ -34,7 +34,7 @@ export function nBookingRow(b: Raw): BookingRow {
     id: b.id, code: b.code, type: b.type, mode: b.mode, status: b.status,
     patientName: b.patient?.name ?? '', customerPhone: b.customerPhone ?? b.customer?.phone ?? '',
     hospitalId: b.hospitalId, hospitalName: b.hospital?.name ?? '', providerName: b.provider?.name ?? null,
-    labTestNames: (b.labTests ?? []).map((t: Raw) => t.name), startsAt: b.startsAt, endsAt: b.endsAt, payMode: b.payMode,
+    labTestNames: b.labTestNames ?? (b.labTests ?? []).map((t: Raw) => t.name), startsAt: b.startsAt, endsAt: b.endsAt, payMode: b.payMode,
     paymentStatus: b.paymentStatus ?? p?.status ?? null, paymentMethod: b.paymentMethod ?? p?.method ?? null, totalPaise: b.totalPaise, createdAt: b.createdAt,
   };
 }
@@ -54,7 +54,8 @@ export function nBookingDetail(d: Raw): BookingDetail {
   if (d.booking && d.events) return d as BookingDetail;
   const row = nBookingRow(d);
   const ledger: Raw[] = Array.isArray(d.ledger) ? d.ledger : [];
-  const comm = ledger.filter((l) => l.account === 'partner' && l.kind === 'commission').reduce((a, l) => a + Math.abs(l.amountPaise), 0);
+  // The original commission charge (later reversals on cancellation don't change the rate).
+  const comm = Math.abs(ledger.find((l) => l.account === 'partner' && l.kind === 'commission' && l.amountPaise < 0)?.amountPaise ?? 0);
   const base = d.feePaise - (d.discountPaise ?? 0);
   const commissionBps = d.commissionBps ?? (comm && base ? Math.round((comm * 10000) / base) : DEFAULTS.commissionBps);
   const payments = paymentsOf(d).map((p: Raw) => ({
@@ -84,18 +85,25 @@ export function nBookingDetail(d: Raw): BookingDetail {
     events,
     payments,
     refunds: (d.refunds ?? []).map((r: Raw) => nRefund(r, { bookingId: d.id, bookingCode: d.code, hospitalName: row.hospitalName, patientName: row.patientName })),
-    notifications: d.notifications ?? [],
+    notifications: (d.notifications ?? []).map((n: Raw) => {
+      const del: Raw[] = n.deliveries ?? [];
+      return {
+        id: n.id, userId: n.userId ?? d.customerId, kind: n.kind, title: n.title, body: n.body, readAt: n.readAt ?? null,
+        channel: n.channel ?? del[0]?.channel ?? 'inapp', sentAt: n.sentAt ?? del.find((x) => x.sentAt)?.sentAt ?? n.createdAt ?? null,
+        deliveries: n.deliveries ? del.map((x) => ({ channel: x.channel, status: x.status, sentAt: x.sentAt ?? null, lastError: x.lastError ?? null })) : undefined,
+      };
+    }),
     refundablePaise: Math.max(0, refundable),
   };
 }
 
 const STAGES: [string, BookingStatus[]][] = [
   ['Unpaid', ['pending_payment']], ['Confirmed', ['confirmed']], ['Arrived', ['checked_in', 'waiting_room']],
-  ['In consult', ['with_doctor', 'in_call']], ['Lab running', ['collector_assigned', 'collector_on_way', 'sample_collected', 'processing']],
+  ['In consult', ['with_doctor', 'in_call']], ['Lab running', ['collector_assigned', 'collector_on_way', 'collector_arrived', 'sample_collected', 'processing']],
   ['Done', ['completed', 'report_ready']],
 ];
 const ALERT_KIND: Record<string, LiveAlert['kind']> = {
-  doctor_late: 'doctor_late', payment_failed: 'payment_failed', clinic_cancellation: 'clinic_cancellation', partner_review: 'review_flag',
+  doctor_late: 'doctor_late', payment_failed: 'payment_failed', payment_failures: 'payment_failed', clinic_cancellation: 'clinic_cancellation', partner_review: 'review_flag',
   review_flag: 'review_flag', support_waiting: 'support_sla', support_sla: 'support_sla', refund_failed: 'refund_failed', messages_failed: 'messages_failed',
 };
 export function nLive(r: Raw): LiveSnapshot {
@@ -104,7 +112,7 @@ export function nLive(r: Raw): LiveSnapshot {
   const n = (ss: string[]) => ss.reduce((a, s) => a + (c[s] ?? 0), 0);
   const alerts: LiveAlert[] = (r.alerts ?? []).map((a: Raw, i: number) => ({
     id: `${a.kind}_${a.bookingId ?? a.hospitalId ?? i}`, kind: ALERT_KIND[a.kind] ?? 'messages_failed', severity: a.severity === 'high' ? 'high' : 'medium',
-    title: a.title ?? a.message ?? a.kind, detail: a.detail ?? '', at: a.at ?? '', bookingId: a.bookingId, hospitalId: a.hospitalId, threadId: a.threadId, minutes: a.minutes,
+    title: a.title ?? a.message ?? a.kind, detail: a.detail ?? '', at: a.at ?? '', bookingId: a.bookingId ?? (a.bookingIds?.length === 1 ? a.bookingIds[0] : undefined), hospitalId: a.hospitalId, threadId: a.threadId, minutes: a.minutes,
   }));
   return {
     at: new Date().toISOString(),
@@ -112,11 +120,12 @@ export function nLive(r: Raw): LiveSnapshot {
       today: r.total ?? 0, inProgress: Object.entries(c).filter(([s]) => isInProgress(s as BookingStatus)).reduce((a, [, v]) => a + v, 0), needAttention: alerts.length,
       completedToday: n(['completed', 'report_ready']), cancelledToday: n(['cancelled_by_clinic', 'cancelled_by_patient']), noShowToday: n(['no_show']), grossTodayPaise: null,
       pendingPaymentAll: r.pendingPayment,
+      lateDoctors: r.lateDoctors, paymentFailures24h: r.paymentFailures24h, clinicCancellations24h: r.clinicCancellations24h,
     },
     byStage: STAGES.map(([stage, ss]) => ({ stage, count: n(ss) })),
     alerts,
     support: { waitingHuman: r.supportWaiting ?? 0, withHuman: null, botResolvedToday: null, handedOffToday: null },
-    partners: { live: null, inReview: r.partnersInReview ?? 0, paused: null, reviewFlags: alerts.filter((a) => a.kind === 'review_flag').length, providersOnShift: null },
+    partners: { live: null, inReview: r.partnersInReview ?? 0, paused: null, reviewFlags: r.reviewFlags ?? alerts.filter((a) => a.kind === 'review_flag').length, providersOnShift: null },
   };
 }
 
@@ -125,6 +134,7 @@ export function nPartnerRow(h: Raw): PartnerRow {
     id: h.id, name: h.name, type: h.type, status: h.status, city: h.city, area: h.area, commissionBps: h.commissionBps, reviewFlag: !!h.reviewFlag,
     clinicCancellations7d: h.clinicCancellations7d ?? h.clinicCancels7d ?? null, docsVerified: h.docsVerified ?? null, docsTotal: h.docsTotal ?? h.documents ?? null,
     providers: h.providers ?? 0, bookings30d: h.bookings30d ?? null,
+    bankLinked: h.bankLinked ?? (h.bankAccountRef !== undefined ? !!h.bankAccountRef : null),
   };
 }
 export function nPartnerList(r: Raw): { items: PartnerRow[]; counts: Record<string, number> } {

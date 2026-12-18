@@ -38,8 +38,7 @@ const qs = (q?: Query) => {
 export const fetchTransport: Transport = async ({ method, path, query, body, headers, accept }) => {
   const res = await fetch(`${API_URL}${path}${qs(query)}`, {
     method,
-    // X-Client: web makes the API keep the refresh token in an httpOnly cookie instead of handing it to JS.
-    headers: { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), Accept: accept === 'text' ? 'text/csv, text/html' : 'application/json', 'X-Client': 'web', ...headers },
+        headers: { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), Accept: accept === 'text' ? 'text/csv, text/html' : 'application/json', ...headers },
     body: body !== undefined ? JSON.stringify(body) : undefined,
     credentials: 'include',
   });

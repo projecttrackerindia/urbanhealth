@@ -2740,6 +2740,7 @@
                             "completed",
                             "collector_assigned",
                             "collector_on_way",
+                            "collector_arrived",
                             "sample_collected",
                             "processing",
                             "report_ready",
@@ -2837,6 +2838,13 @@
                         },
                         "tokenNo": {
                           "type": "number",
+                          "nullable": true
+                        },
+                        "isExtra": {
+                          "type": "boolean"
+                        },
+                        "clinicPayMethod": {
+                          "type": "string",
                           "nullable": true
                         },
                         "videoRoomId": {
@@ -2966,6 +2974,7 @@
                               "completed",
                               "collector_assigned",
                               "collector_on_way",
+                              "collector_arrived",
                               "sample_collected",
                               "processing",
                               "report_ready",
@@ -3159,6 +3168,7 @@
                               "completed",
                               "collector_assigned",
                               "collector_on_way",
+                              "collector_arrived",
                               "sample_collected",
                               "processing",
                               "report_ready",
@@ -3256,6 +3266,13 @@
                           },
                           "tokenNo": {
                             "type": "number",
+                            "nullable": true
+                          },
+                          "isExtra": {
+                            "type": "boolean"
+                          },
+                          "clinicPayMethod": {
+                            "type": "string",
                             "nullable": true
                           },
                           "videoRoomId": {
@@ -3385,6 +3402,7 @@
                                 "completed",
                                 "collector_assigned",
                                 "collector_on_way",
+                                "collector_arrived",
                                 "sample_collected",
                                 "processing",
                                 "report_ready",
@@ -3652,6 +3670,7 @@
                                 "completed",
                                 "collector_assigned",
                                 "collector_on_way",
+                                "collector_arrived",
                                 "sample_collected",
                                 "processing",
                                 "report_ready",
@@ -3749,6 +3768,13 @@
                             },
                             "tokenNo": {
                               "type": "number",
+                              "nullable": true
+                            },
+                            "isExtra": {
+                              "type": "boolean"
+                            },
+                            "clinicPayMethod": {
+                              "type": "string",
                               "nullable": true
                             },
                             "videoRoomId": {
@@ -3878,6 +3904,7 @@
                                   "completed",
                                   "collector_assigned",
                                   "collector_on_way",
+                                  "collector_arrived",
                                   "sample_collected",
                                   "processing",
                                   "report_ready",
@@ -4027,6 +4054,7 @@
                             "completed",
                             "collector_assigned",
                             "collector_on_way",
+                            "collector_arrived",
                             "sample_collected",
                             "processing",
                             "report_ready",
@@ -4124,6 +4152,13 @@
                         },
                         "tokenNo": {
                           "type": "number",
+                          "nullable": true
+                        },
+                        "isExtra": {
+                          "type": "boolean"
+                        },
+                        "clinicPayMethod": {
+                          "type": "string",
                           "nullable": true
                         },
                         "videoRoomId": {
@@ -4253,6 +4288,7 @@
                               "completed",
                               "collector_assigned",
                               "collector_on_way",
+                              "collector_arrived",
                               "sample_collected",
                               "processing",
                               "report_ready",
@@ -4805,6 +4841,7 @@
         "tags": [
           "hospital"
         ],
+        "description": "Save a step (validated). With ?draft=1 the body is stored as-is for save-for-later and returned in GET /hospital/onboarding `drafts` (bank account numbers are never stored).",
         "requestBody": {
           "required": true,
           "content": {
@@ -4817,6 +4854,20 @@
           }
         },
         "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "true",
+                "0",
+                "false"
+              ]
+            },
+            "in": "query",
+            "name": "draft",
+            "required": false
+          },
           {
             "schema": {
               "type": "integer",
@@ -5051,6 +5102,19 @@
             },
             "in": "query",
             "name": "kind",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "on_leave",
+                "inactive"
+              ]
+            },
+            "in": "query",
+            "name": "status",
             "required": false
           }
         ],
@@ -5549,6 +5613,28 @@
             "description": "Default Response"
           }
         }
+      },
+      "get": {
+        "tags": [
+          "hospital"
+        ],
+        "description": "Current and upcoming leave.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
       }
     },
     "/v1/hospital/providers/{id}/leave/{leaveId}": {
@@ -6000,6 +6086,14 @@
           },
           {
             "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "providerId",
+            "required": false
+          },
+          {
+            "schema": {
               "type": "string",
               "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
             },
@@ -6021,6 +6115,7 @@
                 "completed",
                 "collector_assigned",
                 "collector_on_way",
+                "collector_arrived",
                 "sample_collected",
                 "processing",
                 "report_ready",
@@ -6227,6 +6322,10 @@
                     "minLength": 1,
                     "maxLength": 100
                   },
+                  "extraToken": {
+                    "type": "boolean",
+                    "description": "Today only: add past full slots (overbooking) with the next token number"
+                  },
                   "patientId": {
                     "type": "string",
                     "description": "Existing family member from GET /desk/patients"
@@ -6414,6 +6513,15 @@
                 "properties": {
                   "paidAtClinic": {
                     "type": "boolean"
+                  },
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "cash",
+                      "upi",
+                      "card"
+                    ],
+                    "description": "How the patient paid at the clinic (default cash)"
                   }
                 },
                 "additionalProperties": false
@@ -7043,6 +7151,7 @@
                 "completed",
                 "collector_assigned",
                 "collector_on_way",
+                "collector_arrived",
                 "sample_collected",
                 "processing",
                 "report_ready",
@@ -7149,6 +7258,7 @@
                       "completed",
                       "collector_assigned",
                       "collector_on_way",
+                      "collector_arrived",
                       "sample_collected",
                       "processing",
                       "report_ready",
@@ -7312,6 +7422,7 @@
                 "completed",
                 "collector_assigned",
                 "collector_on_way",
+                "collector_arrived",
                 "sample_collected",
                 "processing",
                 "report_ready",
@@ -7393,6 +7504,7 @@
                 "completed",
                 "collector_assigned",
                 "collector_on_way",
+                "collector_arrived",
                 "sample_collected",
                 "processing",
                 "report_ready",
@@ -7472,6 +7584,7 @@
                       "completed",
                       "collector_assigned",
                       "collector_on_way",
+                      "collector_arrived",
                       "sample_collected",
                       "processing",
                       "report_ready",

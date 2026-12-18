@@ -3,7 +3,7 @@ import type { Prisma } from '@prisma/client';
 import { prisma, type Db } from '../db.js';
 import type { Actor } from './auth.js';
 
-const SECRET_KEYS = /(code|token|secret|password|refresh|access|otp)/i;
+const SECRET_KEYS = /(code|token|secret|password|refresh|access|otp|accountnumber|account_number)/i;
 export function redact(v: unknown): unknown {
   if (Array.isArray(v)) return v.map(redact);
   if (v && typeof v === 'object' && !(v instanceof Date)) {

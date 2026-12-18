@@ -118,7 +118,7 @@ export const labRoutes: FastifyPluginAsyncZod = async (app) => {
     const a = actor(req);
     const { from, to } = istDayBounds(istDate(clock.now()));
     const rows = await prisma.booking.findMany({
-      where: { collectorUserId: a.userId!, startsAt: { gte: from, lt: to }, status: { in: ['collector_assigned', 'collector_on_way', 'sample_collected'] } },
+      where: { collectorUserId: a.userId!, startsAt: { gte: from, lt: to }, status: { in: ['collector_assigned', 'collector_on_way', 'collector_arrived', 'sample_collected'] } },
       include: { ...bookingInclude, address: true, customer: { select: { phone: true } } }, orderBy: { startsAt: 'asc' },
     });
     const tests = new Map((await prisma.labTest.findMany({ where: { id: { in: rows.flatMap((b) => b.labTestIds) } } })).map((t) => [t.id, t]));
