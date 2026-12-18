@@ -1,11 +1,11 @@
 import { partnerSplit } from '@uh/shared';
 import type { Booking, Hospital, LedgerKind, LedgerAccount } from '@prisma/client';
 import type { Db, Tx } from '../db.js';
-import { getSetting } from './settings.js';
 import { clock } from '../lib/clock.js';
 
 /**
- * Double-entry style ledger (CONTRACT §6). Three books: partner (the hospital), platform (Urban Health)
+ * Double-entry style ledger (CONTRACT §6). TDS is not posted per booking: each settlement line withholds
+ * exactly tds_bps of its gross (settlements.ts), as a partner→tax pair without a booking. Three books: partner (the hospital), platform (Urban Health)
  * and tax (GST / TCS / TDS payable). For every booking, the entries sum to what the gateway holds for it:
  * captured − refunded. Moves between books always net to zero.
  */
@@ -39,10 +39,10 @@ function splitRows(fee: number, s: ReturnType<typeof partnerSplit>, withTds = tr
 
 /** Online payment captured: fee split to the partner, platform fee kept by Urban Health. */
 export async function recordCapture(tx: Tx, b: Booking, h: Pick<Hospital, 'commissionBps'>) {
-  const tdsBps = await getSetting('tds_bps', tx);
   const fee = b.feePaise - b.discountPaise;
-  const s = partnerSplit(fee, { commissionBps: h.commissionBps, taxable: isTaxableSupply(b), tdsBps });
-  await write(tx, b, [...splitRows(fee, s), { account: 'platform', kind: 'fee', amountPaise: b.platformFeePaise, memo: 'platform fee (incl. GST)' }]);
+  // TDS (s.194-O) is withheld once per settlement line on its gross, not per booking (see settlements.ts).
+  const s = partnerSplit(fee, { commissionBps: h.commissionBps, taxable: isTaxableSupply(b), tdsBps: 0 });
+  await write(tx, b, [...splitRows(fee, s, false), { account: 'platform', kind: 'fee', amountPaise: b.platformFeePaise, memo: 'platform fee (incl. GST)' }]);
 }
 
 /** Pay-at-clinic: the hospital holds the cash, so it owes commission + GST, recovered from the next payout. */
@@ -54,7 +54,7 @@ export async function recordPaidAtClinic(tx: Tx, b: Booking, h: Pick<Hospital, '
 
 /** Refund: allocate to the fee first, then the platform fee; re-derive the split on what is left. */
 export async function recordRefund(tx: Tx, b: Booking, h: Pick<Hospital, 'commissionBps'>, amount: number) {
-  const tdsBps = await getSetting('tds_bps', tx);
+  const tdsBps = 0;
   const prior = await tx.ledgerEntry.aggregate({ where: { bookingId: b.id, account: 'partner', kind: 'refund' }, _sum: { amountPaise: true } });
   const paidFee = b.feePaise - b.discountPaise;
   const feeLeft0 = paidFee + (prior._sum.amountPaise ?? 0);

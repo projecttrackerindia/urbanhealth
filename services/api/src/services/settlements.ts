@@ -8,7 +8,8 @@ import type { Actor } from '../lib/auth.js';
 import { notifyHospitalRoles } from '../notify/index.js';
 import { toCsv } from '../lib/http.js';
 import { isTaxableSupply } from './ledger.js';
-import { DEFAULTS } from '@uh/shared';
+import { DEFAULTS, bps } from '@uh/shared';
+import { getSetting } from './settings.js';
 import { config } from '../config.js';
 
 /** The previous Mon–Sun week in IST, relative to `now`. */
@@ -53,7 +54,11 @@ export async function runSettlements(period = previousWeek(), only?: { hospitalI
         },
       });
       if (!entries.length) return null;
-      const t = totals(entries);
+      // TDS u/s 194-O: exactly tds_bps of the line's gross, withheld once per line.
+      const tdsBps = await getSetting('tds_bps', tx);
+      const tds = bps(entries.filter((e) => e.kind === 'fee').reduce((a, e) => a + e.amountPaise, 0), tdsBps);
+      const t = { ...totals(entries), tdsPaise: tds };
+      t.netPaise -= tds;
       const hosp = await tx.hospital.findUniqueOrThrow({ where: { id: h.id }, select: { gstin: true, pan: true } });
       const bookings = await tx.booking.findMany({ where: { id: { in: entries.map((e) => e.bookingId).filter(Boolean) as string[] } }, select: { id: true, type: true } });
       const taxableIds = new Set(bookings.filter((b) => isTaxableSupply(b)).map((b) => b.id));
@@ -70,6 +75,12 @@ export async function runSettlements(period = previousWeek(), only?: { hospitalI
         invoiceFy: fy, invoiceSeq: seq, invoiceNo: `UH/CI/${fy}/${String(seq).padStart(4, '0')}`,
       } });
       await tx.ledgerEntry.updateMany({ where: { id: { in: entries.map((e) => e.id) } }, data: { settlementId: st.id } });
+      if (tds) {
+        await tx.ledgerEntry.createMany({ data: [
+          { hospitalId: h.id, account: 'partner', kind: 'tds', amountPaise: -tds, settlementId: st.id, memo: `TDS 194-O @ ${tdsBps} bps` },
+          { hospitalId: h.id, account: 'tax', kind: 'tds', amountPaise: tds, memo: `TDS 194-O @ ${tdsBps} bps, settlement ${st.id}` },
+        ] });
+      }
       return st;
     });
     if (s) created.push(s);
@@ -135,7 +146,7 @@ export async function statementCsv(id: string) {
   for (const [, es] of by) {
     const b = es[0]!.booking;
     const t = totals(es);
-    rows.push([b?.code ?? 'ADJUSTMENT', b ? istDate(b.startsAt) : istDate(es[0]!.at), b?.type ?? '', b?.mode ?? '', b?.status ?? es[0]!.memo ?? '',
+    rows.push([b?.code ?? (es[0]!.kind === 'tds' ? 'TDS_194O' : 'ADJUSTMENT'), b ? istDate(b.startsAt) : istDate(es[0]!.at), b?.type ?? '', b?.mode ?? '', b?.status ?? es[0]!.memo ?? '',
       t.grossPaise / 100, t.commissionPaise / 100, t.gstPaise / 100, t.tcsPaise / 100, t.tdsPaise / 100, t.refundsPaise / 100, t.adjustmentsPaise / 100, t.netPaise / 100]);
   }
   rows.push(['TOTAL', '', '', '', s.status, s.grossPaise / 100, s.commissionPaise / 100, s.gstPaise / 100, s.tcsPaise / 100, s.tdsPaise / 100, s.refundsPaise / 100, s.adjustmentsPaise / 100, s.netPaise / 100]);
@@ -156,24 +167,30 @@ async function periodLines(periodFrom: Date) {
   return prisma.settlement.findMany({ where: { periodFrom }, include: { hospital: { select: { name: true, gstin: true, pan: true } } }, orderBy: { hospital: { name: 'asc' } } });
 }
 
-/** GSTR-8 (TCS under s.52): exempt healthcare lines show TCS 0 and are labelled exempt. */
+/** GSTR-8 (TCS under s.52), one line per partner GSTIN. Exempt healthcare supplies carry TCS 0 and are labelled. */
 export async function gstr8Csv(periodFrom: Date) {
   const lines = await periodLines(periodFrom);
-  const rows = lines.map((s) => {
-    const net = s.taxablePaise - s.taxableRefundsPaise;
-    return [s.hospital.name, s.gstin ?? s.hospital.gstin ?? 'MISSING', r2(s.taxablePaise), r2(s.taxableRefundsPaise), r2(net), r2(s.tcsPaise), s.taxablePaise ? 'taxable' : 'exempt healthcare (TCS 0)'];
-  });
-  const t = (k: 'taxablePaise' | 'taxableRefundsPaise' | 'tcsPaise') => lines.reduce((a, s) => a + s[k], 0);
-  rows.push(['TOTAL', '', r2(t('taxablePaise')), r2(t('taxableRefundsPaise')), r2(t('taxablePaise') - t('taxableRefundsPaise')), r2(t('tcsPaise')), '']);
-  return toCsv(['partner', 'gstin', 'gross_supplies_inr', 'returns_inr', 'net_taxable_inr', `tcs_inr_at_${DEFAULTS.tcsBps / 100}pct`, 'note'], rows);
+  const byGstin = new Map<string, { name: string; gstin: string; gross: number; returns: number; taxable: number; taxableReturns: number; tcs: number }>();
+  for (const s of lines) {
+    const gstin = s.gstin ?? s.hospital.gstin ?? 'MISSING';
+    const g = byGstin.get(gstin) ?? { name: s.hospital.name, gstin, gross: 0, returns: 0, taxable: 0, taxableReturns: 0, tcs: 0 };
+    g.gross += s.grossPaise; g.returns += s.refundsPaise; g.taxable += s.taxablePaise; g.taxableReturns += s.taxableRefundsPaise; g.tcs += s.tcsPaise;
+    byGstin.set(gstin, g);
+  }
+  const all = [...byGstin.values()];
+  const rows = all.map((g) => [g.name, g.gstin, r2(g.gross), r2(g.returns), r2(g.gross - g.returns), r2(g.taxable - g.taxableReturns), r2(g.tcs), g.taxable ? 'taxable' : 'exempt healthcare (TCS 0)']);
+  const sum = (k: 'gross' | 'returns' | 'taxable' | 'taxableReturns' | 'tcs') => all.reduce((a2, g) => a2 + g[k], 0);
+  rows.push(['TOTAL', '', r2(sum('gross')), r2(sum('returns')), r2(sum('gross') - sum('returns')), r2(sum('taxable') - sum('taxableReturns')), r2(sum('tcs')), '']);
+  return toCsv(['partner', 'gstin', 'gross_supplies_inr', 'returns_inr', 'net_supplies_inr', 'net_taxable_inr', `tcs_inr_at_${DEFAULTS.tcsBps / 100}pct`, 'note'], rows);
 }
 
-/** TDS under s.194-O. */
+/** TDS under s.194-O: each line is exactly tds_bps of its gross. */
 export async function tdsCsv(periodFrom: Date) {
   const lines = await periodLines(periodFrom);
-  const rows = lines.map((s) => [s.hospital.name, s.pan ?? s.hospital.pan ?? 'MISSING', r2(s.grossPaise), `${(s.grossPaise ? (s.tdsPaise / s.grossPaise) * 100 : DEFAULTS.tdsBps / 100).toFixed(2)}%`, r2(s.tdsPaise)]);
-  const g = lines.reduce((a, s) => a + s.grossPaise, 0);
-  const t = lines.reduce((a, s) => a + s.tdsPaise, 0);
+  const tdsBps = await getSetting('tds_bps');
+  const rows = lines.map((s) => [s.hospital.name, s.pan ?? s.hospital.pan ?? 'MISSING', r2(s.grossPaise), `${(tdsBps / 100).toFixed(2)}%`, r2(s.tdsPaise)]);
+  const g = lines.reduce((a2, s) => a2 + s.grossPaise, 0);
+  const t = lines.reduce((a2, s) => a2 + s.tdsPaise, 0);
   rows.push(['TOTAL', '', r2(g), '', r2(t)]);
   return toCsv(['partner', 'pan', 'gross_inr', 'rate', 'tds_inr'], rows);
 }

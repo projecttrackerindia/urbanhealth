@@ -92,7 +92,8 @@ const VIDEOS: [string, string, string, string[], number][] = [
   ['Ragi malt for kids and elders', 'Ragi malt', 'Karnataka', ['veg', 'diabetes'], 330],
 ];
 
-const ytId = (i: number) => `uhDemo${String(i).padStart(2, '0')}Vid`.slice(0, 11);
+/** PLACEHOLDER YouTube ids (not real videos): replace them in the admin diet CMS before launch. */
+const ytId = (i: number) => `PLACEHOLD${String(i).padStart(2, '0')}`;
 
 type Ctx = Awaited<ReturnType<typeof base>>;
 
@@ -229,7 +230,7 @@ async function base() {
 
   for (const [i, v] of VIDEOS.entries()) {
     await prisma.dietVideo.create({ data: { title: v[0], dishName: v[1], region: v[2], dietTags: v[3], youtubeId: ytId(i + 1), durationSec: v[4], published: i < 18,
-      steps: ['Wash and prep the ingredients', 'Cook on medium heat with minimal oil', 'Season lightly and serve warm'] } });
+      steps: ['PLACEHOLDER VIDEO: set the real YouTube id in the admin diet CMS', 'Wash and prep the ingredients', 'Cook on medium heat with minimal oil', 'Season lightly and serve warm'] } });
   }
   await prisma.dietPreference.create({ data: { userId: customers[0]!.user.id, goal: 'Lower blood sugar', type: 'nonveg', region: 'Kerala', allergies: [], mealsPerDay: 4 } });
   await prisma.dietPreference.create({ data: { userId: customers[3]!.user.id, goal: 'Lose weight', type: 'veg', region: 'Karnataka', allergies: ['peanuts'], mealsPerDay: 3 } });
@@ -250,7 +251,7 @@ async function slotAt(providerId: string, date: string, mode: 'clinic' | 'video'
 /** Create a booking as if made `leadHours` before its start, pay it, then walk it through `path` at the start time. */
 async function book(ctx: Ctx, o: {
   customer: number; patient?: 'self' | number; providerId?: string; tests?: string[]; mode: 'clinic' | 'video' | 'home' | 'lab_visit'; date: string; slot: number;
-  payMode?: 'online' | 'at_clinic'; pay?: 'captured' | 'failed' | 'none'; path?: [BookingStatus, Actor, string?][]; leadHours?: number;
+  payMode?: 'online' | 'at_clinic'; pay?: 'captured' | 'failed' | 'none'; path?: [BookingStatus, Actor, string?][]; leadHours?: number; justNow?: boolean;
 }) {
   const c = ctx.customers[o.customer]!;
   const patientId = o.patient === undefined || o.patient === 'self' ? c.self.id : c.family[o.patient]!.id;
@@ -270,7 +271,11 @@ async function book(ctx: Ctx, o: {
     const p = await prisma.provider.findUniqueOrThrow({ where: { id: o.providerId! } });
     type = p.kind === 'dietitian' ? 'diet' : 'doctor';
   }
-  clock.set(new Date(new Date(startsAt).getTime() - lead));
+  // Times are never in the future and always increase: a booking is made at most `lead` before its start and
+  // at least 2 h before the real now; each later step is clamped to the real now.
+  const realNow = Date.now();
+  const createdAt = o.justNow ? realNow - 5 * 60_000 : Math.min(new Date(startsAt).getTime() - lead, realNow - 2 * 3_600_000 - Math.floor(Math.random() * 3_600_000));
+  clock.set(new Date(createdAt));
   const { booking } = await createBooking(act(c.user), c.user.id, {
     type, mode: o.mode, patientId, providerId: o.providerId, labTestIds: o.tests, startsAt, payMode: o.payMode ?? 'online', addressId: o.mode === 'home' ? c.addr.id : undefined,
   });
@@ -282,10 +287,16 @@ async function book(ctx: Ctx, o: {
     if (pay === 'captured') await onPaymentCaptured({ orderId: p.orderId, paymentId: `pay_seed_${booking.code}`, amountPaise: p.amountPaise, method: ['upi', 'card', 'netbanking'][booking.code.length % 3] });
     else await withTx((tx, fx) => transition(tx, fx, booking.id, 'payment_failed', SYS, { reason: 'payment window expired' }));
   }
+  let last = clock.now().getTime();
   let t = new Date(startsAt).getTime() - 5 * 60_000;
-  for (const [to, a, reason] of o.path ?? []) {
-    if (to === 'cancelled_by_patient') clock.set(new Date(new Date(startsAt).getTime() - 6 * 3_600_000));
-    else { clock.set(new Date(t)); t += 7 * 60_000; }
+  const steps = o.path ?? [];
+  for (const [i, [to, a, reason]] of steps.entries()) {
+    let want: number;
+    if (to === 'cancelled_by_patient') want = new Date(startsAt).getTime() - 6 * 3_600_000;
+    else { want = t; t += 7 * 60_000; }
+    const at = Math.max(last + 60_000, Math.min(want, realNow - (steps.length - i) * 60_000));
+    last = at;
+    clock.set(new Date(at));
     await withTx(async (tx, fx) => {
       const b = await tx.booking.findUniqueOrThrow({ where: { id: booking.id } });
       const collect = to === 'checked_in' && b.payMode === 'at_clinic' && b.type !== 'lab';
@@ -369,7 +380,7 @@ async function main() {
   await push(book(ctx, { customer: 0, tests: [tests[0]!.id, tests[13]!.id], mode: 'home', date: today, slot: 3, path: [['collector_assigned', labS]], leadHours: 30 }));
   await push(book(ctx, { customer: 4, tests: [tests[8]!.id], mode: 'lab_visit', date: today, slot: 2, path: [['checked_in', labS], ['sample_collected', labS]], leadHours: 30 }));
   await push(book(ctx, { customer: 3, tests: [tests[23]!.id], mode: 'lab_visit', date: today, slot: 0, path: [['checked_in', labS], ['sample_collected', labS], ['processing', labS]], leadHours: 30 }));
-  await push(book(ctx, { customer: 2, providerId: bDocs[2]!.id, mode: 'clinic', date: today, slot: 3, pay: 'none', leadHours: 0.1 }).catch(() => made[0]!));
+  await push(book(ctx, { customer: 2, providerId: bDocs[2]!.id, mode: 'clinic', date: today, slot: 3, pay: 'none', justNow: true }).catch(() => made[0]!));
 
   // ---- Upcoming ----
   for (let i = 1; i <= 6; i++) {
@@ -389,10 +400,7 @@ async function main() {
   const newSlot = (await providerSlots(bDocs[1]!.id, monSatDate(3), 'video', { fresh: true })).find((s) => s.available)!;
   made.push(await reschedule(act(ctx.customers[2]!.user as any), toMove.id, newSlot.startsAt));
   // One still waiting for payment (just created).
-  made.push(await book(ctx, { customer: 0, providerId: kDocs[5]!.id, mode: 'clinic', date: monSatDate(4), slot: 4, pay: 'none', leadHours: 24 }).then(async (b) => {
-    await prisma.booking.update({ where: { id: b.id }, data: { createdAt: new Date() } });
-    return b;
-  }));
+  made.push(await book(ctx, { customer: 0, providerId: kDocs[5]!.id, mode: 'clinic', date: monSatDate(4), slot: 4, pay: 'none', justNow: true }));
 
   // ---- Clinical records for completed bookings ----
   const completed = await prisma.booking.findMany({ where: { status: { in: ['completed', 'report_ready'] } }, include: { provider: true, patient: true } });
@@ -459,6 +467,7 @@ async function main() {
     ['uh_super', '+919000000001', 'super@urbanhealth.in'],
   ];
   for (const r of rows) console.log(`  ${r[0].padEnd(15)} ${r[1]}  ${r[2]}`);
+  console.log('\nNote: the 20 diet videos use PLACEHOLDxx YouTube ids (not real videos). Replace them in /admin/diet/videos.');
 }
 
 main()

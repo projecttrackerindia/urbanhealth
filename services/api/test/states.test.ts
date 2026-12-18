@@ -261,14 +261,16 @@ describe('Urban Health force transitions', () => {
 
   it('custom refund on force-cancel is capped by role', async () => {
     const b = await doctorBooking(w);
-    expect((await api(w.uh.ops).post(`/v1/admin/bookings/${b.id}/transition`, { to: 'cancelled_by_patient', reason: 'goodwill', refundPaise: 1000 })).statusCode).toBe(403);
-    const r = await api(w.uh.support).post(`/v1/admin/bookings/${b.id}/transition`, { to: 'cancelled_by_patient', reason: 'goodwill', refundPaise: 51900 });
+    expect((await api(w.uh.ops).post(`/v1/admin/bookings/${b.id}/transition`, { to: 'cancelled_by_patient', reason: 'goodwill', refundPaise: 1000 })).body.error.code).toBe('refund_cap_exceeded');
+    await prisma.setting.create({ data: { key: 'support_refund_cap_paise', value: 200000 } });
+    const r = await api(w.uh.super).post(`/v1/admin/bookings/${b.id}/transition`, { to: 'cancelled_by_patient', reason: 'goodwill', refundPaise: 51900 });
     expect(r.statusCode).toBe(200);
     expect(await prisma.refund.findFirstOrThrow({ where: { bookingId: b.id } })).toMatchObject({ amountPaise: 51900, rule: 'override' });
   });
 
-  it('non-UH staff cannot use the force route', async () => {
+  it('only uh_ops and uh_super may force; support, finance and partners get 403', async () => {
     const b = await doctorBooking(w);
+    for (const u of [w.uh.support, w.uh.finance]) expect((await api(u).post(`/v1/admin/bookings/${b.id}/transition`, { to: 'completed', reason: 'x x x' })).statusCode).toBe(403);
     expect((await api(w.sA.admin).post(`/v1/admin/bookings/${b.id}/transition`, { to: 'completed', reason: 'x x x' })).statusCode).toBe(403);
   });
 });

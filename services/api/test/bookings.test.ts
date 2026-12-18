@@ -189,7 +189,7 @@ describe('cancel (refund windows)', () => {
     expect(bal.ledger).toBe(bal.gateway);
     // Partner keeps half the fee minus commission/GST/TDS on that half.
     const partner = await prisma.ledgerEntry.aggregate({ where: { bookingId: b.id, account: 'partner' }, _sum: { amountPaise: true } });
-    expect(partner._sum.amountPaise).toBe(25000 - 2500 - 450 - 25);
+    expect(partner._sum.amountPaise).toBe(25000 - 2500 - 450);
   });
 
   it('< 1h: nothing back', async () => {

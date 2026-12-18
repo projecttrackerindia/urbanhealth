@@ -188,7 +188,11 @@ describe('settlements: period view, invoices, tax exports, manual pay', () => {
     const g = await api(w.uh.finance).get('/v1/admin/settlements/gstr8.csv', { query: { period } });
     expect(g.headers['content-type']).toContain('text/csv');
     expect(g.body).toContain('exempt healthcare (TCS 0)');
-    expect(g.body.trim().split('\n').at(-1)).toBe('TOTAL,,0.00,0.00,0.00,0.00,');
+    const lines = g.body.trim().split('\n');
+    expect(lines[0]).toBe('partner,gstin,gross_supplies_inr,returns_inr,net_supplies_inr,net_taxable_inr,tcs_inr_at_0.5pct,note');
+    expect(lines).toHaveLength(3); // header, one line per GSTIN (both test partners share one), total
+    expect(lines.at(-1)).toBe('TOTAL,,1100.00,0.00,1100.00,0.00,0.00,');
+    for (const s of run.body.items) expect(s.tdsPaise).toBe(Math.round(s.grossPaise * 10 / 10000));
     const t = await api(w.uh.finance).get('/v1/admin/settlements/tds.csv', { query: { period } });
     const tdsTotal = run.body.items.reduce((a: number, s: any) => a + s.tdsPaise, 0);
     expect(t.body.trim().split('\n').at(-1)).toBe(`TOTAL,,${(110000 / 100).toFixed(2)},,${(tdsTotal / 100).toFixed(2)}`);

@@ -15,7 +15,6 @@ const authLimit = { rateLimit: { max: 20, timeWindow: '1 minute', keyGenerator: 
 
 export const authRoutes: FastifyPluginAsyncZod = async (app) => {
   const setCookie = (reply: any, req: any, refresh: string) => {
-    if (req.headers['x-client'] !== 'web') return;
     reply.setCookie(COOKIE, refresh, { httpOnly: true, secure: deps().config.NODE_ENV === 'production', sameSite: 'strict', path: '/v1/auth', maxAge: deps().config.REFRESH_TTL_DAYS * 86400 });
   };
 
@@ -23,7 +22,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
     return sendOtp(req.body, req.ip);
   });
 
-  app.post('/auth/otp/verify', { config: authLimit, schema: { tags: ['auth'], security: [], body: OtpVerifyBody, response: { 200: AuthResponse } } }, async (req, reply) => {
+  app.post('/auth/otp/verify', { config: authLimit, schema: { tags: ['auth'], security: [], description: 'Also sets the httpOnly `uh_refresh` cookie (path /v1/auth, SameSite=Strict) for web clients.', body: OtpVerifyBody, response: { 200: AuthResponse } } }, async (req, reply) => {
     const target = await verifyOtp(req.body.challengeId, req.body.code);
     const isEmail = target.includes('@');
     let user = await prisma.user.findUnique({ where: isEmail ? { email: target } : { phone: target } });
@@ -39,7 +38,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
     return { ...t, user: userDTO(user), isNew: isNew || !user.profileComplete };
   });
 
-  app.post('/auth/refresh', { config: authLimit, schema: { tags: ['auth'], security: [], body: RefreshBody.nullish(), response: { 200: AuthResponse } } }, async (req, reply) => {
+  app.post('/auth/refresh', { config: authLimit, schema: { tags: ['auth'], security: [], description: 'Send `{ refresh }` in the body (mobile), or nothing: the httpOnly `uh_refresh` cookie set by /auth/otp/verify and /auth/refresh (path /v1/auth) is used whenever present. Web clients must call with credentials included. Rotates the token.', body: RefreshBody.nullish(), response: { 200: AuthResponse } } }, async (req, reply) => {
     const token = req.body?.refresh ?? req.cookies[COOKIE];
     if (!token) throw unauthorized('No refresh token');
     const { tokens, user } = await rotateRefresh(app, token, req.headers['user-agent']);
@@ -47,7 +46,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
     return { ...tokens, user: userDTO(user), isNew: false };
   });
 
-  app.post('/auth/logout', { config: authLimit, schema: { tags: ['auth'], security: [], body: RefreshBody.nullish(), response: { 200: z.object({ ok: z.literal(true) }) } } }, async (req, reply) => {
+  app.post('/auth/logout', { config: authLimit, schema: { tags: ['auth'], security: [], description: 'Revokes the refresh token from the body or the `uh_refresh` cookie, and clears the cookie.', body: RefreshBody.nullish(), response: { 200: z.object({ ok: z.literal(true) }) } } }, async (req, reply) => {
     const token = req.body?.refresh ?? req.cookies[COOKIE];
     if (token) await revokeRefresh(token);
     reply.clearCookie(COOKIE, { path: '/v1/auth' });

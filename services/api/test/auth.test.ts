@@ -83,9 +83,9 @@ describe('auth / OTP', () => {
     expect((await send('+919876543213', 'whatsapp', {}, '10.0.0.99')).statusCode).toBe(200);
   });
 
-  it('at most 5 codes per hour per IP', async () => {
-    for (let i = 0; i < 5; i++) expect((await send(`+91987650000${i}`, 'whatsapp', {}, '10.1.1.1')).statusCode).toBe(200);
-    const r = await send('+919876500009', 'whatsapp', {}, '10.1.1.1');
+  it('at most 30 codes per hour per IP (a whole office can sign in), still 5 per number', async () => {
+    for (let i = 0; i < 30; i++) expect((await send(`+9198765${String(i).padStart(5, '0')}`, 'whatsapp', {}, '10.1.1.1')).statusCode).toBe(200);
+    const r = await send('+919876599999', 'whatsapp', {}, '10.1.1.1');
     expect(r.statusCode).toBe(429);
     expect(r.body.error.code).toBe('otp_limit');
   });
@@ -143,6 +143,17 @@ describe('auth / OTP', () => {
     // Replay of the first token: theft → all sessions revoked.
     expect((await anon.post('/v1/auth/refresh', { refresh: v.refresh })).statusCode).toBe(401);
     expect((await anon.post('/v1/auth/refresh', { refresh: r2.body.refresh })).statusCode).toBe(401);
+  });
+
+  it('the refresh cookie works without any special header', async () => {
+    const s = await send('+919876543220');
+    const app = await getApp();
+    const v = await app.inject({ method: 'POST', url: '/v1/auth/otp/verify', headers: { 'content-type': 'application/json' }, payload: JSON.stringify({ challengeId: s.body.challengeId, code: '123456' }) });
+    const cookie = v.cookies.find((c) => c.name === 'uh_refresh')!;
+    expect(cookie).toMatchObject({ httpOnly: true, path: '/v1/auth', sameSite: 'Strict' });
+    const r = await app.inject({ method: 'POST', url: '/v1/auth/refresh', cookies: { uh_refresh: cookie.value } });
+    expect(r.statusCode).toBe(200);
+    expect(r.cookies.find((c) => c.name === 'uh_refresh')!.value).not.toBe(cookie.value);
   });
 
   it('web clients get an httpOnly refresh cookie and can refresh with it', async () => {

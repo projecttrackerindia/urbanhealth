@@ -6,7 +6,7 @@ import { maskTarget } from '../lib/mask.js';
 import { clock } from '../lib/clock.js';
 
 /** OTP rules (CONTRACT §3). */
-export const OTP = { ttlSec: 300, maxAttempts: 5, resendAfterSec: 30, perHour: 5, testCode: '123456' } as const;
+export const OTP = { ttlSec: 300, maxAttempts: 5, resendAfterSec: 30, perHour: 5, perIpHour: 30, testCode: '123456' } as const;
 
 export const normTarget = (t: string) => (t.includes('@') ? t.trim().toLowerCase() : `+${t.replace(/[^\d]/g, '')}`);
 const hash = (code: string) => crypto.createHash('sha256').update(code + deps().config.OTP_PEPPER).digest('hex');
@@ -28,7 +28,7 @@ export async function sendOtp(i: { target: string; channel: 'whatsapp' | 'email'
     prisma.otpChallenge.count({ where: { target, createdAt: { gte: hourAgo } } }),
     prisma.otpChallenge.count({ where: { ip, createdAt: { gte: hourAgo } } }),
   ]);
-  if (byTarget >= OTP.perHour || byIp >= OTP.perHour) throw tooMany('otp_limit', 'Too many codes requested. Try again in an hour.');
+  if (byTarget >= OTP.perHour || byIp >= OTP.perIpHour) throw tooMany('otp_limit', 'Too many codes requested. Try again in an hour.');
 
   let deliverTo: string;
   if (i.channel === 'whatsapp') {

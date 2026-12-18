@@ -157,7 +157,7 @@ async function insertBooking(tx: Tx, fx: Effects, customerId: string, i: Booking
     },
   });
   const reason = extra.rescheduledFromId ? 'rescheduled' : q.totalPaise === 0 ? 'free booking' : i.payMode === 'at_clinic' ? 'pay at clinic' : 'created';
-  await tx.bookingEvent.create({ data: { bookingId: booking.id, from: null, to: status, actorUserId: a.userId, actorRole: a.role, reason } });
+  await tx.bookingEvent.create({ data: { bookingId: booking.id, from: null, to: status, actorUserId: a.userId, actorRole: a.role, reason, at: clock.now() } });
   if (immediate) await applySideEffects(tx, fx, booking, booking, a, {});
   const out = await tx.booking.findUniqueOrThrow({ where: { id: booking.id } });
 

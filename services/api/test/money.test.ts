@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { api, at, day, clock, prisma, resetDb, getApp, makeWorld, doctorBooking, labBooking, assertLedgerBalanced, fakeGw, type World } from './helpers.js';
 import { runSettlements, previousWeek, totals } from '../src/services/settlements.js';
 import { istWeekStart } from '../src/lib/time.js';
+import { bps } from '@uh/shared';
 
 let w: World;
 beforeEach(async () => { await resetDb(); await getApp(); w = await makeWorld(); });
@@ -13,7 +14,7 @@ const complete = async (id: string, doc = w.docA.u, desk = w.sA.desk) => {
 };
 
 describe('ledger (§6)', () => {
-  it('online capture: partner fee, commission 10%, GST 18% on it, TDS 0.1%, no TCS; platform fee to Urban Health', async () => {
+  it('online capture: partner fee, commission 10%, GST 18% on it, no TCS, no per-booking TDS; platform fee to Urban Health', async () => {
     const b = await doctorBooking(w);
     const e = await prisma.ledgerEntry.findMany({ where: { bookingId: b.id } });
     const sum = (acct: string, kind: string) => e.filter((x) => x.account === acct && x.kind === kind).reduce((s, x) => s + x.amountPaise, 0);
@@ -22,19 +23,17 @@ describe('ledger (§6)', () => {
     expect(sum('platform', 'commission')).toBe(5000);
     expect(sum('partner', 'gst_on_commission')).toBe(-900);
     expect(sum('tax', 'gst_on_commission')).toBe(900);
-    expect(sum('partner', 'tds')).toBe(-50);
-    expect(sum('tax', 'tds')).toBe(50);
+    expect(sum('partner', 'tds')).toBe(0); // TDS is withheld per settlement line
+    expect(sum('tax', 'tds')).toBe(0);
     expect(sum('partner', 'tcs')).toBe(0);
     expect(sum('platform', 'fee')).toBe(1900);
-    expect(e.filter((x) => x.account === 'partner').reduce((s, x) => s + x.amountPaise, 0)).toBe(44050);
+    expect(e.filter((x) => x.account === 'partner').reduce((s, x) => s + x.amountPaise, 0)).toBe(44100);
   });
 
-  it('per-hospital commission and the TDS setting are applied', async () => {
-    await prisma.setting.create({ data: { key: 'tds_bps', value: 100 } });
+  it('per-hospital commission is applied per booking', async () => {
     const b = await doctorBooking(w, { provider: w.docB.p });
     const e = await prisma.ledgerEntry.findMany({ where: { bookingId: b.id, account: 'partner' } });
     expect(e.find((x) => x.kind === 'commission')!.amountPaise).toBe(-7200); // 12% of 60000
-    expect(e.find((x) => x.kind === 'tds')!.amountPaise).toBe(-600); // 1%
   });
 
   it('pay at clinic: partner owes commission + GST, gateway total 0, still balanced', async () => {
@@ -152,6 +151,7 @@ describe('settlements (§6)', () => {
     // b1 completed (50000), b2 full refund (50000-50000), b3 half refund (50000-25000), b4 at clinic (fee 50000, adjustment -50000).
     expect(sA).toMatchObject({ grossPaise: 200000, refundsPaise: 75000, adjustmentsPaise: -50000, bookingCount: 4, status: 'draft' });
     expect(sA.commissionPaise).toBe(5000 + 0 + 2500 + 5000);
+    expect(sA.tdsPaise).toBe(bps(sA.grossPaise, 10)); // exactly tds_bps of gross
     expect(sA.netPaise).toBe(sA.grossPaise - sA.commissionPaise - sA.gstPaise - sA.tcsPaise - sA.tdsPaise - sA.refundsPaise + sA.adjustmentsPaise);
     const entries = await prisma.ledgerEntry.findMany({ where: { settlementId: sA.id } });
     expect(totals(entries).netPaise).toBe(sA.netPaise);
@@ -183,6 +183,22 @@ describe('settlements (§6)', () => {
     expect((await api(w.uh.support).post('/v1/admin/settlements/run', {})).statusCode).toBe(403);
     expect((await api(w.uh.finance).post(`/v1/admin/settlements/${s.id}/hold`, { reason: 'GST mismatch' })).body).toMatchObject({ status: 'on_hold', holdReason: 'GST mismatch' });
     expect((await api(w.uh.super).post(`/v1/admin/settlements/${s.id}/approve`)).body.status).toBe('approved');
+  });
+
+  it('TDS: every line is exactly tds_bps of its gross (refunds, at-clinic and the TDS setting included)', async () => {
+    await weekOfActivity();
+    await prisma.setting.create({ data: { key: 'tds_bps', value: 100 } });
+    const { invalidateSettings } = await import('../src/services/settings.js');
+    invalidateSettings();
+    const { created } = (await api(w.uh.finance).post('/v1/admin/settlements/run', {})).body;
+    expect(created.length).toBe(2);
+    for (const s of created) {
+      expect(s.tdsPaise).toBe(bps(s.grossPaise, 100));
+      const tax = await prisma.ledgerEntry.aggregate({ where: { account: 'tax', kind: 'tds', memo: { contains: s.id } }, _sum: { amountPaise: true } });
+      expect(tax._sum.amountPaise).toBe(s.tdsPaise);
+    }
+    const tds = await api(w.uh.finance).get('/v1/admin/settlements/tds.csv');
+    for (const line of tds.body.trim().split('\n').slice(1, -1)) expect(line).toContain(',1.00%,');
   });
 
   it('a refund after payout lands in the next settlement', async () => {

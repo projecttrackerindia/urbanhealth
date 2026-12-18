@@ -179,10 +179,10 @@ export async function applySideEffects(tx: Tx, fx: Effects, before: Booking, b: 
         type: b.type, mode: b.mode, patientId: b.patientId, customerId: b.customerId, hospitalId: b.hospitalId, branchId: b.branchId,
         labTestIds: b.labTestIds, startsAt, endsAt: new Date(b.endsAt.getTime() + 86_400_000), addressId: b.addressId,
         status: 'confirmed', payMode: b.payMode, feePaise: 0, platformFeePaise: 0, discountPaise: 0, totalPaise: 0,
-        freeRecollectionOfId: b.id, slotKey: `recollect:${b.id}`, slotExclusive: false, notes: 'Free re-collection',
+        freeRecollectionOfId: b.id, slotKey: `recollect:${b.id}`, slotExclusive: false, notes: 'Free re-collection', createdAt: now,
       },
     });
-    await tx.bookingEvent.create({ data: { bookingId: re.id, from: null, to: 'confirmed', actorUserId: a.userId, actorRole: a.role, reason: `Re-collection for ${b.code}` } });
+    await tx.bookingEvent.create({ data: { bookingId: re.id, from: null, to: 'confirmed', actorUserId: a.userId, actorRole: a.role, reason: `Re-collection for ${b.code}`, at: now } });
     await notify(tx, b.customerId, 'booking_confirmed', await bookingSummary(tx, re));
   }
 

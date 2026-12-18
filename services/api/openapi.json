@@ -114,6 +114,7 @@
         "tags": [
           "auth"
         ],
+        "description": "Also sets the httpOnly `uh_refresh` cookie (path /v1/auth, SameSite=Strict) for web clients.",
         "requestBody": {
           "required": true,
           "content": {
@@ -255,6 +256,7 @@
         "tags": [
           "auth"
         ],
+        "description": "Send `{ refresh }` in the body (mobile), or nothing: the httpOnly `uh_refresh` cookie set by /auth/otp/verify and /auth/refresh (path /v1/auth) is used whenever present. Web clients must call with credentials included. Rotates the token.",
         "requestBody": {
           "required": true,
           "content": {
@@ -396,6 +398,7 @@
         "tags": [
           "auth"
         ],
+        "description": "Revokes the refresh token from the body or the `uh_refresh` cookie, and clears the cookie.",
         "requestBody": {
           "required": true,
           "content": {

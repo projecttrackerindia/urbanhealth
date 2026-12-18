@@ -7,6 +7,7 @@ import {
   UH_ROLES, type Role,
 } from '@uh/shared';
 import { prisma } from '../db.js';
+import { maskTarget } from '../lib/mask.js';
 import { deps } from '../deps.js';
 import { actor, requireRoles } from '../lib/auth.js';
 import { AppError, badRequest, conflict, forbidden, notFound, unprocessable } from '../lib/errors.js';
@@ -49,6 +50,11 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get('/admin/live', { onRequest: anyUh, schema: { tags: ['admin'] } }, async () => {
     const now = clock.now();
     const { from, to } = istDayBounds(istDate(now));
+    const dayAgo = new Date(now.getTime() - 86_400_000);
+    const [payFails, clinicCancels] = await Promise.all([
+      prisma.bookingEvent.findMany({ where: { to: 'payment_failed', at: { gte: dayAgo } }, select: { bookingId: true, booking: { select: { code: true, hospitalId: true } } } }),
+      prisma.bookingEvent.findMany({ where: { to: 'cancelled_by_clinic', at: { gte: dayAgo } }, select: { bookingId: true, reason: true, booking: { select: { code: true, hospitalId: true, hospital: { select: { name: true } } } } } }),
+    ]);
     const [byStatus, waiting, support, reviewFlags, failedRefunds, failedOutbox, inReview, pendingPay] = await Promise.all([
       prisma.booking.groupBy({ by: ['status'], where: { startsAt: { gte: from, lt: to } }, _count: { _all: true } }),
       prisma.booking.findMany({ where: { status: 'waiting_room', startsAt: { lt: new Date(now.getTime() - 5 * 60_000) } }, select: { id: true, code: true, startsAt: true, hospitalId: true }, take: 20 }),
@@ -65,16 +71,31 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
       ...reviewFlags.map((h) => ({ kind: 'partner_review', severity: 'medium', hospitalId: h.id, message: `${h.name}: 3+ clinic cancellations in 7 days` })),
       ...(failedRefunds ? [{ kind: 'refund_failed', severity: 'high', message: `${failedRefunds} refund(s) failed at the gateway` }] : []),
       ...(failedOutbox ? [{ kind: 'messages_failed', severity: 'low', message: `${failedOutbox} message(s) could not be delivered` }] : []),
+      ...(payFails.length ? [{ kind: 'payment_failures', severity: payFails.length >= 5 ? 'high' : 'medium', count: payFails.length, bookingIds: payFails.map((p) => p.bookingId), message: `${payFails.length} payment failure(s) in the last 24 hours` }] : []),
+      ...clinicCancels.map((c) => ({ kind: 'clinic_cancellation', severity: 'medium', bookingId: c.bookingId, hospitalId: c.booking.hospitalId, message: `${c.booking.code}: cancelled by ${c.booking.hospital.name}${c.reason ? ` (${c.reason})` : ''}` })),
     ];
-    return { date: istDate(now), counts: Object.fromEntries(byStatus.map((s) => [s.status, s._count._all])), total: byStatus.reduce((s, x) => s + x._count._all, 0), pendingPayment: pendingPay, partnersInReview: inReview, supportWaiting: support, alerts };
+    return { date: istDate(now), counts: Object.fromEntries(byStatus.map((s) => [s.status, s._count._all])), total: byStatus.reduce((s, x) => s + x._count._all, 0), pendingPayment: pendingPay, paymentFailures24h: payFails.length, clinicCancellations24h: clinicCancels.length, lateDoctors: waiting.length, reviewFlags: reviewFlags.length, partnersInReview: inReview, supportWaiting: support, alerts };
   });
 
   // ---------- Bookings ----------
   app.get('/admin/bookings', { onRequest: anyUh, schema: { tags: ['admin'], querystring: AdminBookingsQuery } }, async (req) => {
     const q = req.query;
-    const rows = await prisma.booking.findMany({ where: bookingWhere(q), include: bookingInclude, orderBy: [{ startsAt: 'desc' }, { id: 'desc' }], ...cursorArgs(q.cursor, q.limit) });
+    const role = actor(req).role;
+    const rows = await prisma.booking.findMany({
+      where: bookingWhere(q), include: { ...bookingInclude, customer: { select: { phone: true } }, payments: { orderBy: { createdAt: 'desc' }, take: 1, select: { status: true } } },
+      orderBy: [{ startsAt: 'desc' }, { id: 'desc' }], ...cursorArgs(q.cursor, q.limit),
+    });
     const p = paginate(rows, q.limit);
-    return { items: p.items.map((b) => bookingDTO(b, { role: actor(req).role })), nextCursor: p.nextCursor };
+    const tests = new Map((await prisma.labTest.findMany({ where: { id: { in: p.items.flatMap((b) => b.labTestIds) } }, select: { id: true, name: true } })).map((t) => [t.id, t.name]));
+    return {
+      items: p.items.map((b) => ({
+        ...bookingDTO(b, { role }),
+        paymentStatus: b.payMode === 'at_clinic' ? (b.paidAtClinic ? 'paid_at_clinic' : 'pay_at_clinic') : b.payments[0]?.status ?? (b.totalPaise === 0 ? 'free' : 'none'),
+        customerPhone: phoneFor(role, b.customer.phone),
+        labTestNames: b.labTestIds.map((i) => tests.get(i)).filter(Boolean),
+      })),
+      nextCursor: p.nextCursor,
+    };
   });
   app.get('/admin/bookings/export.csv', { onRequest: anyUh, schema: { tags: ['admin'], querystring: AdminBookingsQuery.omit({ cursor: true, limit: true }) } }, async (req, reply) => {
     const rows = await prisma.booking.findMany({ where: bookingWhere({ ...req.query, limit: 5000 }), include: { ...bookingInclude, payments: true, refunds: true }, orderBy: { startsAt: 'desc' }, take: 5000 });
@@ -84,12 +105,21 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
     return reply.header('content-disposition', `attachment; filename="bookings-${istDate(clock.now())}.csv"`).type('text/csv').send(csv);
   });
   app.get('/admin/bookings/:id', { onRequest: anyUh, schema: { tags: ['admin'], params: IdParam } }, async (req) => {
-    const d = await bookingDetail(req.params.id, actor(req).role);
+    const role = actor(req).role;
+    const d = await bookingDetail(req.params.id, role);
     const ledger = await prisma.ledgerEntry.findMany({ where: { bookingId: req.params.id }, orderBy: { at: 'asc' } });
-    return { ...d, ledger: ledger.map((l) => ({ account: l.account, kind: l.kind, amountPaise: l.amountPaise, memo: l.memo, settlementId: l.settlementId, at: l.at.toISOString() })) };
+    const cust = await prisma.user.findUniqueOrThrow({ where: { id: d.customerId }, select: { id: true, name: true, phone: true, email: true, whatsappConsent: true } });
+    const notes = await prisma.notification.findMany({ where: { userId: d.customerId, data: { path: ['bookingId'], equals: d.id } }, orderBy: { createdAt: 'asc' } });
+    const out = await prisma.outbox.findMany({ where: { notificationId: { in: notes.map((n) => n.id) } }, select: { notificationId: true, channel: true, status: true, sentAt: true, attempts: true, lastError: true } });
+    return {
+      ...d,
+      customer: { id: cust.id, name: cust.name, phone: phoneFor(role, cust.phone), email: role === 'uh_finance' ? maskTarget(cust.email) || null : cust.email, whatsappConsent: cust.whatsappConsent },
+      notifications: notes.map((n) => ({ id: n.id, kind: n.kind, title: n.title, body: n.body, createdAt: n.createdAt.toISOString(), readAt: n.readAt?.toISOString() ?? null,
+        deliveries: out.filter((o) => o.notificationId === n.id).map((o) => ({ channel: o.channel, status: o.status, sentAt: o.sentAt?.toISOString() ?? null, attempts: o.attempts, lastError: o.lastError })) })),
+      ledger: ledger.map((l) => ({ account: l.account, kind: l.kind, amountPaise: l.amountPaise, memo: l.memo, settlementId: l.settlementId, at: l.at.toISOString() })) };
   });
   /** Force any non-terminal move. Needs a reason; audited. A custom refund amount is subject to the role's refund cap. */
-  app.post('/admin/bookings/:id/transition', { onRequest: requireRoles('uh_ops', 'uh_support', 'uh_finance', 'uh_super'), schema: { tags: ['admin'], params: IdParam, body: ForceTransitionBody } }, async (req) => {
+  app.post('/admin/bookings/:id/transition', { onRequest: requireRoles('uh_ops', 'uh_super'), schema: { tags: ['admin'], params: IdParam, body: ForceTransitionBody } }, async (req) => {
     const a = actor(req);
     const b = await prisma.booking.findUnique({ where: { id: req.params.id } });
     if (!b) throw notFound('Booking');
@@ -179,6 +209,7 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
     const agent = await prisma.user.findUnique({ where: { id: to } });
     if (!agent || !UH_ROLES.includes(agent.role as Role)) throw badRequest('not_an_agent', 'Assign to an Urban Health user', 'userId');
     const u = await prisma.supportThread.update({ where: { id: t.id }, data: { assignedTo: to, status: 'with_human' } });
+    await audit(prisma, a, req, 'support.assign', 'SupportThread', t.id, { status: t.status, assignedTo: t.assignedTo }, { status: u.status, assignedTo: to });
     return threadDTO(u);
   });
   for (const path of ['reply', 'messages'] as const) app.post(`/admin/support/threads/:id/${path}`, { onRequest: supportRole, schema: { tags: ['admin'], params: IdParam, body: SupportMessageBody } }, async (req, reply) => {
@@ -188,6 +219,7 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
       const m = await tx.supportMessage.create({ data: { threadId: t.id, from: 'agent', body: req.body.body, meta: { agentId: a.userId } } });
       await tx.supportThread.update({ where: { id: t.id }, data: { status: 'with_human', assignedTo: t.assignedTo ?? a.userId } });
       await notify(tx, t.userId, 'support_reply', { threadId: t.id, preview: req.body.body.slice(0, 120) });
+      await audit(tx, a, req, 'support.reply', 'SupportThread', t.id, { status: t.status }, { status: 'with_human', messageId: m.id });
       return m;
     });
     return reply.code(201).send({ id: m.id, from: m.from, body: m.body, at: m.at.toISOString() });
@@ -195,6 +227,7 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
   app.post('/admin/support/threads/:id/resolve', { onRequest: supportRole, schema: { tags: ['admin'], params: IdParam, body: z.object({ note: z.string().max(1000).optional() }).nullish() } }, async (req) => {
     const t = await thread(req.params.id);
     const u = await prisma.supportThread.update({ where: { id: t.id }, data: { status: 'resolved' } });
+    await audit(prisma, actor(req), req, 'support.resolve', 'SupportThread', t.id, { status: t.status }, { status: 'resolved', ...(req.body?.note ? { reason: req.body.note } : {}) });
     await prisma.supportMessage.create({ data: { threadId: t.id, from: 'system', body: req.body?.note ? `Marked resolved: ${req.body.note}` : 'Marked resolved' } });
     return threadDTO(u);
   });
@@ -291,14 +324,23 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
     const p = paginate(rows, req.query.limit);
     return { items: p.items.map(videoDTO), nextCursor: p.nextCursor };
   });
-  app.post('/admin/diet/videos', { onRequest: ops, schema: { tags: ['admin'], body: DietVideoBody } }, async (req, reply) => reply.code(201).send(videoDTO(await prisma.dietVideo.create({ data: req.body }))));
+  app.post('/admin/diet/videos', { onRequest: ops, schema: { tags: ['admin'], body: DietVideoBody } }, async (req, reply) => {
+    const v = await prisma.dietVideo.create({ data: req.body });
+    await audit(prisma, actor(req), req, 'diet_video.create', 'DietVideo', v.id, undefined, req.body);
+    return reply.code(201).send(videoDTO(v));
+  });
   app.patch('/admin/diet/videos/:id', { onRequest: ops, schema: { tags: ['admin'], params: IdParam, body: DietVideoBody.partial() } }, async (req) => {
-    if (!(await prisma.dietVideo.findUnique({ where: { id: req.params.id } }))) throw notFound('Video');
-    return videoDTO(await prisma.dietVideo.update({ where: { id: req.params.id }, data: req.body }));
+    const before = await prisma.dietVideo.findUnique({ where: { id: req.params.id } });
+    if (!before) throw notFound('Video');
+    const v = await prisma.dietVideo.update({ where: { id: req.params.id }, data: req.body });
+    await audit(prisma, actor(req), req, req.body.published !== undefined && req.body.published !== before.published ? (req.body.published ? 'diet_video.publish' : 'diet_video.unpublish') : 'diet_video.update', 'DietVideo', v.id, videoDTO(before), req.body);
+    return videoDTO(v);
   });
   app.delete('/admin/diet/videos/:id', { onRequest: ops, schema: { tags: ['admin'], params: IdParam } }, async (req) => {
-    if (!(await prisma.dietVideo.findUnique({ where: { id: req.params.id } }))) throw notFound('Video');
+    const before = await prisma.dietVideo.findUnique({ where: { id: req.params.id } });
+    if (!before) throw notFound('Video');
     await prisma.dietVideo.delete({ where: { id: req.params.id } });
+    await audit(prisma, actor(req), req, 'diet_video.delete', 'DietVideo', before.id, videoDTO(before), undefined);
     return { ok: true };
   });
 
@@ -327,6 +369,7 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
     if (!u) throw notFound('User');
     if (u.id === a.userId) throw unprocessable('self', 'You cannot change your own access');
     if (req.body.role && !UH_ROLES.includes(u.role as Role)) throw unprocessable('not_admin_user', 'Only Urban Health users can be given admin roles');
+    if ((req.body.role || req.body.status) && !req.body.reason?.trim()) throw badRequest('reason_required', 'A reason is required for role or access changes', 'reason');
     const { reason: _reason, ...patch } = req.body;
     const updated = await prisma.user.update({ where: { id: u.id }, data: patch });
     if (req.body.status === 'disabled') await revokeAllSessions(u.id);
@@ -393,6 +436,7 @@ async function partnerAction(a: ReturnType<typeof actor>, req: any, id: string, 
   const h = await prisma.hospital.findUnique({ where: { id }, include: { documents: true } });
   if (!h) throw notFound('Partner');
   const data: Prisma.HospitalUpdateInput = {};
+  if ((act0(body) === 'go_live' || act0(body) === 'pause' || body.commissionBps !== undefined) && !body.reason?.trim()) throw badRequest('reason_required', 'A reason is required', 'reason');
   if (body.commissionBps !== undefined) {
     if (a.role === 'uh_ops') throw forbidden('Only finance can change commission');
     data.commissionBps = body.commissionBps;
@@ -445,3 +489,11 @@ async function settlementPeriod(periodFrom: Date | null, q: { status?: string; h
 }
 const emptyTotals = () => ({ bookings: 0, grossPaise: 0, commissionPaise: 0, gstPaise: 0, tcsPaise: 0, tdsPaise: 0, refundsPaise: 0, netPaise: 0 });
 const pdto = (x: { periodFrom: Date; periodTo: Date }) => ({ periodFrom: x.periodFrom.toISOString(), periodTo: x.periodTo.toISOString() });
+
+const act0 = (b: { action?: string }) => b.action;
+
+/** Customer phone for admin views: full for ops, support and super; masked for finance. */
+function phoneFor(role: Role, phone: string | null) {
+  if (!phone) return null;
+  return role === 'uh_ops' || role === 'uh_support' || role === 'uh_super' ? phone : maskTarget(phone);
+}

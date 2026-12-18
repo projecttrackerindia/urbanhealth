@@ -45,16 +45,19 @@ describe('admin: live, bookings, export', () => {
 describe('admin: partners', () => {
   it('pause / resume; commission only by finance or super; review flag clear', async () => {
     const ops = api(w.uh.ops);
-    expect((await ops.patch(`/v1/admin/partners/${w.A.h.id}`, { action: 'pause' })).body.status).toBe('paused');
+    for (const body of [{ action: 'pause' }, { action: 'go_live' }]) expect((await ops.patch(`/v1/admin/partners/${w.A.h.id}`, body)).body.error.code).toBe('reason_required');
+    expect((await api(w.uh.finance).patch(`/v1/admin/partners/${w.A.h.id}/commission`, { commissionBps: 900 })).body.error.code).toBe('reason_required');
+    expect((await ops.post(`/v1/admin/partners/${w.A.h.id}/pause`, {})).body.error.code).toBe('reason_required');
+    expect((await ops.patch(`/v1/admin/partners/${w.A.h.id}`, { action: 'pause', reason: 'complaints' })).body.status).toBe('paused');
     expect((await api(null).get('/v1/search', { query: { q: 'anjali' } })).body.items).toHaveLength(0);
     expect((await ops.patch(`/v1/admin/partners/${w.A.h.id}`, { action: 'resume' })).body.status).toBe('live');
-    expect((await ops.patch(`/v1/admin/partners/${w.A.h.id}`, { commissionBps: 800 })).statusCode).toBe(403);
-    expect((await api(w.uh.finance).patch(`/v1/admin/partners/${w.A.h.id}`, { commissionBps: 800 })).body.commissionBps).toBe(800);
-    expect((await api(w.uh.finance).patch(`/v1/admin/partners/${w.A.h.id}`, { action: 'pause' })).statusCode).toBe(403);
-    expect((await api(w.uh.support).patch(`/v1/admin/partners/${w.A.h.id}`, { action: 'pause' })).statusCode).toBe(403);
+    expect((await ops.patch(`/v1/admin/partners/${w.A.h.id}`, { commissionBps: 800, reason: 'x' })).statusCode).toBe(403);
+    expect((await api(w.uh.finance).patch(`/v1/admin/partners/${w.A.h.id}`, { commissionBps: 800, reason: 'promo' })).body.commissionBps).toBe(800);
+    expect((await api(w.uh.finance).patch(`/v1/admin/partners/${w.A.h.id}`, { action: 'pause', reason: 'x' })).statusCode).toBe(403);
+    expect((await api(w.uh.support).patch(`/v1/admin/partners/${w.A.h.id}`, { action: 'pause', reason: 'x' })).statusCode).toBe(403);
     await prisma.hospital.update({ where: { id: w.A.h.id }, data: { reviewFlag: true } });
     expect((await api(w.uh.super).patch(`/v1/admin/partners/${w.A.h.id}`, { action: 'clear_review_flag' })).body.reviewFlag).toBe(false);
-    expect((await ops.patch(`/v1/admin/partners/${w.A.h.id}`, { action: 'go_live' })).body.error.code).toBe('invalid_partner_state');
+    expect((await ops.patch(`/v1/admin/partners/${w.A.h.id}`, { action: 'go_live', reason: 'x' })).body.error.code).toBe('invalid_partner_state');
     const audit = await api(w.uh.super).get('/v1/admin/audit', { query: { entity: 'Hospital', entityId: w.A.h.id } });
     expect(audit.body.items.map((x: any) => x.action)).toEqual(expect.arrayContaining(['partner.pause', 'partner.resume', 'partner.update', 'partner.clear_review_flag']));
     // New commission applies to new bookings.
@@ -114,9 +117,11 @@ describe('admin: diet videos, users, settings, audit', () => {
     const u = await s.post('/v1/admin/users', { name: 'New Ops', email: 'newops@urbanhealth.in', role: 'uh_ops' });
     expect(u.statusCode).toBe(201);
     expect((await s.get('/v1/admin/users', { query: { role: 'uh_ops' } })).body.items).toHaveLength(2);
-    expect((await s.patch(`/v1/admin/users/${u.body.id}`, { status: 'disabled' })).body.status).toBe('disabled');
-    expect((await s.patch(`/v1/admin/users/${w.uh.super.id}`, { status: 'disabled' })).body.error.code).toBe('self');
-    expect((await s.patch(`/v1/admin/users/${w.c1.u.id}`, { role: 'uh_ops' })).body.error.code).toBe('not_admin_user');
+    expect((await s.patch(`/v1/admin/users/${u.body.id}`, { status: 'disabled' })).body.error.code).toBe('reason_required');
+    expect((await s.patch(`/v1/admin/users/${u.body.id}`, { role: 'uh_support' })).body.error.code).toBe('reason_required');
+    expect((await s.patch(`/v1/admin/users/${u.body.id}`, { status: 'disabled', reason: 'left the company' })).body.status).toBe('disabled');
+    expect((await s.patch(`/v1/admin/users/${w.uh.super.id}`, { status: 'disabled', reason: 'x' })).body.error.code).toBe('self');
+    expect((await s.patch(`/v1/admin/users/${w.c1.u.id}`, { role: 'uh_ops', reason: 'x' })).body.error.code).toBe('not_admin_user');
     expect((await s.post('/v1/admin/users', { name: 'dup', email: 'newops@urbanhealth.in', role: 'uh_ops' })).statusCode).toBe(409);
   });
 
@@ -141,5 +146,58 @@ describe('admin: diet videos, users, settings, audit', () => {
     // Customer writes are not in the staff audit log.
     await api(w.c1.u).post('/v1/addresses', { label: 'x', line1: 'x', area: 'x', city: 'x', pincode: '682020' });
     expect(await prisma.auditLog.count({ where: { actorUserId: w.c1.u.id } })).toBe(0);
+  });
+});
+
+describe('admin console fixes', () => {
+  it('live: payment-failure, clinic-cancellation, late-doctor and review-flag alerts', async () => {
+    const f = await doctorBooking(w, {}, 'none');
+    await api(w.c1.u).post('/v1/payments/test/complete', { bookingId: f.id, outcome: 'failed' });
+    const c = await doctorBooking(w, { time: '11:00' });
+    await api(w.sA.admin).post(`/v1/hospital/bookings/${c.id}/cancel`, { reason: 'Doctor unwell' });
+    await prisma.hospital.update({ where: { id: w.B.h.id }, data: { reviewFlag: true } });
+    const r = (await api(w.uh.ops).get('/v1/admin/live')).body;
+    expect(r).toMatchObject({ paymentFailures24h: 1, clinicCancellations24h: 1, reviewFlags: 1 });
+    const kinds = r.alerts.map((a: any) => a.kind);
+    expect(kinds).toEqual(expect.arrayContaining(['payment_failures', 'clinic_cancellation', 'partner_review']));
+    expect(r.alerts.find((a: any) => a.kind === 'clinic_cancellation').message).toContain('Doctor unwell');
+  });
+
+  it('bookings list: payment status, lab test names, phone full for ops/support/super and masked for finance', async () => {
+    const d = await doctorBooking(w);
+    const l = await labBooking(w, { tests: [w.tests[0]!.id, w.tests[1]!.id] });
+    const p = await doctorBooking(w, { time: '11:00', payMode: 'at_clinic' });
+    const items = (await api(w.uh.ops).get('/v1/admin/bookings')).body.items;
+    const by = (id: string) => items.find((x: any) => x.id === id);
+    expect(by(d.id)).toMatchObject({ paymentStatus: 'captured', customerPhone: w.c1.u.phone, labTestNames: [] });
+    expect(by(l.id).labTestNames).toEqual(['Complete Blood Count', 'Lipid Profile']);
+    expect(by(p.id).paymentStatus).toBe('pay_at_clinic');
+    for (const u of [w.uh.support, w.uh.super]) expect((await api(u).get('/v1/admin/bookings')).body.items[0].customerPhone).toBe(w.c1.u.phone);
+    const fin = (await api(w.uh.finance).get('/v1/admin/bookings')).body.items[0].customerPhone;
+    expect(fin).not.toBe(w.c1.u.phone);
+    expect(fin.endsWith(w.c1.u.phone!.slice(-4))).toBe(true);
+  });
+
+  it('booking detail: customer and the notifications sent with delivery status', async () => {
+    const b = await doctorBooking(w);
+    const d = (await api(w.uh.support).get(`/v1/admin/bookings/${b.id}`)).body;
+    expect(d.customer).toMatchObject({ id: w.c1.u.id, name: 'Ravi Kumar', phone: w.c1.u.phone });
+    expect(d.notifications[0]).toMatchObject({ kind: 'booking_confirmed', deliveries: [expect.objectContaining({ channel: 'whatsapp', status: 'pending' })] });
+    expect((await api(w.uh.finance).get(`/v1/admin/bookings/${b.id}`)).body.customer.phone).not.toBe(w.c1.u.phone);
+  });
+
+  it('support assign/reply/resolve and diet CMS are audited with action names', async () => {
+    const t = await api(w.c1.u).post('/v1/support/threads', { message: 'talk to a person' });
+    const s = api(w.uh.support);
+    await s.post(`/v1/admin/support/threads/${t.body.id}/assign`, {});
+    await s.post(`/v1/admin/support/threads/${t.body.id}/messages`, { body: 'hi' });
+    await s.post(`/v1/admin/support/threads/${t.body.id}/resolve`, { note: 'done' });
+    const v = await api(w.uh.ops).post('/v1/admin/diet/videos', { title: 'Ragi', dishName: 'Ragi', region: 'KA', youtubeId: 'abcdefghijk', durationSec: 60 });
+    await api(w.uh.ops).patch(`/v1/admin/diet/videos/${v.body.id}`, { published: true });
+    await api(w.uh.ops).patch(`/v1/admin/diet/videos/${v.body.id}`, { title: 'Ragi mudde' });
+    await api(w.uh.ops).del(`/v1/admin/diet/videos/${v.body.id}`);
+    const actions = (await prisma.auditLog.findMany({ orderBy: { at: 'asc' } })).map((a) => a.action);
+    expect(actions).toEqual(expect.arrayContaining(['support.assign', 'support.reply', 'support.resolve', 'diet_video.create', 'diet_video.publish', 'diet_video.update', 'diet_video.delete']));
+    expect(actions.some((a) => a.startsWith('POST /v1/admin') || a.startsWith('PATCH /v1/admin') || a.startsWith('DELETE /v1/admin'))).toBe(false);
   });
 });

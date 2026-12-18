@@ -45,11 +45,11 @@ describe('partner sign-up and onboarding (steps 1–6)', () => {
     const hid = s.body.hospitalId;
     const ops = api(w.uh.ops);
     expect((await ops.get('/v1/admin/partners', { query: { status: 'in_review' } })).body.items.map((h: any) => h.id)).toContain(hid);
-    expect((await ops.patch(`/v1/admin/partners/${hid}`, { action: 'go_live' })).body.error.code).toBe('documents_unverified');
+    expect((await ops.patch(`/v1/admin/partners/${hid}`, { action: 'go_live', reason: 'docs ok' })).body.error.code).toBe('documents_unverified');
     const detail = await ops.get(`/v1/admin/partners/${hid}`);
     expect(detail.body.documents[0].url).toContain('/v1/files/get');
     await ops.post(`/v1/admin/partners/${hid}/documents/${detail.body.documents[0].id}`, { status: 'verified' });
-    expect((await ops.patch(`/v1/admin/partners/${hid}`, { action: 'go_live' })).body.status).toBe('live');
+    expect((await ops.patch(`/v1/admin/partners/${hid}`, { action: 'go_live', reason: 'docs ok' })).body.status).toBe('live');
     expect(await prisma.notification.count({ where: { userId: admin.id, kind: 'partner_approved' } })).toBe(1);
 
     await a.put(`/v1/hospital/providers/${prov.body.id}/schedule`, { week: [{ weekday: 0, start: '09:00', end: '12:00', mode: 'clinic' }, ...[1, 2, 3, 4, 5, 6].map((d) => ({ weekday: d, start: '09:00', end: '12:00', mode: 'clinic' }))] });
