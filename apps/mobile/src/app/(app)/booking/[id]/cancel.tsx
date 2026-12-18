@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueries } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { nextStatuses } from '@uh/shared';
 import { api } from '@/api';
-import { useBooking, useCancelPreview, useInvalidateBookings, useLabSlots, useProviderSlots } from '@/api/hooks';
+import { qk, useBooking, useCancelPreview, useInvalidateBookings, useLabSlots, useProviderSlots } from '@/api/hooks';
 import type { Booking, Slot } from '@/api/types';
 import { SlotButton } from '@/components/SlotButton';
 import { ErrorState, Skeleton, errorMessage } from '@/components/states';
@@ -77,7 +77,7 @@ function Body({ b, initialTab, close }: { b: Booking; initialTab: 'reschedule' |
           {canReschedule ? (
             <View style={{ gap: 6 }}>
               <Txt v="overline" c={colors.mutedSoft} style={{ letterSpacing: 1.2 }}>{t.cancel.pickNew.toUpperCase()}</Txt>
-              <QuickSlots b={b} onPick={(s) => { setPicked(s); setTab('reschedule'); }} />
+              <QuickSlots b={b} onPick={(s) => { setPicked(s); setTab('reschedule'); }} onMore={() => setTab('reschedule')} />
             </View>
           ) : null}
           <View style={{ gap: 6 }}>
@@ -111,14 +111,20 @@ function useSlotsFor(b: Booking, date: string) {
   return isLab ? lab : provider;
 }
 
-function QuickSlots({ b, onPick }: { b: Booking; onPick: (s: Slot) => void }) {
-  const days = useMemo(() => nextDays(3), []);
-  const d0 = useSlotsFor(b, days[0]);
-  const d1 = useSlotsFor(b, days[1]);
-  const d2 = useSlotsFor(b, days[2]);
-  const slots = [d0, d1, d2].flatMap((x) => x.data?.slots ?? []).filter((s) => s.available && s.startsAt !== b.startsAt).slice(0, 3);
-  if (d0.isPending) return <Row gap={8}>{[0, 1, 2].map((i) => <Skeleton key={i} w="31%" h={44} r={14} />)}</Row>;
-  if (!slots.length) return <Txt v="caption" c={colors.mutedSoft}>{t.cancel.noSlots}</Txt>;
+/** The next three free times over the coming week (same provider or lab), or a link to the full picker. */
+function QuickSlots({ b, onPick, onMore }: { b: Booking; onPick: (s: Slot) => void; onMore: () => void }) {
+  const days = useMemo(() => nextDays(7), []);
+  const isLab = b.type === 'lab';
+  const results = useQueries({
+    queries: days.map((date) => isLab
+      ? { queryKey: qk.labSlots(b.labTests[0]?.id ?? '', date, b.mode, b.address?.pincode), queryFn: () => api.labs.slots(b.labTests[0].id, date, b.mode === 'home' ? 'home' : 'lab_visit', b.address?.pincode), enabled: !!b.labTests[0], staleTime: 30_000 }
+      : { queryKey: qk.providerSlots(b.provider?.id ?? '', date, b.mode), queryFn: () => api.providers.slots(b.provider!.id, date, b.mode === 'video' ? 'video' : 'clinic'), enabled: !!b.provider, staleTime: 30_000 }),
+  });
+  const slots = results.flatMap((x) => x.data?.slots ?? []).filter((s) => s.available && s.startsAt !== b.startsAt).sort((x, y) => x.startsAt.localeCompare(y.startsAt)).slice(0, 3);
+  // Wait only for actual fetches; a disabled query (no provider/test) must not show a skeleton forever.
+  const loading = slots.length < 3 && results.some((x) => x.fetchStatus === 'fetching' && !x.data);
+  if (loading) return <Row gap={8}>{[0, 1, 2].map((i) => <Skeleton key={i} w="31%" h={44} r={14} />)}</Row>;
+  if (!slots.length) return <Button title={t.cancel.pickDate} variant="muted" size="sm" icon="calendar" onPress={onMore} testID="pick-date" />;
   return (
     <Row gap={8}>
       {slots.map((s) => <SlotButton key={s.startsAt} s={s} selected={false} onPress={() => onPick(s)} label={`${weekdayShort(s.startsAt)} ${fmtTime(s.startsAt).replace(':00', '')}`} />)}

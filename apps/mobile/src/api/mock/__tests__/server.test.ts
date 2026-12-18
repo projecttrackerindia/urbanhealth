@@ -242,6 +242,8 @@ describe('mock backend: other routes', () => {
     const { api } = await signedIn();
     const b = await api.bookings.get('bk_l210');
     expect(b).toMatchObject({ title: 'Full body checkup', fastingHours: 10, collector: { etaMin: expect.any(Number) } });
+    // Doctor bookings expose the provider so reschedule / quick slots can load that provider's times.
+    expect((await api.bookings.get('bk_4502')).provider).toMatchObject({ id: 'pr_anil', name: 'Dr. Anil Kurian' });
   });
   it('notifications: mark all read', async () => {
     const { api } = await signedIn();

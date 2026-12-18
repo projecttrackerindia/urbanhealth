@@ -104,7 +104,7 @@ export const t = {
     rule: 'Full refund 4+ hours before. 50% between 1 and 4 hours. No refund in the last hour.',
     keep: 'Keep booking', confirm: 'Cancel booking', cancelling: 'Cancelling…', done: 'Booking cancelled',
     cantCancel: "This booking can't be cancelled now. Chat with support for help.",
-    rescheduleRule: 'You can reschedule once for free, up to 2 hours before.', confirmReschedule: 'Move booking', noSlots: 'No free slots on this day',
+    rescheduleRule: 'You can reschedule once for free, up to 2 hours before.', pickDate: 'No other times soon — pick a date', confirmReschedule: 'Move booking', noSlots: 'No free slots on this day',
   },
   video: {
     goodConnection: 'Good connection', weakConnection: 'Weak connection', preview: 'Your camera preview', cameraOn: 'Camera on ✓', cameraOff: 'Camera off', micOn: 'Mic on ✓', micOff: 'Mic off',

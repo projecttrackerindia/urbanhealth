@@ -91,7 +91,12 @@ export function bookingDetail(b: W.WBookingDetail, extra: { fastingHours?: numbe
     hasReport: b.labReport?.status === 'ready',
     hospital: hospital(b.hospital ?? { id: b.hospitalId, name: '', area: '', city: '' }, null, b.type === 'lab' ? 'lab' : 'hospital'),
     branch: b.branch ? { id: b.branch.id, name: b.branch.name, line1: b.branch.line1, area: b.branch.area, city: b.branch.city, pincode: b.branch.pincode ?? '', lat: b.branch.lat, lng: b.branch.lng, phone: b.branch.phone ?? '' } : null,
-    provider: null,
+    // The detail DTO has the provider's id/name/kind/qualification only; fees and slots come from GET /providers/:id.
+    provider: b.provider ? {
+      id: b.provider.id, kind: b.provider.kind === 'dietitian' ? 'dietitian' : 'doctor', name: b.provider.name, qualification: b.provider.qualification, experienceYears: 0,
+      gender: 'other', languages: [], specialties: [], photoUrl: b.provider.photoUrl, clinicFeePaise: null, videoFeePaise: null, ratingAvg: 0, ratingCount: 0,
+      hospital: hospital(b.hospital ?? { id: b.hospitalId, name: '', area: '', city: '' }), nextSlot: null,
+    } : null,
     labTests: extra.labTests ?? (b.labTests ?? []).map((x) => ({ id: x.id, hospitalId: b.hospitalId, labName: b.hospital?.name ?? '', name: x.name, code: '', includes: [], sampleType: '', fastingHours: 0, pricePaise: x.priceP, homeCollection: b.mode === 'home', tatHours: 24 })),
     address: b.address ? { ...b.address, line2: null, lat: null, lng: null } : null,
     payMode: b.payMode, feePaise: b.feePaise, platformFeePaise: b.platformFeePaise, discountPaise: b.discountPaise, totalPaise: b.totalPaise,
