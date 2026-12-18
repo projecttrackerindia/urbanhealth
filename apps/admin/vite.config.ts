@@ -13,7 +13,10 @@ export default defineConfig({
       '@': r('./src'),
     },
   },
-  server: { port: 5174, strictPort: true, fs: { allow: [r('../..')] } },
+  server: {
+    port: 5174, strictPort: true, fs: { allow: [r('../..')] },
+    proxy: { '/v1': { target: process.env.API_PROXY_TARGET || 'http://localhost:4000', changeOrigin: false } },
+  },
   preview: { port: 5174 },
   test: {
     globals: true,

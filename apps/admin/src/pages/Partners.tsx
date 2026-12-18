@@ -46,15 +46,15 @@ export function Partners() {
         <div className="table-wrap auto">
           <table className="t">
             <caption className="sr-only">Partners</caption>
-            <thead><tr><th scope="col">Partner</th><th scope="col">Type</th><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Checks</th><th scope="col" className="num">Commission</th><th scope="col" className="num">Bookings 30d</th><th scope="col"><span className="sr-only">Open</span></th></tr></thead>
+            <thead><tr><th scope="col">Partner</th><th scope="col">Type</th><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Checks</th><th scope="col" className="num">Commission</th><th scope="col" className="num">{q.data.items.some((h) => h.bookings30d != null) ? 'Bookings 30d' : 'Doctors'}</th><th scope="col"><span className="sr-only">Open</span></th></tr></thead>
             <tbody>
               {q.data.items.map((h) => (
                 <tr key={h.id} onClick={() => nav(`/partners/${h.id}`)} style={{ cursor: 'pointer' }}>
-                  <th scope="row">{h.name}{h.reviewFlag && <> <Chip tone="red">Review · {h.clinicCancellations7d} clinic cancels</Chip></>}</th>
+                  <th scope="row">{h.name}{h.reviewFlag && <> <Chip tone="red">Review{h.clinicCancellations7d != null && ` · ${h.clinicCancellations7d} clinic cancels`}</Chip></>}</th>
                   <td>{HTYPE[h.type]}</td><td>{h.area}, {h.city}</td>
                   <td><Chip tone={HSTATUS[h.status].tone}>{HSTATUS[h.status].label}</Chip></td>
-                  <td className="num nowrap">{h.docsVerified} of {h.docsTotal}</td>
-                  <td className="num">{pct(h.commissionBps)}</td><td className="num">{h.bookings30d}</td>
+                  <td className="num nowrap">{h.docsVerified != null ? `${h.docsVerified} of ${h.docsTotal}` : h.docsTotal != null ? `${h.docsTotal} uploaded` : '—'}</td>
+                  <td className="num">{pct(h.commissionBps)}</td><td className="num">{h.bookings30d ?? h.providers}</td>
                   <td><Link to={`/partners/${h.id}`} onClick={(e) => e.stopPropagation()}>Open</Link></td>
                 </tr>
               ))}
@@ -88,7 +88,7 @@ export function PartnerDetail() {
       <PageHeader
         crumbs={<><Link to="/partners">Partners</Link> › {h.name}</>}
         title={<span className="row" style={{ gap: 12 }}>{h.name} <Chip tone={HSTATUS[h.status].tone}>{HSTATUS[h.status].label}</Chip>{d.reviewFlag && <Chip tone="red">Under review</Chip>}</span>}
-        sub={<>{HTYPE[h.type]} · {h.area}, {h.city} · joined {fmtDate(h.createdAt)} · {d.branches.length} {d.branches.length === 1 ? 'branch' : 'branches'}</>}
+        sub={<>{HTYPE[h.type]} · {h.area}, {h.city}{h.createdAt && ` · joined ${fmtDate(h.createdAt)}`} · {d.branches.length} {d.branches.length === 1 ? 'branch' : 'branches'}</>}
         actions={<>
           {canReview && h.status === 'live' && <button className="btn danger" onClick={() => setAct({ kind: 'pause' })}>Pause partner</button>}
           {canReview && h.status !== 'live' && h.status !== 'rejected' && (
@@ -117,7 +117,7 @@ export function PartnerDetail() {
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontWeight: 800 }}>{DOC_LABEL[doc.kind]}</div>
                     <div className="small muted">
-                      {doc.status === 'verified' ? 'Verified' : doc.status === 'rejected' ? 'Rejected' : 'Uploaded, waiting for review'} · {fmtDate(doc.uploadedAt)}{doc.expiresAt && ` · expires ${fmtDate(doc.expiresAt)}`}
+                      {doc.status === 'verified' ? 'Verified' : doc.status === 'rejected' ? 'Rejected' : 'Uploaded, waiting for review'}{doc.uploadedAt && ` · ${fmtDate(doc.uploadedAt)}`}{doc.expiresAt && ` · expires ${fmtDate(doc.expiresAt)}`}
                     </div>
                     {doc.note && <div className="small" style={{ marginTop: 4, color: '#8A1414' }}>Note: {doc.note}</div>}
                   </div>
@@ -132,7 +132,7 @@ export function PartnerDetail() {
           )}
           {h.status !== 'live' && (
             <div className={`callout ${d.goLiveBlockers.length ? '' : 'ok'}`}>
-              <b>Goes live when</b> every document is verified, the payout account is linked and GSTIN is on file.
+              <b>Goes live when</b> the licence or accreditation is verified and the partner has accepted the agreement. Check the rest of the documents too.
               {d.goLiveBlockers.length > 0 && <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>{d.goLiveBlockers.map((b) => <li key={b}>{b}</li>)}</ul>}
             </div>
           )}
@@ -146,11 +146,14 @@ export function PartnerDetail() {
             <KV k="GSTIN" v={h.gstin || '—'} />
             <KV k="PAN" v={h.pan || '—'} />
           </Card>
-          <Card title="Last 30 days">
-            <KV k="Bookings" v={d.stats.bookings30d} />
-            <KV k="Completed" v={d.stats.completed30d} />
-            <KV k="Fees earned (gross)" v={rupees(d.stats.gross30dPaise)} />
+          <Card title={d.stats ? 'Last 30 days' : 'Activity'}>
+            {d.stats && <>
+              <KV k="Bookings" v={d.stats.bookings30d} />
+              <KV k="Completed" v={d.stats.completed30d} />
+              <KV k="Fees earned (gross)" v={rupees(d.stats.gross30dPaise)} />
+            </>}
             <KV k="Clinic cancellations (7 days)" v={d.clinicCancellations7d} />
+            {d.rejectReason && <KV k="Rejected because" v={d.rejectReason} />}
           </Card>
           <Card title="Doctors and dietitians">
             {d.providers.length === 0 ? <Empty title="None added yet" /> : d.providers.map((p) => (
@@ -171,7 +174,7 @@ export function PartnerDetail() {
         onConfirm={async (v) => { if (act?.kind !== 'reject') return; done(await api.partners.rejectDoc(id, act.doc.id, v.reason), 'Document rejected'); }} />
       <ConfirmDialog open={act?.kind === 'live'} onOpenChange={(o) => !o && setAct(null)} title={`Make ${h.name} live?`} confirmLabel="Make live"
         description="Their doctors and tests become bookable in the app right away, and the partner is told on WhatsApp and email." reason
-        onConfirm={async (v) => done(await api.partners.goLive(id, v.reason), `${h.name} is live`)} />
+        onConfirm={async (v) => done(await (h.status === 'paused' ? api.partners.resume(id, v.reason) : api.partners.goLive(id, v.reason)), `${h.name} is live`)} />
       <ConfirmDialog open={act?.kind === 'pause'} onOpenChange={(o) => !o && setAct(null)} title={`Pause ${h.name}?`} confirmLabel="Pause partner" tone="danger"
         description="New bookings stop at once. Existing bookings stay; cancel them one by one if needed." reason
         onConfirm={async (v) => done(await api.partners.pause(id, v.reason), `${h.name} paused`)} />

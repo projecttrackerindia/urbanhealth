@@ -65,8 +65,8 @@ export function Diet() {
             <tbody>
               {q.data.items.map((v) => (
                 <tr key={v.id}>
-                  <td><img className="thumb" src={`https://i.ytimg.com/vi/${v.youtubeId}/mqdefault.jpg`} alt="" loading="lazy" /></td>
-                  <th scope="row" style={{ whiteSpace: 'normal' }}>{v.title}<div className="small muted">{v.dishName} · updated {fmtDate(v.updatedAt)}</div></th>
+                  <td><img className="thumb" src={`https://i.ytimg.com/vi/${v.youtubeId}/mqdefault.jpg`} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} /></td>
+                  <th scope="row" style={{ whiteSpace: 'normal' }}>{v.title}<div className="small muted">{v.dishName}{v.updatedAt && <> · updated {fmtDate(v.updatedAt)}</>}</div></th>
                   <td>{v.region}</td>
                   <td><div className="row wrap" style={{ gap: 4 }}>{v.dietTags.map((t) => <Chip key={t} tone="navy">{t.replace(/_/g, ' ')}</Chip>)}</div></td>
                   <td className="num">{dur(v.durationSec)}</td>

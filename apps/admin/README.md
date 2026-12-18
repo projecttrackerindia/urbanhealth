@@ -9,7 +9,8 @@ The visual reference is `design/Admin*.dc.html`. Behaviour follows `docs/CONTRAC
 ```bash
 npm install
 npm run dev:mock        # http://localhost:5174 with the in-memory backend (no API needed)
-npm run dev             # http://localhost:5174 against VITE_API_URL (default http://localhost:4000/v1)
+npm run dev             # http://localhost:5174 against services/api (proxied /v1 → localhost:4000)
+                        # API logins (OTP 123456): super +919000000001, ops …02, support …03, finance …04
 npm test                # vitest
 npx tsc --noEmit
 npm run build
@@ -19,7 +20,8 @@ Environment variables (see `.env.example`):
 
 | Var | Default | Meaning |
 |---|---|---|
-| `VITE_API_URL` | `http://localhost:4000/v1` | Base URL of `services/api` |
+| `VITE_API_URL` | `/v1` in dev (proxied), else `http://localhost:4000/v1` | Base URL of `services/api` |
+| `API_PROXY_TARGET` | `http://localhost:4000` | Where the dev server proxies `/v1` |
 | `VITE_API_MOCK` | unset | `1` = use the in-memory fake backend |
 
 ### Mock sign-in
@@ -61,25 +63,38 @@ Every page has skeletons, an empty state, an error state with retry, confirm dia
 
 ## API
 
-`src/api/endpoints.ts` is a typed client for contract §7. It sends `Authorization: Bearer <access>` and an `Idempotency-Key` on every write, and reads errors in the shape `{ error: { code, message, field? } }`. Lists are cursor-paginated. On a 401 it retries once after `POST /auth/refresh` (the refresh token is an httpOnly cookie, so `credentials: 'include'`).
+`src/api/endpoints.ts` is the typed client for `services/api/openapi.json`. `src/api/normalize.ts` maps the API's responses onto the console's view types. Every normaliser is idempotent, so the mock, which already speaks the view shape, passes straight through. `normalize.test.ts` uses payloads recorded from the seeded API.
 
-Contract §7 names the admin areas but not every sub-path. The paths used here are:
+**Request headers.** Every request sends `X-Client: web`; without it the API won't set the httpOnly refresh cookie. Every write also sends an `Idempotency-Key`. Errors come back as `{ error: { code, message, field? } }`. Lists are `{ items, nextCursor }`, with at most 100 items per page.
 
-- `POST /admin/bookings/:id/transition {to, reason}`
-- `GET /admin/bookings/export.csv`
-- `POST /admin/refunds {bookingId, amountPaise, reason, threadId?}`
-- `POST /admin/support/threads/:id/assign | /messages {body} | /resolve {note}`
-- `POST /admin/partners/:id/documents/:docId/verify | /reject {note}`
-- `POST /admin/partners/:id/go-live {reason}`, `/pause {reason}`, `/clear-review {reason}`
-- `PATCH /admin/partners/:id/commission {commissionBps, reason}`
-- `GET /admin/settlements?period=YYYY-MM-DD`
-- `POST /admin/settlements/run {periodFrom, periodTo}`, `/:id/approve`, `/:id/hold {reason}`, `/:id/pay {utr}`
-- `GET /admin/settlements` lines also carry `gstin`, `pan`, `taxablePaise`, `taxableRefundsPaise` and `invoiceNo`. The invoice number is assigned when the line is first created, as `UH/CI/<FY>/<seq>`, sequential per April–March financial year, and is kept on re-run.
-- Optional server equivalents of the client-side tax exports: `GET /admin/settlements/gstr8.csv?period=`, `GET /admin/settlements/tds.csv?period=`, `GET /admin/settlements/:id/invoice.html`
-- `PATCH /admin/users/:id {role?, status?, reason}`
-- `PUT /admin/settings {values, reason}`
+**Refresh.** Only one refresh runs at a time, because refresh tokens rotate and a replayed token would end the session.
 
-When `services/api/openapi.json` lands, line these paths up with it. Only `endpoints.ts` and `types.ts` should need to change.
+**Dev proxy.** `npm run dev` proxies `/v1` to `API_PROXY_TARGET`, which defaults to `http://localhost:4000`. That keeps the page same-origin, so the API's `CORS_ORIGINS` doesn't need 5174 and the `SameSite=strict` cookie works. Production uses `VITE_API_URL`.
+
+**How the console's paths line up with the API:**
+
+- Booking force transition: `POST /admin/bookings/:id/transition {to, reason}`. The response is the booking detail.
+- Support: `POST /admin/support/threads/:id/assign`, `/messages {body}` and `/resolve {note}`. Each is followed by a refetch of the thread, because the API answers with the bare thread.
+- Partner documents and actions:
+  - `POST /admin/partners/:id/documents/:docId/verify` and `/reject {note}`
+  - `POST /admin/partners/:id/go-live`, `/pause` and `/clear-review`, each `{reason}`
+  - `POST /admin/partners/:id/resume` (paused partners)
+  - `PATCH /admin/partners/:id/commission {commissionBps, reason}`
+- Settlements:
+  - `GET /admin/settlements?period=YYYY-MM-DD`. The API's periods are UTC instants with an exclusive end; the console shows inclusive IST dates.
+  - `POST /admin/settlements/run {periodFrom}`, which covers Monday to the next Monday
+  - `POST /admin/settlements/:id/approve`, `/hold {reason}` and `/pay {utr}`
+- Tax exports:
+  - `GET /admin/settlements/gstr8.csv?period=` and `GET /admin/settlements/tds.csv?period=` (real API)
+  - `GET /admin/settlements/:id/invoice.html` for the per-row invoice
+  - The combined invoice print-out and the mock's exports come from `src/lib/tax.ts`.
+- Team: `GET /admin/users?role=` is called once per `uh_*` role, because the API lists every user.
+- Settings: `GET /admin/settings` returns a flat map, from which the console picks its 8 keys. `PUT /admin/settings {values, reason}` sends those keys only.
+- Audit: `GET /admin/audit?entity=<PascalCase>&actor=`. Entities are shown snake_case.
+
+**Filtered in the browser:** the API has no action filter on audit and no `?q=` on refunds, so the console filters the current page.
+
+**Derived in the browser:** the support SLA timer counts from the thread's `updatedAt`, and the booking commission rate comes from the ledger. Both are worked out because the API doesn't send them.
 
 ## Mock backend
 
@@ -131,4 +146,4 @@ Supplier details come from `VITE_UH_LEGAL_NAME`, `VITE_UH_GSTIN`, `VITE_UH_ADDRE
 
 ## Not built yet
 
-- **Document files:** the mock has no real files, so the partners screen shows "File on S3" until the API returns a signed `fileUrl`.
+- **Document files in mock mode:** the mock has no files, so the partners screen shows "File on S3". The real API returns signed URLs and the screen shows **View file**.

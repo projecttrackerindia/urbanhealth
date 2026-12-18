@@ -53,7 +53,7 @@ export function BookingDetail() {
                     <div className="tl-rail"><div className={`tl-dot ${admin ? 'admin' : ''}`} />{i < d.events.length - 1 && <div className="tl-line" />}</div>
                     <div className="tl-body">
                       <div className="tl-title">{e.from ? statusLabel(e.to) : `Booked · ${statusLabel(e.to)}`}</div>
-                      <div className="tl-meta">{e.actorRole === 'system' ? 'Automatic' : <>{e.actorName} · {admin ? `${ROLE_LABEL[e.actorRole as keyof typeof ROLE_LABEL]} (override)` : ROLE_TEXT[e.actorRole] ?? e.actorRole}</>}{e.from && <> · from {statusLabel(e.from)}</>}</div>
+                      <div className="tl-meta">{e.actorRole === 'system' ? 'Automatic' : <>{e.actorName && `${e.actorName} · `}{admin ? `${ROLE_LABEL[e.actorRole as keyof typeof ROLE_LABEL]} (override)` : ROLE_TEXT[e.actorRole] ?? e.actorRole}</>}{e.from && <> · from {statusLabel(e.from)}</>}</div>
                       {e.reason && <div className="tl-reason">Reason: {e.reason}</div>}
                     </div>
                   </li>
@@ -65,7 +65,7 @@ export function BookingDetail() {
           <Card title="Payments">
             {d.payments.length === 0 ? <Empty title={b.payMode === 'at_clinic' ? 'Pays at the clinic' : 'No payment yet'} body={b.payMode === 'at_clinic' ? 'Front desk marks it paid at check-in.' : undefined} /> : (
               <div className="table-wrap auto" style={{ boxShadow: 'none' }}>
-                <table className="t">
+                <table className="t compact">
                   <thead><tr><th>Order</th><th>Method</th><th>Status</th><th className="num">Amount</th><th>When</th></tr></thead>
                   <tbody>{d.payments.map((p) => (
                     <tr key={p.id}><th scope="row" className="small">{p.orderId}<div className="muted">{p.paymentId ?? '—'}</div></th><td>{p.method ?? '—'}</td>

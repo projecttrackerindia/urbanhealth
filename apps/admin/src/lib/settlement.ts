@@ -33,5 +33,5 @@ export function sumTotals(lines: SettlementTotals[]): SettlementTotals {
 }
 
 /** A line is internally consistent when net = gross − deductions − refunds. */
-export const lineBalances = (l: SettlementTotals) =>
-  l.netPaise === l.grossPaise - l.commissionPaise - l.gstPaise - l.tcsPaise - l.tdsPaise - l.refundsPaise;
+export const lineBalances = (l: SettlementTotals & { adjustmentsPaise?: number }) =>
+  l.netPaise === l.grossPaise - l.commissionPaise - l.gstPaise - l.tcsPaise - l.tdsPaise - l.refundsPaise + (l.adjustmentsPaise ?? 0);

@@ -55,7 +55,7 @@ export function Users() {
                   <td>{u.email}<div className="small muted">{u.phone ?? '—'}</div></td>
                   <td><Chip tone={u.role === 'uh_super' ? 'purple' : 'navy'}>{ROLE_LABEL[u.role as UhRole]}</Chip></td>
                   <td><Chip tone={u.status === 'active' ? 'green' : 'grey'}>{u.status === 'active' ? 'Active' : 'Disabled'}</Chip></td>
-                  <td className="nowrap">{u.lastActiveAt ? ago(u.lastActiveAt) : 'Never'}</td>
+                  <td className="nowrap">{u.lastActiveAt ? ago(u.lastActiveAt) : '—'}</td>
                   <td>{u.id !== me?.id && <div className="row" style={{ gap: 6, justifyContent: 'flex-end' }}>
                     <button className="btn sm" onClick={() => setAct({ kind: 'role', u })}>Change role</button>
                     <button className={`btn sm ${u.status === 'active' ? 'danger' : 'dark'}`} onClick={() => setAct({ kind: 'status', u })}>{u.status === 'active' ? 'Disable' : 'Enable'}</button>

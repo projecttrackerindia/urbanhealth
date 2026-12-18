@@ -584,7 +584,7 @@ export function createMockServer(db: DB = createDb()) {
   };
   on('GET', '/admin/diet/videos', ({ user, query }) => {
     need(user, 'diet.view');
-    let list = [...db.dietVideos].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    let list = [...db.dietVideos].sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''));
     if (query.q) { const s = query.q.toLowerCase(); list = list.filter((v) => v.title.toLowerCase().includes(s) || v.dishName.toLowerCase().includes(s) || v.dietTags.some((t) => t.includes(s))); }
     if (query.published === 'yes') list = list.filter((v) => v.published);
     if (query.published === 'no') list = list.filter((v) => !v.published);

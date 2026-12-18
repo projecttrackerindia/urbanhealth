@@ -38,7 +38,7 @@ export const PERMISSIONS: Record<Capability, UhRole[]> = {
   'users.manage': ['uh_super'],
   'settings.view': ['uh_super'],
   'settings.manage': ['uh_super'],
-  'audit.view': ['uh_ops', 'uh_finance', 'uh_super'],
+  'audit.view': ['uh_ops', 'uh_super'],
 };
 
 export const isUhRole = (r: Role | string | null | undefined): r is UhRole => !!r && (UH_ROLES as string[]).includes(r);

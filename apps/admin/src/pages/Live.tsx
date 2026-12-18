@@ -9,11 +9,13 @@ import { useAuth } from '@/auth/AuthContext';
 
 const BAR = ['#C5D6FF', '#8FB0FF', '#5B8CFF', '#2460FF', '#0F3FE0', '#19B45F'];
 const KIND: Record<LiveAlert['kind'], { big: (a: LiveAlert) => string; lbl: string }> = {
-  doctor_late: { big: (a) => `+${a.minutes ?? 0}`, lbl: 'min late' },
+  doctor_late: { big: (a) => (a.minutes != null ? `+${a.minutes}` : '!'), lbl: 'doctor late' },
   payment_failed: { big: () => '₹', lbl: 'pay failed' },
   clinic_cancellation: { big: () => '✕', lbl: 'clinic cancel' },
   review_flag: { big: () => '!', lbl: 'review' },
-  support_sla: { big: (a) => `+${a.minutes ?? 0}`, lbl: 'min over SLA' },
+  support_sla: { big: (a) => (a.minutes != null ? `+${a.minutes}` : '!'), lbl: 'support' },
+  refund_failed: { big: () => '₹', lbl: 'refund failed' },
+  messages_failed: { big: () => '!', lbl: 'messages' },
 };
 
 export function Live() {
@@ -39,7 +41,7 @@ export function Live() {
           <div className="grid-4">
             {d ? (
               <>
-                <Stat label="Bookings today" value={d.counts.today} foot={`${d.counts.completedToday} done · ${rupees(d.counts.grossTodayPaise)} paid`} />
+                <Stat label="Bookings today" value={d.counts.today} foot={`${d.counts.completedToday} done${d.counts.grossTodayPaise != null ? ` · ${rupees(d.counts.grossTodayPaise)} paid` : ''}`} />
                 <Stat label="In progress now" value={d.counts.inProgress} tone="#0F3FE0" foot="checked in, in call or lab in progress" />
                 <Stat label="Need attention" value={d.counts.needAttention} warn={d.counts.needAttention > 0} foot={d.counts.needAttention ? 'see the list below' : 'nothing waiting'} />
                 <Stat label="Cancelled or missed" value={d.counts.cancelledToday + d.counts.noShowToday} foot={`${d.counts.cancelledToday} cancelled · ${d.counts.noShowToday} no-show`} />
@@ -66,10 +68,12 @@ export function Live() {
                       {d.alerts.map((a) => (
                         <li key={a.id} className={`alert-row ${a.severity}`}>
                           <div className="when"><div className="big">{KIND[a.kind].big(a)}</div><div className="lbl">{KIND[a.kind].lbl}</div></div>
-                          <div className="what"><div className="t">{a.title}</div><div className="d">{a.detail} · {fmtTime(a.at)}</div></div>
+                          <div className="what"><div className="t">{a.title}</div>{(a.detail || a.at) && <div className="d">{[a.detail, a.at && fmtTime(a.at)].filter(Boolean).join(' · ')}</div>}</div>
                           {a.bookingId && <Link className="btn sm" to={`/bookings/${a.bookingId}`}>Open booking</Link>}
                           {a.kind === 'review_flag' && a.hospitalId && can('partners.view') && <Link className="btn sm dark" to={`/partners/${a.hospitalId}`}>Review partner</Link>}
                           {a.threadId && can('support.view') && <Link className="btn sm dark" to={`/support?thread=${a.threadId}`}>Open chat</Link>}
+                          {!a.threadId && a.kind === 'support_sla' && can('support.view') && <Link className="btn sm dark" to="/support">Open inbox</Link>}
+                          {a.kind === 'refund_failed' && <Link className="btn sm" to="/refunds?status=failed">Open refunds</Link>}
                         </li>
                       ))}
                     </ul>
@@ -81,14 +85,15 @@ export function Live() {
               <section className="card dark">
                 <h2 style={{ fontSize: 16 }}>Partners now</h2>
                 {d ? <>
-                  <div className="kv" style={{ color: '#fff' }}><span style={{ color: '#C9D6F7' }}>Live hospitals</span><span>{d.partners.live}</span></div>
+                  {d.partners.live != null && <div className="kv" style={{ color: '#fff' }}><span style={{ color: '#C9D6F7' }}>Live hospitals</span><span>{d.partners.live}</span></div>}
                   <div className="kv"><span style={{ color: '#C9D6F7' }}>Waiting for review</span><span>{d.partners.inReview}</span></div>
-                  <div className="kv"><span style={{ color: '#C9D6F7' }}>Doctors and dietitians active</span><span>{d.partners.providersOnShift}</span></div>
+                  {d.partners.providersOnShift != null && <div className="kv"><span style={{ color: '#C9D6F7' }}>Doctors and dietitians active</span><span>{d.partners.providersOnShift}</span></div>}
+                  {d.counts.pendingPaymentAll != null && <div className="kv"><span style={{ color: '#C9D6F7' }}>Waiting for payment (all days)</span><span>{d.counts.pendingPaymentAll}</span></div>}
                   <div className="kv"><span style={{ color: '#C9D6F7' }}>Under review (3 clinic cancels)</span><span style={{ color: d.partners.reviewFlags ? '#FFB45C' : '#6FE3A5' }}>{d.partners.reviewFlags || 'None'}</span></div>
                 </> : <Skeleton h={80} />}
               </section>
               <Card title={<h2 style={{ fontSize: 16 }}>Claude support agent</h2>}>
-                {d ? <div className="note" style={{ fontSize: 13 }}>Handled {d.support.botResolvedToday} chats today on its own. {d.support.handedOffToday} handed to a person. <b>{d.support.waitingHuman} waiting</b>, {d.support.withHuman} with an agent.</div> : <Skeleton h={40} />}
+                {d ? <div className="note" style={{ fontSize: 13 }}>{d.support.botResolvedToday != null && <>Handled {d.support.botResolvedToday} chats today on its own. </>}{d.support.handedOffToday != null && <>{d.support.handedOffToday} handed to a person. </>}<b>{d.support.waitingHuman} waiting for a person</b>{d.support.withHuman != null && <>, {d.support.withHuman} with an agent</>}.</div> : <Skeleton h={40} />}
                 {can('support.view') && <Link className="btn primary" to="/support">Open support inbox</Link>}
               </Card>
             </div>

@@ -1,7 +1,8 @@
 // HTTP client for services/api (contract §7). One transport for real fetch, one for the in-memory mock.
 import type { ApiErrorBody } from './types';
 
-export const API_URL: string = (import.meta.env.VITE_API_URL as string | undefined) || 'http://localhost:4000/v1';
+// In dev the Vite server proxies /v1 to the API (same origin: no CORS, and the httpOnly refresh cookie works).
+export const API_URL: string = (import.meta.env.VITE_API_URL as string | undefined) || (import.meta.env.DEV ? '/v1' : 'http://localhost:4000/v1');
 export const MOCK: boolean = String(import.meta.env.VITE_API_MOCK ?? '') === '1';
 
 export class ApiError extends Error {
@@ -37,7 +38,8 @@ const qs = (q?: Query) => {
 export const fetchTransport: Transport = async ({ method, path, query, body, headers, accept }) => {
   const res = await fetch(`${API_URL}${path}${qs(query)}`, {
     method,
-    headers: { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), Accept: accept === 'text' ? 'text/csv' : 'application/json', ...headers },
+    // X-Client: web makes the API keep the refresh token in an httpOnly cookie instead of handing it to JS.
+    headers: { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), Accept: accept === 'text' ? 'text/csv, text/html' : 'application/json', 'X-Client': 'web', ...headers },
     body: body !== undefined ? JSON.stringify(body) : undefined,
     credentials: 'include',
   });
@@ -53,19 +55,25 @@ export const setTransport = (t: Transport) => { transport = t; };
 
 const newKey = () => (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
-let refreshing: Promise<boolean> | null = null;
-async function tryRefresh(): Promise<boolean> {
-  refreshing ??= (async () => {
-    try {
-      const r = await transport({ method: 'POST', path: '/auth/refresh', body: {}, headers: {} });
-      if (r.status === 200 && r.body && typeof (r.body as { access?: string }).access === 'string') {
-        accessToken = (r.body as { access: string }).access;
-        return true;
-      }
-      return false;
-    } catch { return false; } finally { setTimeout(() => { refreshing = null; }, 0); }
-  })();
+let refreshing: Promise<TransportRes> | null = null;
+/**
+ * One refresh at a time. Refresh tokens rotate on every use, so two parallel refreshes (StrictMode's double
+ * effect, or several 401s at once) would replay a spent token and end the session.
+ */
+export function refreshOnce(): Promise<TransportRes> {
+  refreshing ??= transport({ method: 'POST', path: '/auth/refresh', body: {}, headers: { 'Idempotency-Key': newKey() } })
+    .finally(() => { setTimeout(() => { refreshing = null; }, 0); });
   return refreshing;
+}
+async function tryRefresh(): Promise<boolean> {
+  try {
+    const r = await refreshOnce();
+    if (r.status === 200 && r.body && typeof (r.body as { access?: string }).access === 'string') {
+      accessToken = (r.body as { access: string }).access;
+      return true;
+    }
+    return false;
+  } catch { return false; }
 }
 
 export async function call<T>(method: Method, path: string, opts: { query?: Query; body?: unknown; accept?: 'json' | 'text'; noRetry?: boolean } = {}): Promise<T> {

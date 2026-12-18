@@ -7,8 +7,8 @@ import { Card, Chip, Empty, ErrorState, PageHeader, TableSkeleton } from '@/ui/b
 import { fmtDateTime } from '@/lib/time';
 import { ROLE_LABEL, isUhRole } from '@/lib/perm';
 
-const ENTITIES = ['booking', 'hospital', 'partner_document', 'support_thread', 'settlement', 'settlement_period', 'diet_video', 'user', 'setting'];
-const ACTIONS = ['booking.', 'refund.', 'support.', 'partner.', 'settlement.', 'diet_video.', 'user.', 'settings.'];
+const ENTITIES = ['booking', 'refund', 'hospital', 'partner_document', 'support_thread', 'settlement', 'diet_video', 'user', 'setting'];
+const ACTIONS = ['booking.', 'refund.', 'support.', 'partner.', 'document.', 'settlement.', 'diet_video.', 'user.', 'admin_user.', 'settings.'];
 
 function entityLink(a: AuditEntry) {
   if (a.entity === 'booking') return <Link to={`/bookings/${a.entityId}`}>{a.entityId}</Link>;

@@ -25,7 +25,7 @@ export function paymentText(b: Pick<BookingRow, 'payMode' | 'paymentStatus' | 'p
     case 'failed': return 'Failed';
     case 'created': return 'Waiting';
     case 'authorized': return 'Authorised';
-    default: return '—';
+    default: return 'Online';
   }
 }
 
@@ -96,7 +96,7 @@ export function Bookings() {
       <PageHeader
         title="Bookings"
         sub={<>{filters.hospital ? hospOpts.find((h) => h.id === filters.hospital)?.name ?? 'One hospital' : 'All hospitals'} · {filters.date ? (filters.date === istDate() ? 'today' : fmtDate(filters.date)) : 'all dates'}{q.data?.total != null && <> · {q.data.total} bookings</>}</>}
-        actions={can('bookings.export') && <button className="btn" onClick={exportCsv} disabled={exporting || !q.data?.total}>{exporting ? 'Exporting…' : 'Export CSV'}</button>}
+        actions={can('bookings.export') && <button className="btn" onClick={exportCsv} disabled={exporting || !q.data?.items.length}>{exporting ? 'Exporting…' : 'Export CSV'}</button>}
       />
       <div className="filters" role="search">
         <div className="field">

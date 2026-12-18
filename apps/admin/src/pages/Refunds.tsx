@@ -44,8 +44,8 @@ export function Refunds() {
                   <tr key={r.id}>
                     <td className="nowrap">{fmtDateTime(r.createdAt)}</td>
                     <th scope="row"><Link to={`/bookings/${r.bookingId}`}>{r.bookingCode}</Link></th>
-                    <td>{r.patientName}</td><td>{r.hospitalName}</td><td style={{ maxWidth: 280 }}>{r.reason}</td>
-                    <td className="nowrap">{r.initiatedBy.name}<div className="small muted">{isUhRole(r.initiatedBy.role) ? ROLE_LABEL[r.initiatedBy.role] : 'Automatic'}</div></td>
+                    <td>{r.patientName || '—'}</td><td>{r.hospitalName || '—'}</td><td style={{ maxWidth: 280 }}>{r.reason}</td>
+                    <td className="nowrap">{r.initiatedBy.name}{isUhRole(r.initiatedBy.role) && r.initiatedBy.name !== ROLE_LABEL[r.initiatedBy.role] && <div className="small muted">{ROLE_LABEL[r.initiatedBy.role]}</div>}</td>
                     <td><Chip tone={r.status === 'processed' ? 'green' : r.status === 'failed' ? 'red' : 'orange'}>{r.status}</Chip>{r.utr && <div className="small muted nowrap">UTR {r.utr}</div>}</td>
                     <td className="num" style={{ fontWeight: 800 }}>{rupees(r.amountPaise)}</td>
                   </tr>

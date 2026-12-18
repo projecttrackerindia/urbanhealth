@@ -35,7 +35,7 @@ export type HospitalStatus = 'draft' | 'in_review' | 'live' | 'paused' | 'reject
 export type DocKind = 'clinical_establishment' | 'lab_accreditation' | 'gst' | 'pan' | 'cancelled_cheque' | 'agreement';
 export type PartnerDocument = {
   id: ID; hospitalId: ID; kind: DocKind; fileKey: string; fileUrl?: string;
-  status: 'uploaded' | 'verified' | 'rejected'; expiresAt: ISO | null; note: string | null; uploadedAt: ISO;
+  status: 'uploaded' | 'verified' | 'rejected'; expiresAt: ISO | null; note: string | null; uploadedAt: ISO | null;
 };
 export type Branch = { id: ID; hospitalId: ID; name: string; area: string; city: string; phone: string };
 export type Hospital = {
@@ -43,16 +43,17 @@ export type Hospital = {
   gstin: string; pan: string; bankAccountRef: string | null; commissionBps: number;
   city: string; area: string; about: string; createdAt: ISO;
 };
-export type PartnerRow = Hospital & {
-  reviewFlag: boolean; clinicCancellations7d: number; docsVerified: number; docsTotal: number;
-  providers: number; bookings30d: number;
+export type PartnerRow = Pick<Hospital, 'id' | 'name' | 'type' | 'status' | 'city' | 'area' | 'commissionBps'> & {
+  reviewFlag: boolean; clinicCancellations7d: number | null; docsVerified: number | null; docsTotal: number | null;
+  providers: number; bookings30d: number | null;
 };
 export type PartnerDetail = {
   hospital: Hospital; documents: PartnerDocument[]; branches: Branch[];
   reviewFlag: boolean; clinicCancellations7d: number; recentClinicCancellations: { bookingId: ID; code: string; at: ISO; reason: string | null }[];
   providers: { id: ID; name: string; kind: 'doctor' | 'dietitian'; status: string }[];
-  stats: { bookings30d: number; completed30d: number; gross30dPaise: number };
+  stats: { bookings30d: number; completed30d: number; gross30dPaise: number } | null;
   goLiveBlockers: string[];
+  rejectReason?: string | null;
 };
 
 // ---- bookings
@@ -101,18 +102,18 @@ export type BookingFilters = {
 };
 
 // ---- live ops
-export type AlertKind = 'doctor_late' | 'payment_failed' | 'clinic_cancellation' | 'review_flag' | 'support_sla';
+export type AlertKind = 'doctor_late' | 'payment_failed' | 'clinic_cancellation' | 'review_flag' | 'support_sla' | 'refund_failed' | 'messages_failed';
 export type LiveAlert = {
   id: string; kind: AlertKind; severity: 'high' | 'medium'; title: string; detail: string; at: ISO;
   bookingId?: ID; hospitalId?: ID; threadId?: ID; minutes?: number;
 };
 export type LiveSnapshot = {
   at: ISO;
-  counts: { today: number; inProgress: number; needAttention: number; completedToday: number; cancelledToday: number; noShowToday: number; grossTodayPaise: number };
+  counts: { today: number; inProgress: number; needAttention: number; completedToday: number; cancelledToday: number; noShowToday: number; grossTodayPaise: number | null; pendingPaymentAll?: number };
   byStage: { stage: string; count: number }[];
   alerts: LiveAlert[];
-  support: { waitingHuman: number; withHuman: number; botResolvedToday: number; handedOffToday: number };
-  partners: { live: number; inReview: number; paused: number; reviewFlags: number; providersOnShift: number };
+  support: { waitingHuman: number; withHuman: number | null; botResolvedToday: number | null; handedOffToday: number | null };
+  partners: { live: number | null; inReview: number; paused: number | null; reviewFlags: number; providersOnShift: number | null };
 };
 
 // ---- support
@@ -137,6 +138,8 @@ export type Settlement = {
   grossPaise: number; commissionPaise: number; gstPaise: number; tcsPaise: number; tdsPaise: number; refundsPaise: number; netPaise: number;
   status: SettlementStatus; transferId: string | null; utr: string | null; paidAt: ISO | null; holdReason: string | null;
   approvedBy: string | null; createdAt: ISO;
+  /** Manual adjustments (signed); net already includes them. */
+  adjustmentsPaise?: number;
   /** Partner tax ids, frozen on the line for tax exports. */
   gstin: string; pan: string;
   /** Fees of taxable supplies in the line (TCS base) and refunds on them. 0 for exempt healthcare. */
@@ -150,7 +153,7 @@ export type SettlementPeriod = { periodFrom: string; periodTo: string; items: Se
 // ---- diet videos
 export type DietVideo = {
   id: ID; title: string; dishName: string; region: string; dietTags: string[]; youtubeId: string;
-  durationSec: number; steps: string[]; published: boolean; updatedAt: ISO;
+  durationSec: number; steps: string[]; published: boolean; updatedAt: ISO | null;
 };
 export type DietVideoInput = Omit<DietVideo, 'id' | 'updatedAt'>;
 

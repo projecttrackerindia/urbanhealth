@@ -12,7 +12,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { addDaysYmd, fmtDate, fmtDateTime, istDate, mondayOf } from '@/lib/time';
 import { downloadText, paiseToDecimal, toCsv } from '@/lib/csv';
 import { lineBalances, sumTotals } from '@/lib/settlement';
-import { errorMessage } from '@/api/client';
+import { MOCK, errorMessage } from '@/api/client';
 import type { Tone } from '@/lib/booking';
 import { gstr8Csv, gstr8Rows, invoiceFor, invoicesHtml, openPrintable, tdsCsv, tdsRows } from '@/lib/tax';
 
@@ -39,10 +39,17 @@ export function Settlements() {
   const [act, setAct] = useState<Act>(null);
   const [runOpen, setRunOpen] = useState(false);
   const refresh = () => void qc.invalidateQueries({ queryKey: ['settlements'] });
+  const exportFile = async (name: string, get: () => string | Promise<string>, msg: string) => {
+    try { downloadText(name, await get()); toast.success(msg); } catch (e) { toast.error(errorMessage(e)); }
+  };
+  // The API renders the official invoice; the mock (and the combined print-out) use src/lib/tax.ts.
+  const openInvoice = async (s: Settlement) => {
+    try { openPrintable(MOCK ? invoicesHtml([invoiceFor(s)]) : await api.settlements.invoiceHtml(s.id)); } catch (e) { toast.error(errorMessage(e)); }
+  };
 
   const d = q.data;
   const totals = d ? sumTotals(d.items) : null;
-  const consistent = d ? d.items.every(lineBalances) && JSON.stringify(totals) === JSON.stringify(d.totals) : true;
+  const consistent = d && totals ? d.items.every(lineBalances) && (Object.keys(totals) as (keyof typeof totals)[]).every((k) => totals[k] === d.totals[k]) : true;
   const tax = totals ? totals.gstPaise + totals.tcsPaise + totals.tdsPaise : 0;
 
   return (
@@ -61,8 +68,8 @@ export function Settlements() {
           )}
           <button className="btn" disabled={!d?.items.length} onClick={() => { if (d) { downloadText(`settlement-${d.periodFrom}.csv`, settlementCsv(d.items)); toast.success('CSV downloaded'); } }}>Download CSV</button>
           {can('settlements.tax') && <>
-            <button className="btn" disabled={!d?.items.length} onClick={() => { if (d) { downloadText(`gstr8-tcs-${d.periodFrom}.csv`, gstr8Csv(d.items)); toast.success('GSTR-8 TCS export downloaded'); } }}>Export TCS (GSTR-8)</button>
-            <button className="btn" disabled={!d?.items.length} onClick={() => { if (d) { downloadText(`tds-194o-${d.periodFrom}.csv`, tdsCsv(d.items)); toast.success('TDS report downloaded'); } }}>TDS report</button>
+            <button className="btn" disabled={!d?.items.length} onClick={() => d && void exportFile(`gstr8-tcs-${d.periodFrom}.csv`, () => (MOCK ? gstr8Csv(d.items) : api.settlements.gstr8Csv(d.periodFrom)), 'GSTR-8 TCS export downloaded')}>Export TCS (GSTR-8)</button>
+            <button className="btn" disabled={!d?.items.length} onClick={() => d && void exportFile(`tds-194o-${d.periodFrom}.csv`, () => (MOCK ? tdsCsv(d.items) : api.settlements.tdsCsv(d.periodFrom)), 'TDS report downloaded')}>TDS report</button>
             <button className="btn" disabled={!d?.items.length} onClick={() => { if (d) openPrintable(invoicesHtml(d.items.map(invoiceFor).sort((a, b) => a.number.localeCompare(b.number)))); }}>Commission invoices</button>
           </>}
           {can('settlements.run') && <button className="btn dark" onClick={() => setRunOpen(true)}>Run settlement</button>}
@@ -96,14 +103,14 @@ export function Settlements() {
                     <td className="num hide-narrow">{s.bookings}</td><td className="num">{rupees(s.grossPaise)}</td><td className="num">{rupees(s.commissionPaise)}</td>
                     <td className="num">{rupees(s.gstPaise)}</td><td className="num hide-narrow">{s.tcsPaise ? rupees(s.tcsPaise) : <span className="muted">Exempt</span>}</td>
                     <td className="num">{rupees(s.tdsPaise)}</td><td className="num">{s.refundsPaise ? `− ${rupees(s.refundsPaise)}` : '₹0'}</td>
-                    <td className="num" style={{ fontWeight: 800 }}>{rupees(s.netPaise)}</td>
+                    <td className="num" style={{ fontWeight: 800 }}>{rupees(s.netPaise)}{!!s.adjustmentsPaise && <div className="small muted" style={{ fontWeight: 600 }}>incl. adj. {s.adjustmentsPaise > 0 ? '+' : '−'} {rupees(Math.abs(s.adjustmentsPaise))}</div>}</td>
                     <td>
                       <div className="row wrap" style={{ gap: 6 }}>
                         <Chip tone={SSTATUS[s.status].tone}>{SSTATUS[s.status].label}</Chip>{s.paidAt && <span className="small muted nowrap">{fmtDateTime(s.paidAt)}</span>}
                         {can('settlements.approve') && (s.status === 'draft' || s.status === 'on_hold') && <button className="btn sm dark" onClick={() => setAct({ kind: 'approve', s })}>Approve</button>}
                         {can('settlements.approve') && (s.status === 'draft' || s.status === 'approved') && <button className="btn sm" onClick={() => setAct({ kind: 'hold', s })}>Hold</button>}
                         {can('settlements.pay') && s.status === 'approved' && <button className="btn sm primary" onClick={() => setAct({ kind: 'pay', s })}>Mark paid</button>}
-                        {can('settlements.tax') && <button className="btn sm ghost" onClick={() => openPrintable(invoicesHtml([invoiceFor(s)]))} aria-label={`Commission invoice ${s.invoiceNo} for ${s.hospitalName}`}>Invoice</button>}
+                        {can('settlements.tax') && <button className="btn sm ghost" onClick={() => void openInvoice(s)} aria-label={`Commission invoice ${s.invoiceNo} for ${s.hospitalName}`}>Invoice</button>}
                       </div>
                     </td>
                   </tr>
@@ -117,7 +124,7 @@ export function Settlements() {
             </table>
           </div>
           {can('settlements.tax') && <TaxSummary items={d!.items} />}
-          <div className="note">Net payout = gross − commission − GST on commission − TCS − TDS − refunds charged back. Doctor and diagnostic fees are exempt healthcare services, so TCS is ₹0. Built from each completed booking using the shared split rules.</div>
+          <div className="note">Net payout = gross − commission − GST on commission − TCS − TDS − refunds charged back ± adjustments. Doctor and diagnostic fees are exempt healthcare services, so TCS is ₹0. Built from each completed booking using the shared split rules.</div>
         </>
       )}
 
