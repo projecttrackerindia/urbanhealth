@@ -66,7 +66,7 @@ function NowCard({ b, day }: { b: Booking; day: string }) {
       <div style={{ fontWeight: 600 }}>{b.followUpOfId ? 'Follow-up · ' : ''}{b.reason ?? 'Consultation'}</div>
       <div className="row-wrap">
         {b.hasConsent ? <Chip tone="ok">Records shared</Chip> : <Chip>No records shared</Chip>}
-        {b.visitCount && b.visitCount > 1 ? <Chip tone="info">Visit {b.visitCount}</Chip> : <Chip tone="info">New patient</Chip>}
+        {b.followUpOfId && <Chip tone="info">Free follow-up</Chip>}
         {b.tokenNo && <Chip>Token {b.tokenNo}</Chip>}
       </div>
       <Link to={`/doctor/consult/${b.id}?date=${day}`} className="btn primary lg" style={{ alignSelf: 'stretch' }}>{active ? 'Open consult' : 'Start consult'}</Link>

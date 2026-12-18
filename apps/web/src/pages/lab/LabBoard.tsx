@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { nextStatuses, STATUS_LABEL, type BookingStatus } from '@uh/shared';
-import { lab } from '@/api/endpoints';
+import { lab, mergeBooking } from '@/api/endpoints';
 import type { Booking, LabFlag } from '@/api/types';
 import { useAuth } from '@/auth';
 import { modeLabel } from '@/components/bookings';
@@ -25,7 +25,7 @@ const ACTION_LABEL: Partial<Record<BookingStatus, string>> = {
 const DANGER: BookingStatus[] = ['sample_rejected', 'no_show', 'cancelled_by_clinic'];
 /** Put a changed booking straight into every cached board so no stale card keeps old actions. Keeps list-only fields. */
 const patchBoard = (qc: QueryClient, b: Booking) =>
-  qc.setQueriesData<Booking[]>({ queryKey: ['lab', 'bookings'] }, (d) => d?.map((x) => (x.id === b.id ? { ...x, ...b, testNames: b.testNames ?? x.testNames, collectorName: b.collectorName ?? x.collectorName, address: b.address ?? x.address, patient: { ...x.patient, ...b.patient, phone: b.patient.phone ?? x.patient.phone } } : x)));
+  qc.setQueriesData<Booking[]>({ queryKey: ['lab', 'bookings'] }, (d) => d?.map((x) => (x.id === b.id ? mergeBooking(x, b) : x)));
 
 export function LabBoard() {
   const { role } = useAuth();

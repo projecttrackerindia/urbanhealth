@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { nextStatuses, type BookingStatus } from '@uh/shared';
-import { desk } from '@/api/endpoints';
+import { desk, mergeBooking } from '@/api/endpoints';
 import { isApiError } from '@/api/http';
 import type { Booking, DeskLookup, QueueResponse, Slot } from '@/api/types';
 import { SlotPicker, modeLabel, payLabel } from '@/components/bookings';
@@ -16,7 +16,7 @@ function patchQueues(qc: QueryClient, ...changed: Booking[]) {
   qc.setQueriesData<QueueResponse>({ queryKey: ['desk', 'queue'] }, (d) => {
     if (!d) return d;
     const byId = new Map(changed.map((b) => [b.id, b]));
-    const bookings = d.bookings.map((b) => byId.get(b.id) ?? b);
+    const bookings = d.bookings.map((b) => { const n = byId.get(b.id); return n ? mergeBooking(b, n) : b; });
     return { ...d, bookings };
   });
 }

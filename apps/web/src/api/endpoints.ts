@@ -45,6 +45,17 @@ export function toBooking(w: W.WBooking): T.Booking {
     hasConsent: w.canSeeHistory, createdAt: w.createdAt, checkedInAt: null,
   };
 }
+/** Action responses (start, check-in, assign…) carry the booking without relations; keep what the list already knew. */
+export function mergeBooking(old: T.Booking, fresh: T.Booking): T.Booking {
+  const known = fresh.patient.name !== '—';
+  return {
+    ...old, ...fresh,
+    patient: known ? { ...old.patient, ...Object.fromEntries(Object.entries(fresh.patient).filter(([, v]) => v != null)) } : old.patient,
+    providerName: fresh.providerName ?? old.providerName, hospitalName: fresh.hospitalName || old.hospitalName,
+    testNames: fresh.testNames ?? old.testNames, collectorName: fresh.collectorName ?? (fresh.collectorUserId === old.collectorUserId ? old.collectorName : null),
+    address: fresh.address ?? old.address, hasConsent: fresh.hasConsent ?? old.hasConsent,
+  };
+}
 const toProvider = (p: W.WProvider): T.Provider => ({ ...p, about: p.about ?? undefined });
 const toLabTest = (t: W.WLabTest): T.LabTest & { active?: boolean } => ({ ...t, hospitalId: '' });
 const toStaff = (u: W.WStaff): T.Staff => ({ ...u, name: u.name ?? '—', hospitalId: null });

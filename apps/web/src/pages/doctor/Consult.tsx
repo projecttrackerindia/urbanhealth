@@ -5,7 +5,7 @@ import { useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { nextStatuses } from '@uh/shared';
-import { catalog, doctor } from '@/api/endpoints';
+import { catalog, doctor, mergeBooking } from '@/api/endpoints';
 import { isApiError } from '@/api/http';
 import type { Booking } from '@/api/types';
 import { useAuth } from '@/auth';
@@ -31,11 +31,12 @@ export function Consult() {
     throw new Error('This booking is not in your queue for this day.');
   } });
   const [saved, setSaved] = useState(false);
+  const hist = useQuery({ queryKey: ['doctor', 'history', q.data?.patient.id], queryFn: () => doctor.history(q.data!.patient.id), enabled: !!q.data, retry: false });
   const complete = useConfirm<Booking>();
   const move = useMutation({
     mutationFn: ({ b, to }: { b: Booking; to: 'start' | 'complete' }) => (to === 'start' ? doctor.start(b.id) : doctor.complete(b.id)),
     onSuccess: (b, v) => {
-      qc.setQueryData(['doctor', 'booking', id], b); void qc.invalidateQueries({ queryKey: ['doctor', 'queue'] });
+      qc.setQueryData<Booking>(['doctor', 'booking', id], (old) => (old ? mergeBooking(old, b) : b)); void qc.invalidateQueries({ queryKey: ['doctor', 'queue'] });
       complete.close();
       if (v.to === 'complete') { toast.ok('Consult completed'); nav('/doctor'); } else toast.ok('Consult started');
     },
@@ -49,6 +50,11 @@ export function Consult() {
   const canStart = nx.includes('with_doctor') || nx.includes('in_call');
   const canComplete = nx.includes('completed');
   const writing = ['with_doctor', 'in_call', 'completed'].includes(b.status);
+  // Earlier visits come from the patient's history with this doctor (shared only with consent).
+  const prior = hist.data?.items.filter((i) => i.kind === 'visit' && i.id !== b.id).length;
+  const visitLabel = hist.isPending ? '…'
+    : prior != null ? (prior === 0 ? (b.followUpOfId ? 'Follow-up' : 'First visit with you') : `Returning · ${prior} earlier visit${prior === 1 ? '' : 's'}`)
+    : b.followUpOfId ? 'Follow-up visit' : 'History not shared';
 
   return (
     <div className="stack-lg">
@@ -70,7 +76,7 @@ export function Consult() {
           <Card title="Patient brief">
             <div className="kv"><span>Reason</span><span>{b.reason ?? '—'}</span></div>
             <div className="kv"><span>Gender</span><span>{b.patient.gender ?? '—'}</span></div>
-            <div className="kv"><span>Visit</span><span>{b.visitCount && b.visitCount > 1 ? `${b.visitCount}${['st', 'nd', 'rd'][b.visitCount - 1] ?? 'th'} visit` : 'New patient'}</span></div>
+            <div className="kv"><span>Visit</span><span>{visitLabel}</span></div>
             {b.followUpOfId && <Chip tone="info">Free follow-up</Chip>}
           </Card>
           <History booking={b} />
