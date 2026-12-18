@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Urban Health website</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#EEF2FB}
+a{color:#1F5BFF}a:hover{color:#0A1638}
+</style>
+</helmet>
+<div style="font-family: 'Plus Jakarta Sans', sans-serif; color: #0A1638; background: #EEF2FB">
+<div style="position: relative; overflow: hidden; background: radial-gradient(120% 90% at 15% 0%, #6C98FF 0%, #2460FF 40%, #0A2DBF 100%); border-radius: 0 0 48px 48px; color: #FFFFFF">
+<svg aria-hidden="true" width="1440" height="900" viewBox="0 0 1440 900" style="position: absolute; right: -200px; top: 0">
+<path d="M1060 420L1500-80h120zM1060 420L860-80h90zM1060 420L1700 300v120zM1060 420L640 120v60z" fill="#FFFFFF" fill-opacity="0.06"/>
+<circle cx="1060" cy="420" r="330" fill="#FFFFFF" fill-opacity="0.05"/>
+<circle cx="1060" cy="420" r="250" fill="none" stroke="#FFFFFF" stroke-opacity="0.16"/>
+<circle cx="1060" cy="420" r="190" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-dasharray="2 8"/>
+</svg>
+<nav style="position: relative; max-width: 1200px; margin: 0 auto; padding: 24px 24px 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px">
+<a href="#top" style="color: #FFFFFF; text-decoration: none; display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; letter-spacing: -0.4px">
+<svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#FFFFFF"/><path d="M18 9v18M9 18h18" stroke="#1F5BFF" stroke-width="5" stroke-linecap="round"/></svg>Urban Health</a>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px">
+<a href="#services" style="padding: 12px 14px; color: #FFFFFF; font-size: 15px; font-weight: 600; text-decoration: none">Services</a>
+<a href="#how" style="padding: 12px 14px; color: #FFFFFF; font-size: 15px; font-weight: 600; text-decoration: none">How it works</a>
+<a href="#diet" style="padding: 12px 14px; color: #FFFFFF; font-size: 15px; font-weight: 600; text-decoration: none">Diet</a>
+<a href="#partners" style="padding: 12px 14px; color: #FFFFFF; font-size: 15px; font-weight: 600; text-decoration: none">For partners</a>
+<a href="#download" style="margin-left: 8px; padding: 13px 20px; border-radius: 16px; background: #FFFFFF; color: #0A1638; font-size: 15px; font-weight: 800; text-decoration: none; box-shadow: 0 12px 22px -10px rgba(6, 26, 122, 0.6)">Get the app</a>
+</div>
+</nav>
+<div style="position: relative; max-width: 1200px; margin: 0 auto; padding: 72px 24px 96px; display: flex; flex-wrap: wrap; align-items: center; gap: 48px">
+<div style="flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+<div style="align-self: flex-start; padding: 8px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.14); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28); font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 8px"><span style="width: 8px; height: 8px; border-radius: 4px; background: #6FE3A5; box-shadow: 0 0 0 4px rgba(111, 227, 165, 0.25)"></span>Now live in [Your city]</div>
+<h1 style="margin: 0; font-size: clamp(44px, 6vw, 72px); line-height: 1.02; font-weight: 800; letter-spacing: -2px">Health, at your door in minutes.</h1>
+<p style="margin: 0; max-width: 520px; font-size: 19px; line-height: 1.55; font-weight: 500; color: #EEF3FF">Medicines from pharmacies near you, lab tests collected at home, doctors on call and diet plans made from food you already love.</p>
+<div style="max-width: 520px; height: 64px; padding: 0 8px 0 20px; border-radius: 22px; background: #FFFFFF; display: flex; align-items: center; gap: 12px; box-shadow: 0 22px 40px -16px rgba(6, 26, 122, 0.6)">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#5A6688" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="9" r="6"/><path d="M14 14l4 4"/></svg>
+<label for="hero-q" style="position: absolute; width: 1px; height: 1px; overflow: hidden">Search</label>
+<input id="hero-q" type="search" placeholder="Search medicines and lab tests" style="flex-grow: 1; min-width: 0; height: 48px; border: 0; background: none; font-size: 16px; font-weight: 500; font-family: inherit; color: #0A1638">
+<button style="height: 48px; padding: 0 22px; border: 0; border-radius: 16px; background: linear-gradient(160deg, #3D74FF, #0F3FE0); color: #FFFFFF; font-size: 15px; font-weight: 800; font-family: inherit">Search</button>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; font-size: 14px; font-weight: 600; color: #EEF3FF">
+<span style="padding: 8px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.1)">✓ Pharmacist-checked prescriptions</span>
+<span style="padding: 8px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.1)">✓ Live order tracking</span>
+<span style="padding: 8px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.1)">✓ Home sample pickup</span>
+</div>
+</div>
+<div style="flex: 1 1 380px; min-width: 0; display: flex; justify-content: center">
+<div style="position: relative; width: 320px; height: 560px; border-radius: 48px; background: #0A1638; padding: 10px; box-sizing: border-box; box-shadow: 0 50px 80px -30px rgba(4, 14, 70, 0.85)">
+<div style="height: 100%; border-radius: 40px; overflow: hidden; background: #EEF2FB; color: #0A1638; display: flex; flex-direction: column">
+<div style="height: 250px; position: relative; background: #E8EDF6">
+<svg role="img" aria-label="Map with a rider on the way" width="300" height="250" viewBox="0 0 300 250" fill="none"><path d="M-10 80l320-24M-10 190l320 16M54-10l24 270M170-10l-8 270M260-10v270" stroke="#FFFFFF" stroke-width="14"/><path d="M180 120h120v70H180z" fill="#D3ECDD"/><path d="M68 178l96 5 3-110 92-7" stroke="#1F5BFF" stroke-opacity="0.16" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><path d="M68 178l96 5 2-56" stroke="#1F5BFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M166 127l1-54 92-7" stroke="#1F5BFF" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 9"/><circle cx="68" cy="178" r="11" fill="#0A1638"/><circle cx="259" cy="66" r="11" fill="#FF7A1A" stroke="#FFFFFF" stroke-width="3"/><circle cx="166" cy="127" r="22" fill="#1F5BFF" fill-opacity="0.15"/><circle cx="166" cy="127" r="9" fill="#1F5BFF" stroke="#FFFFFF" stroke-width="3"/></svg>
+</div>
+<div style="margin: -40px 12px 0; position: relative; padding: 16px; border-radius: 24px; background: #FFFFFF; box-shadow: 0 20px 34px -18px rgba(10, 27, 90, 0.5); display: flex; justify-content: space-between; align-items: center; gap: 10px">
+<div style="display: flex; flex-direction: column; gap: 4px"><div style="font-size: 19px; font-weight: 800; letter-spacing: -0.4px">Order is packed!</div><div style="font-size: 12px; font-weight: 500; color: #4B587C">Rider picks it up soon</div></div>
+<div style="width: 56px; height: 60px; border-radius: 18px; background: linear-gradient(160deg, #1BA862, #076B33); color: #FFFFFF; display: flex; flex-direction: column; align-items: center; justify-content: center"><div style="font-size: 24px; line-height: 1; font-weight: 800">9</div><div style="font-size: 11px; font-weight: 700">mins</div></div>
+</div>
+<div style="margin: 12px; padding: 14px 16px; border-radius: 20px; background: #FFFFFF; display: flex; align-items: center; gap: 12px">
+<svg aria-hidden="true" width="36" height="36" viewBox="0 0 40 40"><rect width="40" height="40" rx="14" fill="#E6EEFF"/><path d="M20 8l10 4v8c0 6-4 10-10 12-6-2-10-6-10-12v-8z" fill="#1F5BFF"/><path d="M15 20l4 4 7-8" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div style="display: flex; flex-direction: column; gap: 1px"><div style="font-size: 14px; font-weight: 800">Prescription checked</div><div style="font-size: 11px; font-weight: 600; color: #5A6688">Verified by a pharmacist</div></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div id="services" style="max-width: 1200px; margin: 0 auto; padding: 96px 24px 0; display: flex; flex-direction: column; gap: 40px">
+<div style="display: flex; flex-direction: column; gap: 12px; max-width: 640px">
+<div style="font-size: 13px; font-weight: 800; letter-spacing: 2px; color: #1F5BFF">EVERYTHING IN ONE APP</div>
+<h2 style="margin: 0; font-size: clamp(32px, 4vw, 46px); line-height: 1.08; font-weight: 800; letter-spacing: -1.2px">Four ways we look after you</h2>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px">
+<div style="padding: 28px; border-radius: 32px; background: #FFFFFF; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 30px 50px -34px rgba(10, 27, 90, 0.45)">
+<svg aria-hidden="true" width="56" height="56" viewBox="0 0 40 40"><rect width="40" height="40" rx="14" fill="#E6EEFF"/><g transform="rotate(-30 20 20)"><rect x="8" y="14" width="24" height="12" rx="6" fill="#1F5BFF"/><path d="M20 14h6a6 6 0 0 1 0 12h-6z" fill="#FF7A1A"/></g></svg>
+<h3 style="margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.4px">Medicines</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.55; color: #4B587C">From licensed pharmacies near you. Upload a prescription and a pharmacist checks it before packing.</p>
+</div>
+<div style="padding: 28px; border-radius: 32px; background: #FFFFFF; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 30px 50px -34px rgba(10, 27, 90, 0.45)">
+<svg aria-hidden="true" width="56" height="56" viewBox="0 0 40 40"><rect width="40" height="40" rx="14" fill="#E2F8EC"/><path d="M16 9h8M17 9v9l-6 10a2.5 2.5 0 0 0 2.2 3.8h13.6A2.5 2.5 0 0 0 29 28l-6-10V9" fill="#FFFFFF" stroke="#0B7A3C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M14.5 25h11l2.3 3.8a1 1 0 0 1-.9 1.5H13.1a1 1 0 0 1-.9-1.5z" fill="#19B45F"/></svg>
+<h3 style="margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.4px">Lab tests</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.55; color: #4B587C">A trained collector comes home at the slot you pick. Reports arrive in the app.</p>
+</div>
+<div style="padding: 28px; border-radius: 32px; background: #FFFFFF; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 30px 50px -34px rgba(10, 27, 90, 0.45)">
+<svg aria-hidden="true" width="56" height="56" viewBox="0 0 40 40"><rect width="40" height="40" rx="14" fill="#FFEEDD"/><path d="M13 10v7a6 6 0 0 0 12 0v-7M19 23v2a5 5 0 0 0 10 0v-2" fill="none" stroke="#C2560A" stroke-width="2.4" stroke-linecap="round"/><circle cx="29" cy="20" r="3" fill="#FF7A1A"/></svg>
+<h3 style="margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.4px">Doctors</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.55; color: #4B587C">Book a clinic visit or a video call. Your prescription lands in the app, ready to order.</p>
+</div>
+<a href="#diet" style="padding: 28px; border-radius: 32px; background: radial-gradient(120% 120% at 90% 0%, #2FBF74 0%, #0B7A3C 55%, #054A26 100%); color: #FFFFFF; text-decoration: none; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 30px 50px -28px rgba(5, 74, 38, 0.7)">
+<svg aria-hidden="true" width="56" height="56" viewBox="0 0 40 40"><rect width="40" height="40" rx="14" fill="#FFFFFF" fill-opacity="0.16"/><path d="M9 20h22a11 11 0 0 1-22 0z" fill="#FFFFFF"/><path d="M15 18c-1-6 3-10 9-10 0 6-3 10-9 10z" fill="#B8F5D2"/><circle cx="26" cy="16" r="3.5" fill="#FFB45C"/></svg>
+<span style="font-size: 22px; font-weight: 800; letter-spacing: -0.4px">Diet</span>
+<span style="font-size: 15px; line-height: 1.55; color: #FFFFFF">Weekly plans from your region's food, with cooking videos and a dietitian on call.</span>
+</a>
+</div>
+</div>
+<div id="how" style="max-width: 1200px; margin: 0 auto; padding: 96px 24px 0">
+<div style="padding: 48px; border-radius: 40px; background: radial-gradient(120% 120% at 100% 0%, #2A4FC9 0%, #0B1B4D 50%, #070F2E 100%); color: #FFFFFF; display: flex; flex-direction: column; gap: 40px; box-shadow: 0 40px 70px -40px rgba(7, 15, 46, 0.9)">
+<div style="display: flex; flex-direction: column; gap: 12px; max-width: 640px">
+<div style="font-size: 13px; font-weight: 800; letter-spacing: 2px; color: #8FB0FF">HOW IT WORKS</div>
+<h2 style="margin: 0; font-size: clamp(32px, 4vw, 46px); line-height: 1.08; font-weight: 800; letter-spacing: -1.2px">You see every step, live</h2>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px">
+<div style="padding: 24px; border-radius: 26px; background: rgba(255, 255, 255, 0.08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16); display: flex; flex-direction: column; gap: 10px">
+<div style="width: 40px; height: 40px; border-radius: 14px; background: #FFFFFF; color: #0A1638; font-size: 17px; font-weight: 800; display: flex; align-items: center; justify-content: center">1</div>
+<div style="font-size: 19px; font-weight: 800">Order</div>
+<div style="font-size: 14px; line-height: 1.5; color: #C9D6F7">Search or upload your prescription and pay in the app.</div>
+</div>
+<div style="padding: 24px; border-radius: 26px; background: rgba(255, 255, 255, 0.08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16); display: flex; flex-direction: column; gap: 10px">
+<div style="width: 40px; height: 40px; border-radius: 14px; background: #FFFFFF; color: #0A1638; font-size: 17px; font-weight: 800; display: flex; align-items: center; justify-content: center">2</div>
+<div style="font-size: 19px; font-weight: 800">Verified</div>
+<div style="font-size: 14px; line-height: 1.5; color: #C9D6F7">A licensed pharmacist checks your prescription.</div>
+</div>
+<div style="padding: 24px; border-radius: 26px; background: rgba(255, 255, 255, 0.08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16); display: flex; flex-direction: column; gap: 10px">
+<div style="width: 40px; height: 40px; border-radius: 14px; background: #FFFFFF; color: #0A1638; font-size: 17px; font-weight: 800; display: flex; align-items: center; justify-content: center">3</div>
+<div style="font-size: 19px; font-weight: 800">Packed</div>
+<div style="font-size: 14px; line-height: 1.5; color: #C9D6F7">The pharmacy scans each item, so nothing is missed.</div>
+</div>
+<div style="padding: 24px; border-radius: 26px; background: linear-gradient(160deg, #1BA862, #076B33); display: flex; flex-direction: column; gap: 10px; box-shadow: 0 20px 34px -18px rgba(7, 107, 51, 0.8)">
+<div style="width: 40px; height: 40px; border-radius: 14px; background: #FFFFFF; color: #075C2C; font-size: 17px; font-weight: 800; display: flex; align-items: center; justify-content: center">4</div>
+<div style="font-size: 19px; font-weight: 800">At your door</div>
+<div style="font-size: 14px; line-height: 1.5; color: #FFFFFF">Track your rider on the map until it arrives.</div>
+</div>
+</div>
+</div>
+</div>
+<div id="diet" style="max-width: 1200px; margin: 0 auto; padding: 96px 24px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 48px">
+<div style="flex: 1 1 460px; min-width: 0; position: relative; overflow: hidden; height: 440px; border-radius: 40px; background: radial-gradient(110% 90% at 50% 35%, #1E7A4B 0%, #0A2E1C 60%, #06180F 100%); box-shadow: 0 40px 70px -40px rgba(6, 24, 15, 0.9)">
+<svg role="img" aria-label="Cooking video still with a bowl of food" width="100%" height="440" viewBox="0 0 560 440" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="wB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#CFE5D9"/></linearGradient></defs><circle cx="280" cy="210" r="170" fill="#FFFFFF" fill-opacity="0.05"/><circle cx="280" cy="210" r="128" fill="none" stroke="#FFFFFF" stroke-opacity="0.14" stroke-dasharray="2 8"/><ellipse cx="280" cy="330" rx="122" ry="14" fill="#000000" fill-opacity="0.4"/><path d="M220 150c-8-14 10-18 0-34M280 140c-8-14 10-18 0-34M340 150c-8-14 10-18 0-34" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="220" cy="196" r="30" fill="#FF8A1F"/><circle cx="282" cy="186" r="34" fill="#2FBF74"/><circle cx="344" cy="198" r="26" fill="#FFD27A"/><path d="M152 206h256a128 128 0 0 1-256 0z" fill="url(#wB)"/><path d="M152 206h256" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/></svg>
+<div style="position: absolute; left: 28px; bottom: 28px; right: 28px; padding: 16px 18px; border-radius: 22px; background: rgba(255, 255, 255, 0.14); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.26); color: #FFFFFF; display: flex; align-items: center; gap: 14px">
+<span style="width: 48px; height: 48px; border-radius: 24px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><path d="M5 2.5l10 6.5-10 6.5z" fill="#0A2E1C"/></svg></span>
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 17px; font-weight: 800">Sunday meal prep for the week</span><span style="font-size: 13px; font-weight: 600; color: #DDEFE5">Cook once, eat well for 5 days</span></span>
+</div>
+</div>
+<div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<div style="font-size: 13px; font-weight: 800; letter-spacing: 2px; color: #0B7A3C">DIET, MADE LOCAL</div>
+<h2 style="margin: 0; font-size: clamp(32px, 4vw, 46px); line-height: 1.08; font-weight: 800; letter-spacing: -1.2px">Eat better with the food you grew up on</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.6; color: #4B587C">Tell us your goal and what you eat. Your diet agent builds a weekly plan from dishes common in your region, with a short video for every meal.</p>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 700"><span style="width: 28px; height: 28px; border-radius: 14px; background: #E2F8EC; color: #075C2C; font-size: 14px; display: flex; align-items: center; justify-content: center">✓</span>Plans for your goal: sugar, weight, heart and more</div>
+<div style="display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 700"><span style="width: 28px; height: 28px; border-radius: 14px; background: #E2F8EC; color: #075C2C; font-size: 14px; display: flex; align-items: center; justify-content: center">✓</span>Cooking and weekly meal-prep videos</div>
+<div style="display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 700"><span style="width: 28px; height: 28px; border-radius: 14px; background: #E2F8EC; color: #075C2C; font-size: 14px; display: flex; align-items: center; justify-content: center">✓</span>Book a video call with a dietitian</div>
+</div>
+<a href="#download" style="align-self: flex-start; padding: 16px 26px; border-radius: 18px; background: linear-gradient(160deg, #1BA862, #076B33); color: #FFFFFF; font-size: 16px; font-weight: 800; text-decoration: none; box-shadow: 0 18px 28px -12px rgba(7, 107, 51, 0.8)">Build my diet plan</a>
+</div>
+</div>
+<div id="partners" style="max-width: 1200px; margin: 0 auto; padding: 96px 24px 0; display: flex; flex-direction: column; gap: 40px">
+<div style="display: flex; flex-direction: column; gap: 12px; max-width: 680px">
+<div style="font-size: 13px; font-weight: 800; letter-spacing: 2px; color: #1F5BFF">FOR PARTNERS</div>
+<h2 style="margin: 0; font-size: clamp(32px, 4vw, 46px); line-height: 1.08; font-weight: 800; letter-spacing: -1.2px">Grow your practice with Urban Health</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.6; color: #4B587C">Each partner gets a simple app built for their day, with one main button on every screen.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px">
+<div style="padding: 28px; border-radius: 32px; background: #FFFFFF; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 30px 50px -34px rgba(10, 27, 90, 0.45)">
+<div style="font-size: 22px; font-weight: 800; letter-spacing: -0.4px">Pharmacies</div>
+<p style="margin: 0; font-size: 15px; line-height: 1.55; color: #4B587C">Get nearby orders, verify prescriptions and hand over to a rider in a few taps.</p>
+<a href="#join" style="margin-top: 6px; font-size: 15px; font-weight: 800; text-decoration: none">Join as a pharmacy ›</a>
+</div>
+<div style="padding: 28px; border-radius: 32px; background: #FFFFFF; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 30px 50px -34px rgba(10, 27, 90, 0.45)">
+<div style="font-size: 22px; font-weight: 800; letter-spacing: -0.4px">Labs</div>
+<p style="margin: 0; font-size: 15px; line-height: 1.55; color: #4B587C">Plan home collections, scan every tube and send reports straight to patients.</p>
+<a href="#join" style="margin-top: 6px; font-size: 15px; font-weight: 800; text-decoration: none">Join as a lab ›</a>
+</div>
+<div style="padding: 28px; border-radius: 32px; background: #FFFFFF; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 30px 50px -34px rgba(10, 27, 90, 0.45)">
+<div style="font-size: 22px; font-weight: 800; letter-spacing: -0.4px">Doctors and clinics</div>
+<p style="margin: 0; font-size: 15px; line-height: 1.55; color: #4B587C">See today's patients, run your front desk and send prescriptions to the app.</p>
+<a href="#join" style="margin-top: 6px; font-size: 15px; font-weight: 800; text-decoration: none">Join as a doctor ›</a>
+</div>
+</div>
+</div>
+<div id="download" style="max-width: 1200px; margin: 0 auto; padding: 96px 24px 0">
+<div style="position: relative; overflow: hidden; padding: 56px 48px; border-radius: 40px; background: radial-gradient(120% 120% at 10% 0%, #6C98FF 0%, #2460FF 40%, #0A2DBF 100%); color: #FFFFFF; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 32px; box-shadow: 0 40px 70px -40px rgba(10, 45, 191, 0.9)">
+<div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: clamp(32px, 4vw, 46px); line-height: 1.08; font-weight: 800; letter-spacing: -1.2px">Your health, one tap away</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.6; color: #EEF3FF">Get the Urban Health app on Android and iPhone.</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<a href="#android" style="padding: 16px 24px; border-radius: 18px; background: #FFFFFF; color: #0A1638; font-size: 16px; font-weight: 800; text-decoration: none">Get it on Google Play</a>
+<a href="#ios" style="padding: 16px 24px; border-radius: 18px; background: #0A1638; color: #FFFFFF; font-size: 16px; font-weight: 800; text-decoration: none">Download on the App Store</a>
+</div>
+</div>
+</div>
+<footer style="max-width: 1200px; margin: 0 auto; padding: 64px 24px 48px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 24px; font-size: 14px; color: #4B587C">
+<div style="display: flex; flex-direction: column; gap: 6px"><div style="font-size: 18px; font-weight: 800; color: #0A1638">Urban Health</div><div>urbanhealth.in</div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; font-weight: 600"><a href="#about" style="text-decoration: none">About</a><a href="#partners" style="text-decoration: none">Partners</a><a href="#privacy" style="text-decoration: none">Privacy</a><a href="#terms" style="text-decoration: none">Terms</a><a href="#contact" style="text-decoration: none">Contact</a></div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3220}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

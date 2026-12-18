@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin: bookings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1F5BFF}a:hover{color:#0A1638}
+.bt{border-collapse:separate;border-spacing:0;overflow:clip}
+.bt tbody tr:last-child td,.bt tbody tr:last-child th{border-bottom:none}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; background: #EEF2FB; font-family: 'Plus Jakarta Sans', sans-serif; color: #0A1638; display: flex">
+<nav style="width: 220px; flex-shrink: 0; box-sizing: border-box; padding: 24px 14px; background: radial-gradient(160% 60% at 0% 0%, #2A4FC9 0%, #0B1B4D 55%, #070F2E 100%); color: #FFFFFF; display: flex; flex-direction: column; gap: 4px">
+<div style="padding: 0 10px 20px; display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 800"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#FFFFFF"/><path d="M18 9v18M9 18h18" stroke="#1F5BFF" stroke-width="5" stroke-linecap="round"/></svg>Admin</div>
+<a href="AdminOps.dc.html" style="min-height: 44px; padding: 0 12px; border-radius: 14px; color: #E8EFFF; font-size: 14px; font-weight: 600; text-decoration: none; display: flex; align-items: center">Live operations</a>
+<a href="AdminBookings.dc.html" style="min-height: 44px; padding: 0 12px; border-radius: 14px; background: #FFFFFF; color: #0A1638; font-size: 14px; font-weight: 800; text-decoration: none; display: flex; align-items: center">Bookings</a>
+<a href="AdminSupport.dc.html" style="min-height: 44px; padding: 0 12px; border-radius: 14px; color: #E8EFFF; font-size: 14px; font-weight: 600; text-decoration: none; display: flex; align-items: center; justify-content: space-between">Support<span style="padding: 2px 8px; border-radius: 10px; background: #FF7A1A; color: #0A1638; font-size: 12px; font-weight: 800">4</span></a>
+<a href="AdminPartners.dc.html" style="min-height: 44px; padding: 0 12px; border-radius: 14px; color: #E8EFFF; font-size: 14px; font-weight: 600; text-decoration: none; display: flex; align-items: center">Partners</a>
+<a href="AdminSettlements.dc.html" style="min-height: 44px; padding: 0 12px; border-radius: 14px; color: #E8EFFF; font-size: 14px; font-weight: 600; text-decoration: none; display: flex; align-items: center">Settlements</a>
+<a href="#diet" style="min-height: 44px; padding: 0 12px; border-radius: 14px; color: #E8EFFF; font-size: 14px; font-weight: 600; text-decoration: none; display: flex; align-items: center">Diet library</a>
+<div style="margin-top: auto; padding: 12px; border-radius: 16px; background: rgba(255, 255, 255, 0.1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2); font-size: 12px; line-height: 1.4; font-weight: 600">Ops lead<br><span style="color: #C9D6F7">[City] · sample data</span></div>
+</nav>
+<main style="flex-grow: 1; min-width: 0; padding: 24px 28px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<div><h1 style="margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.7px">Bookings</h1><div style="font-size: 13px; font-weight: 600; color: #4B587C">All hospitals · today · 128 bookings</div></div>
+<button style="height: 44px; padding: 0 16px; border: 0; border-radius: 14px; background: #FFFFFF; color: #0A1638; font-size: 14px; font-weight: 800; font-family: inherit">Export CSV</button>
+</div>
+<div style="display: flex; gap: 10px">
+<label for="f-date" style="position: absolute; width: 1px; height: 1px; overflow: hidden">Date</label><select id="f-date" style="height: 44px; padding: 0 12px; border: 0; border-radius: 14px; background: #FFFFFF; font-size: 13px; font-weight: 700; font-family: inherit; color: #0A1638"><option>Today</option></select>
+<label for="f-hosp" style="position: absolute; width: 1px; height: 1px; overflow: hidden">Hospital</label><select id="f-hosp" style="height: 44px; padding: 0 12px; border: 0; border-radius: 14px; background: #FFFFFF; font-size: 13px; font-weight: 700; font-family: inherit; color: #0A1638"><option>All hospitals</option></select>
+<label for="f-type" style="position: absolute; width: 1px; height: 1px; overflow: hidden">Type</label><select id="f-type" style="height: 44px; padding: 0 12px; border: 0; border-radius: 14px; background: #FFFFFF; font-size: 13px; font-weight: 700; font-family: inherit; color: #0A1638"><option>All types</option></select>
+<label for="f-status" style="position: absolute; width: 1px; height: 1px; overflow: hidden">Status</label><select id="f-status" style="height: 44px; padding: 0 12px; border: 0; border-radius: 14px; background: #FFFFFF; font-size: 13px; font-weight: 700; font-family: inherit; color: #0A1638"><option>All statuses</option></select>
+<label for="f-q" style="position: absolute; width: 1px; height: 1px; overflow: hidden">Search</label><input id="f-q" type="search" placeholder="Booking ID, patient or phone" style="flex-grow: 1; height: 44px; box-sizing: border-box; padding: 0 14px; border: 0; border-radius: 14px; background: #FFFFFF; font-size: 13px; font-family: inherit; color: #0A1638">
+</div>
+<div style="flex-grow: 1; min-height: 0; display: flex; gap: 14px">
+<div style="flex: 1 1 0; min-width: 0; padding: 6px 6px 0; border-radius: 26px; background: #FFFFFF; box-shadow: 0 22px 36px -26px rgba(10, 27, 90, 0.45); align-self: flex-start">
+<table class="bt" style="width: 100%; font-size: 12.5px">
+<thead><tr>
+<th scope="col" style="width: 10%; padding: 12px; text-align: left; font-size: 11px; font-weight: 800; letter-spacing: 1px; color: #4B587C; border-bottom: 1px solid #E3E8F4">ID</th>
+<th scope="col" style="width: 13%; padding: 12px 8px; text-align: left; font-size: 11px; font-weight: 800; letter-spacing: 1px; color: #4B587C; border-bottom: 1px solid #E3E8F4">PATIENT</th>
+<th scope="col" style="width: 15%; padding: 12px 8px; text-align: left; font-size: 11px; font-weight: 800; letter-spacing: 1px; color: #4B587C; border-bottom: 1px solid #E3E8F4">HOSPITAL</th>
+<th scope="col" style="width: 18%; padding: 12px 8px; text-align: left; font-size: 11px; font-weight: 800; letter-spacing: 1px; color: #4B587C; border-bottom: 1px solid #E3E8F4">DOCTOR OR TEST</th>
+<th scope="col" style="width: 9%; padding: 12px 8px; text-align: left; font-size: 11px; font-weight: 800; letter-spacing: 1px; color: #4B587C; border-bottom: 1px solid #E3E8F4">TIME</th>
+<th scope="col" style="width: 12%; padding: 12px 8px; text-align: left; font-size: 11px; font-weight: 800; letter-spacing: 1px; color: #4B587C; border-bottom: 1px solid #E3E8F4">PAYMENT</th>
+<th scope="col" style="width: 14%; padding: 12px 8px; text-align: left; font-size: 11px; font-weight: 800; letter-spacing: 1px; color: #4B587C; border-bottom: 1px solid #E3E8F4">STATUS</th>
+<th scope="col" style="width: 9%; padding: 12px; text-align: right; font-size: 11px; font-weight: 800; letter-spacing: 1px; color: #4B587C; border-bottom: 1px solid #E3E8F4"><br></th>
+</tr></thead>
+<tbody>
+<tr><th scope="row" style="padding: 12px; text-align: left; font-weight: 800; border-bottom: 1px solid #EEF1F7">B4502</th><td style="padding: 12px 8px; border-bottom: 1px solid #EEF1F7">A. Kumar</td><td style="padding: 12px 8px; border-bottom: 1px solid #EEF1F7">[Hospital A]</td><td style="padding: 12px 8px; border-bottom: 1px solid #EEF1F7">Dr. [Name A] · clinic</td><td style="padding: 12px 8px; border-bottom: 1px solid #EEF1F7">11:00</td><td style="padding: 12px 8px; border-bottom: 1px solid #EEF1F7">Paid · UPI</td><td style="padding: 12px 8px; border-bottom: 1px solid #EEF1F7"><span style="padding: 4px 9px; border-radius: 9px; background: #E2F8EC; color: #075C2C; font-size: 11.5px; font-weight: 800; white-space: nowrap">With doctor</span></td><td style="padding: 12px; text-align: right; border-bottom: 1px solid #EEF1F7"><a href="#b4502" style="font-weight: 800; text-decoration: none">Open</a></td></tr>
+<tr><th scope="row" style="padding: 12px; text-align: left; font-weight: 800; border-bottom: 1px solid #EEF1F7">L210</th><td style="padding: 12px 8px; border-bottom: 1px solid #EEF1F7">S. Priya</td><td style="padding: 12px 8px; border-bottom: 1px solid #EEF1F7">[Hospital A]</td><td style="padding: 12px 8px; border-bottom: 1px solid #EEF1F7">Full body checkup · home</td><td style="padding: 12px 8px; border-bottom: 1px solid #EEF1F7">07:00</td><td style="padding: 12px 8px; border-bottom: 1px solid #EEF1F7">Paid · card</td><td style="padding: 12px 8px; border-bottom: 1px solid #EEF1F7"><span style="padding: 4px 9px; border-radius: 9px; background: #E6EEFF; color: #0F3FE0; font-size: 11.5px; font-weight: 800; white-space: nowrap">Sample collected</span></td><td style="padding: 12px; text-align: right; border-bottom: 1px solid #EEF1F7"><a href="#l210" style="font-weight: 800; text-decoration: none">Open</a></td></tr>
+<tr><th scope="row" style="padding: 12px; text-align: left; font-weight: 800; border-bottom: 1px solid #EEF1F7">B4497</th><td style="padding: 12px 8px; border-bottom: 1px solid #EEF1F7">M. Fathima</td><td style="padding: 12px 8px; border-bottom: 1px solid #EEF1F7">[Hospital B]</td><td style="padding: 12px 8px; border-bottom: 1px solid #EEF1F7">Dr. [Name C] · video</td><td style="padding: 12px 8px; border-bottom: 1px solid #EEF1F7">12:30</td><td style="padding: 12px 8px; border-bottom: 1px solid #EEF1F7">Paid · UPI</td><td style="padding: 12px 8px; border-bottom: 1px solid #EEF1F7"><span style="padding: 4px 9px; border-radius: 9px; background: #EEF2FB; color: #0A1638; font-size: 11.5px; font-weight: 800; white-space: nowrap">Confirmed</span></td><td style="padding: 12px; text-align: right; border-bottom: 1px solid #EEF1F7"><a href="#b4497" style="font-weight: 800; text-decoration: none">Open</a></td></tr>
+<tr><th scope="row" style="padding: 12px; text-align: left; font-weight: 800; border-bottom: 1px solid #EEF1F7">B4489</th><td style="padding: 12px 8px; border-bottom: 1px solid #EEF1F7">R. Iyer</td><td style="padding: 12px 8px; border-bottom: 1px solid #EEF1F7">[Hospital A]</td><td style="padding: 12px 8px; border-bottom: 1px solid #EEF1F7">Dr. [Name B] · clinic</td><td style="padding: 12px 8px; border-bottom: 1px solid #EEF1F7">09:30</td><td style="padding: 12px 8px; border-bottom: 1px solid #EEF1F7">Pay at clinic</td><td style="padding: 12px 8px; border-bottom: 1px solid #EEF1F7"><span style="padding: 4px 9px; border-radius: 9px; background: #FFEEDD; color: #8A3D05; font-size: 11.5px; font-weight: 800; white-space: nowrap">No-show</span></td><td style="padding: 12px; text-align: right; border-bottom: 1px solid #EEF1F7"><a href="#b4489" style="font-weight: 800; text-decoration: none">Open</a></td></tr>
+<tr><th scope="row" style="padding: 12px; text-align: left; font-weight: 800; border-bottom: 1px solid #EEF1F7">B4471</th><td style="padding: 12px 8px; border-bottom: 1px solid #EEF1F7">R. Menon</td><td style="padding: 12px 8px; border-bottom: 1px solid #EEF1F7">[Hospital B]</td><td style="padding: 12px 8px; border-bottom: 1px solid #EEF1F7">Dr. [Name C] · video</td><td style="padding: 12px 8px; border-bottom: 1px solid #EEF1F7">10:00</td><td style="padding: 12px 8px; border-bottom: 1px solid #EEF1F7">Refunded</td><td style="padding: 12px 8px; border-bottom: 1px solid #EEF1F7"><span style="padding: 4px 9px; border-radius: 9px; background: #FDE3E3; color: #8A1C1C; font-size: 11.5px; font-weight: 800; white-space: nowrap">Cancelled by clinic</span></td><td style="padding: 12px; text-align: right; border-bottom: 1px solid #EEF1F7"><a href="#b4471" style="font-weight: 800; text-decoration: none">Open</a></td></tr>
+<tr><th scope="row" style="padding: 12px; text-align: left; font-weight: 800; border-bottom: 1px solid #EEF1F7">D0088</th><td style="padding: 12px 8px; border-bottom: 1px solid #EEF1F7">K. Devi</td><td style="padding: 12px 8px; border-bottom: 1px solid #EEF1F7">[Hospital A]</td><td style="padding: 12px 8px; border-bottom: 1px solid #EEF1F7">[Dietitian name] · video</td><td style="padding: 12px 8px; border-bottom: 1px solid #EEF1F7">16:00</td><td style="padding: 12px 8px; border-bottom: 1px solid #EEF1F7">Paid · UPI</td><td style="padding: 12px 8px; border-bottom: 1px solid #EEF1F7"><span style="padding: 4px 9px; border-radius: 9px; background: #EEF2FB; color: #0A1638; font-size: 11.5px; font-weight: 800; white-space: nowrap">Confirmed</span></td><td style="padding: 12px; text-align: right; border-bottom: 1px solid #EEF1F7"><a href="#d0088" style="font-weight: 800; text-decoration: none">Open</a></td></tr>
+</tbody>
+</table>
+</div>
+<div style="width: 260px; flex-shrink: 0; display: flex; flex-direction: column; gap: 12px">
+<div style="padding: 16px 18px; border-radius: 22px; background: #FFFFFF; box-shadow: 0 22px 36px -26px rgba(10, 27, 90, 0.45)"><div style="font-size: 13px; font-weight: 700; color: #4B587C">No-shows today</div><div style="font-size: 28px; font-weight: 800; color: #B84406">5</div><div style="font-size: 12px; font-weight: 600; color: #5A6688">3.9% of bookings</div></div>
+<div style="padding: 16px 18px; border-radius: 22px; background: #FFFFFF; box-shadow: 0 22px 36px -26px rgba(10, 27, 90, 0.45)"><div style="font-size: 13px; font-weight: 700; color: #4B587C">Cancelled</div><div style="font-size: 28px; font-weight: 800">7</div><div style="font-size: 12px; font-weight: 600; color: #5A6688">4 by patients · 3 by clinics</div></div>
+<div style="padding: 16px 18px; border-radius: 22px; background: radial-gradient(120% 140% at 100% 0%, #2A4FC9 0%, #0B1B4D 55%, #070F2E 100%); color: #FFFFFF; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 14px; font-weight: 800">Clinic cancellations</div>
+<div style="font-size: 12px; line-height: 1.5; font-weight: 500; color: #E8EFFF">Patients are refunded in full and offered the next free slot. Three in a week puts the clinic under review.</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

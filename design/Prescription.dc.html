@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Consult summary and prescription</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1F5BFF}a:hover{color:#0B1B4D}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #EEF2FB; font-family: 'Plus Jakarta Sans', sans-serif; color: #0A1638; display: flex; flex-direction: column">
+<div style="padding: 52px 16px 18px; background: radial-gradient(130% 100% at 85% 0%, #2A4FC9 0%, #0B1B4D 55%, #070F2E 100%); border-radius: 0 0 36px 36px; display: flex; flex-direction: column; gap: 10px; color: #FFFFFF; box-shadow: 0 18px 36px -18px rgba(7, 15, 46, 0.8)">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<a href="MyBookings.dc.html" aria-label="Back to bookings" style="width: 44px; height: 44px; border-radius: 22px; background: #FFFFFF; color: #0A1638; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 10H4M9 5l-5 5 5 5"/></svg>
+</a>
+<div style="font-size: 12px; font-weight: 700; color: #C9D6F7">2 Dec · Clinic visit</div>
+</div>
+<h1 style="margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.6px">Your prescription</h1>
+<div style="font-size: 13px; font-weight: 600; color: #C9D6F7">Dr. [Name] · Reg. no. [REG NO] · [Hospital name]</div>
+</div>
+<div style="padding: 14px 14px 18px; display: flex; flex-direction: column; gap: 10px; flex-grow: 1">
+<div style="padding: 12px 14px; border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(10, 27, 90, 0.08)">
+<div style="font-size: 11px; font-weight: 800; letter-spacing: 1.2px; color: #5A6688">DOCTOR'S NOTE</div>
+<div style="margin-top: 4px; font-size: 14px; line-height: 1.5; font-weight: 600">[Diagnosis note as written by the doctor]</div>
+</div>
+<div style="padding: 6px 14px; border-radius: 22px; background: #FFFFFF; display: flex; flex-direction: column; box-shadow: 0 18px 30px -22px rgba(10, 27, 90, 0.35), 0 1px 3px rgba(10, 27, 90, 0.06)">
+<div style="padding: 10px 0; display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid #E9EDF6"><div><div style="font-size: 15px; font-weight: 800">Paracetamol 500 mg</div><div style="font-size: 12px; font-weight: 600; color: #5A6688">1 tablet · after food · 3 days</div></div><div style="font-size: 13px; font-weight: 800; color: #0F3FE0">1-1-1</div></div>
+<div style="padding: 10px 0; display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid #E9EDF6"><div><div style="font-size: 15px; font-weight: 800">Cetirizine 10 mg</div><div style="font-size: 12px; font-weight: 600; color: #5A6688">1 tablet · at night · 5 days</div></div><div style="font-size: 13px; font-weight: 800; color: #0F3FE0">0-0-1</div></div>
+<div style="padding: 10px 0; display: flex; justify-content: space-between; gap: 10px"><div><div style="font-size: 15px; font-weight: 800">ORS</div><div style="font-size: 12px; font-weight: 600; color: #5A6688">1 sachet in water · when needed</div></div><div style="font-size: 13px; font-weight: 800; color: #0F3FE0">SOS</div></div>
+</div>
+<div style="padding: 12px 14px; border-radius: 20px; background: #E2F8EC; display: flex; justify-content: space-between; align-items: center; gap: 10px">
+<div><div style="font-size: 14px; font-weight: 800; color: #054A26">Tests advised</div><div style="font-size: 12px; font-weight: 600; color: #075C2C">CBC, blood sugar fasting</div></div>
+<a href="LabBook.dc.html" style="min-height: 44px; padding: 0 12px; border-radius: 14px; background: linear-gradient(160deg, #1BA862, #076B33); color: #FFFFFF; font-size: 13px; font-weight: 800; text-decoration: none; display: flex; align-items: center">Book these tests</a>
+</div>
+<div style="padding: 12px 14px; border-radius: 20px; background: #FFFFFF; display: flex; justify-content: space-between; align-items: center; gap: 10px; box-shadow: 0 1px 3px rgba(10, 27, 90, 0.08)">
+<div><div style="font-size: 14px; font-weight: 800">Follow-up in 7 days</div><div style="font-size: 12px; font-weight: 600; color: #5A6688">Around 9 Dec</div></div>
+<a href="BookReview.dc.html" style="min-height: 44px; padding: 0 12px; border-radius: 14px; background: #E6EEFF; color: #0F3FE0; font-size: 13px; font-weight: 800; text-decoration: none; display: flex; align-items: center">Book follow-up</a>
+</div>
+<div style="margin-top: auto; display: flex; gap: 10px">
+<button style="flex-grow: 1; height: 52px; border: 0; border-radius: 18px; background: #FFFFFF; color: #0A1638; font-size: 14px; font-weight: 800; font-family: inherit; box-shadow: 0 1px 3px rgba(10, 27, 90, 0.1)">Download PDF</button>
+<button style="flex-grow: 1; height: 52px; border: 0; border-radius: 18px; background: linear-gradient(160deg, #1BA862, #076B33); color: #FFFFFF; font-size: 14px; font-weight: 800; font-family: inherit; box-shadow: 0 14px 22px -10px rgba(7, 107, 51, 0.75)">Share on WhatsApp</button>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

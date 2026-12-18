@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin: live operations</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1F5BFF}a:hover{color:#0A1638}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; background: #EEF2FB; font-family: 'Plus Jakarta Sans', sans-serif; color: #0A1638; display: flex">
+<nav style="width: 220px; flex-shrink: 0; box-sizing: border-box; padding: 24px 14px; background: radial-gradient(160% 60% at 0% 0%, #2A4FC9 0%, #0B1B4D 55%, #070F2E 100%); color: #FFFFFF; display: flex; flex-direction: column; gap: 4px">
+<div style="padding: 0 10px 20px; display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 800"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#FFFFFF"/><path d="M18 9v18M9 18h18" stroke="#1F5BFF" stroke-width="5" stroke-linecap="round"/></svg>Admin</div>
+<a href="AdminOps.dc.html" style="min-height: 44px; padding: 0 12px; border-radius: 14px; background: #FFFFFF; color: #0A1638; font-size: 14px; font-weight: 800; text-decoration: none; display: flex; align-items: center">Live operations</a>
+<a href="AdminOrder.dc.html" style="min-height: 44px; padding: 0 12px; border-radius: 14px; color: #E8EFFF; font-size: 14px; font-weight: 600; text-decoration: none; display: flex; align-items: center">Orders</a>
+<a href="AdminSupport.dc.html" style="min-height: 44px; padding: 0 12px; border-radius: 14px; color: #E8EFFF; font-size: 14px; font-weight: 600; text-decoration: none; display: flex; align-items: center; justify-content: space-between">Support<span style="padding: 2px 8px; border-radius: 10px; background: #FF7A1A; color: #0A1638; font-size: 12px; font-weight: 800">4</span></a>
+<a href="AdminPartners.dc.html" style="min-height: 44px; padding: 0 12px; border-radius: 14px; color: #E8EFFF; font-size: 14px; font-weight: 600; text-decoration: none; display: flex; align-items: center">Partners</a>
+<a href="AdminSettlements.dc.html" style="min-height: 44px; padding: 0 12px; border-radius: 14px; color: #E8EFFF; font-size: 14px; font-weight: 600; text-decoration: none; display: flex; align-items: center">Settlements</a>
+<a href="#diet" style="min-height: 44px; padding: 0 12px; border-radius: 14px; color: #E8EFFF; font-size: 14px; font-weight: 600; text-decoration: none; display: flex; align-items: center">Diet library</a>
+<div style="margin-top: auto; padding: 12px; border-radius: 16px; background: rgba(255, 255, 255, 0.1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2); font-size: 12px; line-height: 1.4; font-weight: 600">Ops lead<br><span style="color: #C9D6F7">[City] · sample data</span></div>
+</nav>
+<main style="flex-grow: 1; min-width: 0; padding: 24px 28px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h1 style="margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.7px">Live operations</h1>
+<div style="font-size: 13px; font-weight: 600; color: #4B587C">Friday 18 December · updates every few seconds</div>
+</div>
+<div style="padding: 8px 14px; border-radius: 14px; background: #E2F8EC; color: #075C2C; font-size: 13px; font-weight: 800; display: flex; align-items: center; gap: 8px"><span style="width: 8px; height: 8px; border-radius: 4px; background: #0B7A3C; box-shadow: 0 0 0 4px rgba(11, 122, 60, 0.2)"></span>All systems normal</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<div style="padding: 16px 18px; border-radius: 22px; background: #FFFFFF; box-shadow: 0 18px 30px -24px rgba(10, 27, 90, 0.4)"><div style="font-size: 13px; font-weight: 700; color: #4B587C">Orders today</div><div style="font-size: 30px; font-weight: 800; letter-spacing: -0.8px">142</div></div>
+<div style="padding: 16px 18px; border-radius: 22px; background: #FFFFFF; box-shadow: 0 18px 30px -24px rgba(10, 27, 90, 0.4)"><div style="font-size: 13px; font-weight: 700; color: #4B587C">In progress now</div><div style="font-size: 30px; font-weight: 800; letter-spacing: -0.8px; color: #0F3FE0">18</div></div>
+<div style="padding: 16px 18px; border-radius: 22px; background: #FFF1E2; box-shadow: inset 0 0 0 1.5px #FFB45C"><div style="font-size: 13px; font-weight: 700; color: #7A3A0A">Need attention</div><div style="font-size: 30px; font-weight: 800; letter-spacing: -0.8px; color: #B84406">3</div></div>
+<div style="padding: 16px 18px; border-radius: 22px; background: #FFFFFF; box-shadow: 0 18px 30px -24px rgba(10, 27, 90, 0.4)"><div style="font-size: 13px; font-weight: 700; color: #4B587C">Average delivery</div><div style="font-size: 30px; font-weight: 800; letter-spacing: -0.8px; color: #0B7A3C">23 min</div></div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px">
+<div style="padding: 12px 14px; border-radius: 18px; background: #FFFFFF; display: flex; flex-direction: column; gap: 4px"><div style="font-size: 12px; font-weight: 800; letter-spacing: 1px; color: #4B587C">PLACED</div><div style="font-size: 22px; font-weight: 800">4</div><div style="height: 5px; border-radius: 3px; background: #C5D6FF"></div></div>
+<div style="padding: 12px 14px; border-radius: 18px; background: #FFFFFF; display: flex; flex-direction: column; gap: 4px"><div style="font-size: 12px; font-weight: 800; letter-spacing: 1px; color: #4B587C">PRESCRIPTION CHECK</div><div style="font-size: 22px; font-weight: 800">3</div><div style="height: 5px; border-radius: 3px; background: #8FB0FF"></div></div>
+<div style="padding: 12px 14px; border-radius: 18px; background: #FFFFFF; display: flex; flex-direction: column; gap: 4px"><div style="font-size: 12px; font-weight: 800; letter-spacing: 1px; color: #4B587C">PACKING</div><div style="font-size: 22px; font-weight: 800">5</div><div style="height: 5px; border-radius: 3px; background: #5B8CFF"></div></div>
+<div style="padding: 12px 14px; border-radius: 18px; background: #FFFFFF; display: flex; flex-direction: column; gap: 4px"><div style="font-size: 12px; font-weight: 800; letter-spacing: 1px; color: #4B587C">ON THE WAY</div><div style="font-size: 22px; font-weight: 800">6</div><div style="height: 5px; border-radius: 3px; background: #1F5BFF"></div></div>
+<div style="padding: 12px 14px; border-radius: 18px; background: #FFFFFF; display: flex; flex-direction: column; gap: 4px"><div style="font-size: 12px; font-weight: 800; letter-spacing: 1px; color: #4B587C">DELIVERED</div><div style="font-size: 22px; font-weight: 800">124</div><div style="height: 5px; border-radius: 3px; background: #19B45F"></div></div>
+</div>
+<div style="flex-grow: 1; min-height: 0; display: flex; gap: 14px">
+<div style="flex-grow: 1; min-width: 0; padding: 18px; border-radius: 26px; background: #FFFFFF; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 22px 36px -26px rgba(10, 27, 90, 0.45)">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 18px; font-weight: 800">Needs attention</h2><div style="font-size: 12px; font-weight: 700; color: #4B587C">Oldest first</div></div>
+<div style="padding: 12px 14px; border-radius: 18px; background: #FFF1E2; display: flex; align-items: center; gap: 14px">
+<div style="width: 54px; flex-shrink: 0; text-align: center"><div style="font-size: 18px; font-weight: 800; color: #B84406">3:10</div><div style="font-size: 11px; font-weight: 700; color: #7A3A0A">waiting</div></div>
+<div style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px"><div style="font-size: 15px; font-weight: 800">#1043 · No pharmacy accepted</div><div style="font-size: 12px; font-weight: 600; color: #4B587C">2 pharmacies let the timer run out · 4 items · ₹612</div></div>
+<button style="height: 42px; padding: 0 14px; border: 0; border-radius: 12px; background: #0A1638; color: #FFFFFF; font-size: 13px; font-weight: 800; font-family: inherit">Assign manually</button>
+</div>
+<div style="padding: 12px 14px; border-radius: 18px; background: #EEF2FB; display: flex; align-items: center; gap: 14px">
+<div style="width: 54px; flex-shrink: 0; text-align: center"><div style="font-size: 18px; font-weight: 800; color: #B84406">+12</div><div style="font-size: 11px; font-weight: 700; color: #4B587C">min late</div></div>
+<div style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px"><div style="font-size: 15px; font-weight: 800">#1038 · Rider delayed</div><div style="font-size: 12px; font-weight: 600; color: #4B587C">Rider stopped 1.4 km from the customer · delivery service notified</div></div>
+<a href="AdminOrder.dc.html" style="height: 42px; padding: 0 14px; border-radius: 12px; background: #FFFFFF; color: #0A1638; font-size: 13px; font-weight: 800; text-decoration: none; display: flex; align-items: center">Open order</a>
+</div>
+<div style="padding: 12px 14px; border-radius: 18px; background: #EEF2FB; display: flex; align-items: center; gap: 14px">
+<div style="width: 54px; flex-shrink: 0; text-align: center"><div style="font-size: 18px; font-weight: 800; color: #0F3FE0">Rx</div><div style="font-size: 11px; font-weight: 700; color: #4B587C">rejected</div></div>
+<div style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px"><div style="font-size: 15px; font-weight: 800">#1029 · Prescription rejected</div><div style="font-size: 12px; font-weight: 600; color: #4B587C">Pharmacist: prescription older than 6 months · customer not yet told</div></div>
+<button style="height: 42px; padding: 0 14px; border: 0; border-radius: 12px; background: #FFFFFF; color: #0A1638; font-size: 13px; font-weight: 800; font-family: inherit">Message customer</button>
+</div>
+</div>
+<div style="width: 300px; flex-shrink: 0; display: flex; flex-direction: column; gap: 14px">
+<div style="padding: 18px; border-radius: 26px; background: radial-gradient(120% 120% at 100% 0%, #2A4FC9 0%, #0B1B4D 55%, #070F2E 100%); color: #FFFFFF; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 16px; font-weight: 800">Partners online now</h2>
+<div style="display: flex; justify-content: space-between; font-size: 14px; font-weight: 600"><span>Pharmacies</span><span style="font-weight: 800">12 of 15</span></div>
+<div style="display: flex; justify-content: space-between; font-size: 14px; font-weight: 600"><span>Lab collectors</span><span style="font-weight: 800">4 of 5</span></div>
+<div style="display: flex; justify-content: space-between; font-size: 14px; font-weight: 600"><span>Doctors on shift</span><span style="font-weight: 800">6</span></div>
+<div style="display: flex; justify-content: space-between; font-size: 14px; font-weight: 600"><span>Riders available</span><span style="font-weight: 800; color: #6FE3A5">Good</span></div>
+</div>
+<div style="padding: 18px; border-radius: 26px; background: #FFFFFF; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 22px 36px -26px rgba(10, 27, 90, 0.45)">
+<h2 style="margin: 0; font-size: 16px; font-weight: 800">Claude support agent</h2>
+<div style="font-size: 13px; line-height: 1.5; font-weight: 500; color: #4B587C">Handled 38 chats today on its own. 4 handed to a person.</div>
+<a href="AdminSupport.dc.html" style="height: 44px; border-radius: 14px; background: linear-gradient(160deg, #3D74FF, #0F3FE0); color: #FFFFFF; font-size: 14px; font-weight: 800; text-decoration: none; display: flex; align-items: center; justify-content: center">Open support inbox</a>
+</div>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

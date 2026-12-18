@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin: settlements</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1F5BFF}a:hover{color:#0A1638}
+.st{border-collapse:separate;border-spacing:0;overflow:clip}
+.st tbody tr:last-child td,.st tbody tr:last-child th{border-bottom:none}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; background: #EEF2FB; font-family: 'Plus Jakarta Sans', sans-serif; color: #0A1638; display: flex">
+<nav style="width: 220px; flex-shrink: 0; box-sizing: border-box; padding: 24px 14px; background: radial-gradient(160% 60% at 0% 0%, #2A4FC9 0%, #0B1B4D 55%, #070F2E 100%); color: #FFFFFF; display: flex; flex-direction: column; gap: 4px">
+<div style="padding: 0 10px 20px; display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 800"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#FFFFFF"/><path d="M18 9v18M9 18h18" stroke="#1F5BFF" stroke-width="5" stroke-linecap="round"/></svg>Admin</div>
+<a href="AdminOps.dc.html" style="min-height: 44px; padding: 0 12px; border-radius: 14px; color: #E8EFFF; font-size: 14px; font-weight: 600; text-decoration: none; display: flex; align-items: center">Live operations</a>
+<a href="AdminOrder.dc.html" style="min-height: 44px; padding: 0 12px; border-radius: 14px; color: #E8EFFF; font-size: 14px; font-weight: 600; text-decoration: none; display: flex; align-items: center">Orders</a>
+<a href="AdminSupport.dc.html" style="min-height: 44px; padding: 0 12px; border-radius: 14px; color: #E8EFFF; font-size: 14px; font-weight: 600; text-decoration: none; display: flex; align-items: center; justify-content: space-between">Support<span style="padding: 2px 8px; border-radius: 10px; background: #FF7A1A; color: #0A1638; font-size: 12px; font-weight: 800">4</span></a>
+<a href="AdminPartners.dc.html" style="min-height: 44px; padding: 0 12px; border-radius: 14px; color: #E8EFFF; font-size: 14px; font-weight: 600; text-decoration: none; display: flex; align-items: center">Partners</a>
+<a href="AdminSettlements.dc.html" style="min-height: 44px; padding: 0 12px; border-radius: 14px; background: #FFFFFF; color: #0A1638; font-size: 14px; font-weight: 800; text-decoration: none; display: flex; align-items: center">Settlements</a>
+<a href="#diet" style="min-height: 44px; padding: 0 12px; border-radius: 14px; color: #E8EFFF; font-size: 14px; font-weight: 600; text-decoration: none; display: flex; align-items: center">Diet library</a>
+<div style="margin-top: auto; padding: 12px; border-radius: 16px; background: rgba(255, 255, 255, 0.1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2); font-size: 12px; line-height: 1.4; font-weight: 600">Finance<br><span style="color: #C9D6F7">[City] · sample data</span></div>
+</nav>
+<main style="flex-grow: 1; min-width: 0; padding: 24px 28px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 16px">
+<div><h1 style="margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.7px">Settlements</h1><div style="font-size: 13px; font-weight: 600; color: #4B587C">Week of 8 to 14 December · paid out on Tuesday 16 Dec</div></div>
+<div style="display: flex; gap: 8px">
+<button style="height: 44px; padding: 0 14px; border: 0; border-radius: 14px; background: #FFFFFF; color: #0A1638; font-size: 13px; font-weight: 800; font-family: inherit">Export TCS (GSTR-8)</button>
+<button style="height: 44px; padding: 0 14px; border: 0; border-radius: 14px; background: #FFFFFF; color: #0A1638; font-size: 13px; font-weight: 800; font-family: inherit">Commission invoices</button>
+<button style="height: 44px; padding: 0 14px; border: 0; border-radius: 14px; background: #FFFFFF; color: #0A1638; font-size: 13px; font-weight: 800; font-family: inherit">TDS report</button>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<div style="padding: 16px 18px; border-radius: 22px; background: #FFFFFF"><div style="font-size: 13px; font-weight: 700; color: #4B587C">Sales through partners</div><div style="font-size: 26px; font-weight: 800; letter-spacing: -0.6px">₹5,09,900</div></div>
+<div style="padding: 16px 18px; border-radius: 22px; background: #FFFFFF"><div style="font-size: 13px; font-weight: 700; color: #4B587C">Commission earned</div><div style="font-size: 26px; font-weight: 800; letter-spacing: -0.6px; color: #0B7A3C">₹50,990</div></div>
+<div style="padding: 16px 18px; border-radius: 22px; background: #FFFFFF"><div style="font-size: 13px; font-weight: 700; color: #4B587C">Tax to deposit</div><div style="font-size: 26px; font-weight: 800; letter-spacing: -0.6px; color: #B84406">₹11,167</div></div>
+<div style="padding: 16px 18px; border-radius: 22px; background: radial-gradient(120% 140% at 100% 0%, #2A4FC9 0%, #0B1B4D 55%, #070F2E 100%); color: #FFFFFF"><div style="font-size: 13px; font-weight: 700; color: #C9D6F7">Payable to partners</div><div style="font-size: 26px; font-weight: 800; letter-spacing: -0.6px">₹4,45,903</div></div>
+</div>
+<div style="padding: 6px 6px 0; border-radius: 26px; background: #FFFFFF; box-shadow: 0 22px 36px -26px rgba(10, 27, 90, 0.45)">
+<table class="st" style="width: 100%; font-size: 13px; text-align: right; border-radius: 20px">
+<thead>
+<tr>
+<th scope="col" style="width: 18%; padding: 12px 14px; text-align: left; font-size: 11px; font-weight: 800; letter-spacing: 1px; color: #4B587C; border-bottom: 1px solid #E3E8F4">PARTNER</th>
+<th scope="col" style="width: 7%; padding: 12px 10px; font-size: 11px; font-weight: 800; letter-spacing: 1px; color: #4B587C; border-bottom: 1px solid #E3E8F4">ORDERS</th>
+<th scope="col" style="width: 11%; padding: 12px 10px; font-size: 11px; font-weight: 800; letter-spacing: 1px; color: #4B587C; border-bottom: 1px solid #E3E8F4">SALES</th>
+<th scope="col" style="width: 10%; padding: 12px 10px; font-size: 11px; font-weight: 800; letter-spacing: 1px; color: #4B587C; border-bottom: 1px solid #E3E8F4">COMMISSION</th>
+<th scope="col" style="width: 10%; padding: 12px 10px; font-size: 11px; font-weight: 800; letter-spacing: 1px; color: #4B587C; border-bottom: 1px solid #E3E8F4">GST ON IT</th>
+<th scope="col" style="width: 8%; padding: 12px 10px; font-size: 11px; font-weight: 800; letter-spacing: 1px; color: #4B587C; border-bottom: 1px solid #E3E8F4">TCS</th>
+<th scope="col" style="width: 9%; padding: 12px 10px; font-size: 11px; font-weight: 800; letter-spacing: 1px; color: #4B587C; border-bottom: 1px solid #E3E8F4">REFUNDS</th>
+<th scope="col" style="width: 12%; padding: 12px 10px; font-size: 11px; font-weight: 800; letter-spacing: 1px; color: #4B587C; border-bottom: 1px solid #E3E8F4">PAYOUT</th>
+<th scope="col" style="width: 15%; padding: 12px 14px; text-align: left; font-size: 11px; font-weight: 800; letter-spacing: 1px; color: #4B587C; border-bottom: 1px solid #E3E8F4">STATUS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row" style="padding: 13px 14px; text-align: left; font-weight: 800; border-bottom: 1px solid #EEF1F7">[Hospital A] pharmacy</th>
+<td style="padding: 13px 10px; border-bottom: 1px solid #EEF1F7">212</td>
+<td style="padding: 13px 10px; border-bottom: 1px solid #EEF1F7">₹1,86,400</td>
+<td style="padding: 13px 10px; border-bottom: 1px solid #EEF1F7">₹18,640</td>
+<td style="padding: 13px 10px; border-bottom: 1px solid #EEF1F7">₹3,355.20</td>
+<td style="padding: 13px 10px; border-bottom: 1px solid #EEF1F7">₹887.26</td>
+<td style="padding: 13px 10px; border-bottom: 1px solid #EEF1F7">₹640</td>
+<td style="padding: 13px 10px; font-weight: 800; border-bottom: 1px solid #EEF1F7">₹1,62,877.54</td>
+<td style="padding: 13px 14px; text-align: left; border-bottom: 1px solid #EEF1F7"><span style="padding: 4px 9px; border-radius: 9px; white-space: nowrap; background: #E2F8EC; color: #075C2C; font-size: 12px; font-weight: 800">Paid</span></td>
+</tr>
+<tr>
+<th scope="row" style="padding: 13px 14px; text-align: left; font-weight: 800; border-bottom: 1px solid #EEF1F7">[Pharmacy B]</th>
+<td style="padding: 13px 10px; border-bottom: 1px solid #EEF1F7">148</td>
+<td style="padding: 13px 10px; border-bottom: 1px solid #EEF1F7">₹1,21,350</td>
+<td style="padding: 13px 10px; border-bottom: 1px solid #EEF1F7">₹12,135</td>
+<td style="padding: 13px 10px; border-bottom: 1px solid #EEF1F7">₹2,184.30</td>
+<td style="padding: 13px 10px; border-bottom: 1px solid #EEF1F7">₹577.63</td>
+<td style="padding: 13px 10px; border-bottom: 1px solid #EEF1F7">₹0</td>
+<td style="padding: 13px 10px; font-weight: 800; border-bottom: 1px solid #EEF1F7">₹1,06,453.07</td>
+<td style="padding: 13px 14px; text-align: left; border-bottom: 1px solid #EEF1F7"><span style="padding: 4px 9px; border-radius: 9px; white-space: nowrap; background: #E2F8EC; color: #075C2C; font-size: 12px; font-weight: 800">Paid</span></td>
+</tr>
+<tr>
+<th scope="row" style="padding: 13px 14px; text-align: left; font-weight: 800; border-bottom: 1px solid #EEF1F7">[Pharmacy C]</th>
+<td style="padding: 13px 10px; border-bottom: 1px solid #EEF1F7">96</td>
+<td style="padding: 13px 10px; border-bottom: 1px solid #EEF1F7">₹78,900</td>
+<td style="padding: 13px 10px; border-bottom: 1px solid #EEF1F7">₹7,890</td>
+<td style="padding: 13px 10px; border-bottom: 1px solid #EEF1F7">₹1,420.20</td>
+<td style="padding: 13px 10px; border-bottom: 1px solid #EEF1F7">₹375.56</td>
+<td style="padding: 13px 10px; color: #B84406; font-weight: 700; border-bottom: 1px solid #EEF1F7">₹1,200</td>
+<td style="padding: 13px 10px; font-weight: 800; border-bottom: 1px solid #EEF1F7">₹68,014.24</td>
+<td style="padding: 13px 14px; text-align: left; border-bottom: 1px solid #EEF1F7"><span style="padding: 4px 9px; border-radius: 9px; white-space: nowrap; background: #FFEEDD; color: #8A3D05; font-size: 12px; font-weight: 800">On hold · dispute</span></td>
+</tr>
+<tr>
+<th scope="row" style="padding: 13px 14px; text-align: left; font-weight: 800; border-bottom: 1px solid #EEF1F7">[Lab D]</th>
+<td style="padding: 13px 10px; border-bottom: 1px solid #EEF1F7">61</td>
+<td style="padding: 13px 10px; border-bottom: 1px solid #EEF1F7">₹92,000</td>
+<td style="padding: 13px 10px; border-bottom: 1px solid #EEF1F7">₹9,200</td>
+<td style="padding: 13px 10px; border-bottom: 1px solid #EEF1F7">₹1,656</td>
+<td style="padding: 13px 10px; color: #4B587C; border-bottom: 1px solid #EEF1F7">Exempt</td>
+<td style="padding: 13px 10px; border-bottom: 1px solid #EEF1F7">₹0</td>
+<td style="padding: 13px 10px; font-weight: 800; border-bottom: 1px solid #EEF1F7">₹81,144</td>
+<td style="padding: 13px 14px; text-align: left; border-bottom: 1px solid #EEF1F7"><span style="padding: 4px 9px; border-radius: 9px; white-space: nowrap; background: #E2F8EC; color: #075C2C; font-size: 12px; font-weight: 800">Paid</span></td>
+</tr>
+<tr>
+<th scope="row" style="padding: 13px 14px; text-align: left; font-weight: 800; border-bottom: 1px solid #EEF1F7">[Pharmacy E]</th>
+<td style="padding: 13px 10px; border-bottom: 1px solid #EEF1F7">40</td>
+<td style="padding: 13px 10px; border-bottom: 1px solid #EEF1F7">₹31,250</td>
+<td style="padding: 13px 10px; border-bottom: 1px solid #EEF1F7">₹3,125</td>
+<td style="padding: 13px 10px; border-bottom: 1px solid #EEF1F7">₹562.50</td>
+<td style="padding: 13px 10px; border-bottom: 1px solid #EEF1F7">₹148.75</td>
+<td style="padding: 13px 10px; border-bottom: 1px solid #EEF1F7">₹0</td>
+<td style="padding: 13px 10px; font-weight: 800; border-bottom: 1px solid #EEF1F7">₹27,413.75</td>
+<td style="padding: 13px 14px; text-align: left; border-bottom: 1px solid #EEF1F7"><span style="padding: 4px 9px; border-radius: 9px; white-space: nowrap; background: #E6EEFF; color: #0F3FE0; font-size: 12px; font-weight: 800">Bank check pending</span></td>
+</tr>
+</tbody>
+<tfoot>
+<tr>
+<th scope="row" style="padding: 14px; text-align: left; font-weight: 800; background: #F4F6FB">Total</th>
+<td style="padding: 14px 10px; font-weight: 800; background: #F4F6FB">557</td>
+<td style="padding: 14px 10px; font-weight: 800; background: #F4F6FB">₹5,09,900</td>
+<td style="padding: 14px 10px; font-weight: 800; background: #F4F6FB">₹50,990</td>
+<td style="padding: 14px 10px; font-weight: 800; background: #F4F6FB">₹9,178.20</td>
+<td style="padding: 14px 10px; font-weight: 800; background: #F4F6FB">₹1,989.20</td>
+<td style="padding: 14px 10px; font-weight: 800; background: #F4F6FB">₹1,840</td>
+<td style="padding: 14px 10px; font-weight: 800; background: #F4F6FB">₹4,45,902.60</td>
+<td style="padding: 14px; background: #F4F6FB"><br></td>
+</tr>
+</tfoot>
+</table>
+</div>
+<div style="display: flex; gap: 14px">
+<div style="flex: 1 1 0; padding: 14px 18px; border-radius: 20px; background: #FFF1E2; font-size: 13px; line-height: 1.5; font-weight: 600; color: #7A3A0A">[Pharmacy C] is on hold: a customer reported a wrong item. Release it once support closes the case.</div>
+<div style="flex: 1 1 0; padding: 14px 18px; border-radius: 20px; background: #FFFFFF; font-size: 13px; line-height: 1.5; font-weight: 600; color: #4B587C">Sample figures at an assumed 10% commission. Lab tests carry no GST TCS because the service is exempt. Your CA confirms the rules.</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

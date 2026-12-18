@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Verify by email</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1F5BFF}a:hover{color:#0B1B4D}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #EEF2FB; font-family: 'Plus Jakarta Sans', sans-serif; color: #0A1638; display: flex; flex-direction: column">
+<div style="position: relative; overflow: hidden; padding: 52px 20px 26px; background: radial-gradient(130% 100% at 12% 0%, #6C98FF 0%, #2460FF 40%, #0A2DBF 100%); border-radius: 0 0 36px 36px; color: #FFFFFF; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 18px 36px -18px rgba(10, 45, 191, 0.7)">
+<svg aria-hidden="true" width="150" height="150" viewBox="0 0 150 150" style="position: absolute; right: -10px; top: 70px"><circle cx="75" cy="75" r="70" fill="#FFFFFF" fill-opacity="0.08"/><rect x="33" y="48" width="84" height="60" rx="12" fill="#FFFFFF"/><path d="M37 54l38 28 38-28" fill="none" stroke="#1F5BFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="118" cy="44" r="15" fill="#FF7A1A"/><path d="M118 37v8M118 49v1" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/></svg>
+<a href="SignIn.dc.html" aria-label="Back" style="position: relative; width: 44px; height: 44px; border-radius: 22px; background: #FFFFFF; color: #0A1638; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 10H4M9 5l-5 5 5 5"/></svg></a>
+<h1 style="position: relative; margin: 0; max-width: 220px; font-size: 30px; line-height: 1.08; font-weight: 800; letter-spacing: -0.9px">Sign in with email</h1>
+<p style="position: relative; margin: 0; max-width: 220px; font-size: 14px; line-height: 1.5; font-weight: 500; color: #FFFFFF">Works with Gmail or any email address.</p>
+</div>
+<div style="padding: 22px 18px 24px; display: flex; flex-direction: column; gap: 16px; flex-grow: 1">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label for="email" style="font-size: 13px; font-weight: 800">Email address</label>
+<div style="height: 56px; padding: 0 8px 0 16px; border-radius: 20px; background: #FFFFFF; display: flex; align-items: center; gap: 10px; box-shadow: 0 1px 3px rgba(10, 27, 90, 0.1)">
+<input id="email" type="email" value="priya@gmail.com" style="flex-grow: 1; min-width: 0; height: 44px; border: 0; background: none; font-size: 16px; font-weight: 700; font-family: inherit; color: #0A1638">
+<span style="padding: 6px 10px; border-radius: 12px; background: #E2F8EC; color: #075C2C; font-size: 12px; font-weight: 800">Code sent</span>
+</div>
+</div>
+<fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column">
+<legend style="padding: 0; margin-bottom: 10px; font-size: 13px; font-weight: 800">Enter the 6-digit code</legend>
+<div style="display: flex; gap: 8px">
+<label for="e1" style="position: absolute; width: 1px; height: 1px; overflow: hidden">Digit 1</label><input id="e1" inputmode="numeric" maxlength="1" value="7" style="width: 48px; height: 60px; box-sizing: border-box; border: 0; border-radius: 16px; background: #FFFFFF; text-align: center; font-size: 24px; font-weight: 800; font-family: inherit; color: #0A1638; box-shadow: inset 0 0 0 1.5px #C5D6FF">
+<label for="e2" style="position: absolute; width: 1px; height: 1px; overflow: hidden">Digit 2</label><input id="e2" inputmode="numeric" maxlength="1" value="1" style="width: 48px; height: 60px; box-sizing: border-box; border: 0; border-radius: 16px; background: #FFFFFF; text-align: center; font-size: 24px; font-weight: 800; font-family: inherit; color: #0A1638; box-shadow: inset 0 0 0 1.5px #C5D6FF">
+<label for="e3" style="position: absolute; width: 1px; height: 1px; overflow: hidden">Digit 3</label><input id="e3" inputmode="numeric" maxlength="1" value="" style="width: 48px; height: 60px; box-sizing: border-box; border: 0; border-radius: 16px; background: #FFFFFF; text-align: center; font-size: 24px; font-weight: 800; font-family: inherit; color: #0A1638; box-shadow: inset 0 0 0 2.5px #1F5BFF, 0 0 0 5px rgba(31, 91, 255, 0.15)">
+<label for="e4" style="position: absolute; width: 1px; height: 1px; overflow: hidden">Digit 4</label><input id="e4" inputmode="numeric" maxlength="1" value="" style="width: 48px; height: 60px; box-sizing: border-box; border: 0; border-radius: 16px; background: #FFFFFF; text-align: center; font-size: 24px; font-weight: 800; font-family: inherit; color: #0A1638; box-shadow: inset 0 0 0 1.5px #DCE3F3">
+<label for="e5" style="position: absolute; width: 1px; height: 1px; overflow: hidden">Digit 5</label><input id="e5" inputmode="numeric" maxlength="1" value="" style="width: 48px; height: 60px; box-sizing: border-box; border: 0; border-radius: 16px; background: #FFFFFF; text-align: center; font-size: 24px; font-weight: 800; font-family: inherit; color: #0A1638; box-shadow: inset 0 0 0 1.5px #DCE3F3">
+<label for="e6" style="position: absolute; width: 1px; height: 1px; overflow: hidden">Digit 6</label><input id="e6" inputmode="numeric" maxlength="1" value="" style="width: 48px; height: 60px; box-sizing: border-box; border: 0; border-radius: 16px; background: #FFFFFF; text-align: center; font-size: 24px; font-weight: 800; font-family: inherit; color: #0A1638; box-shadow: inset 0 0 0 1.5px #DCE3F3">
+</div>
+</fieldset>
+<div style="padding: 14px 16px; border-radius: 20px; background: #FFF1E2; display: flex; gap: 12px; align-items: center">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="#B84406" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="8"/><path d="M10 6v5M10 14v.5"/></svg>
+<div style="font-size: 13px; line-height: 1.45; font-weight: 600; color: #7A3A0A">Check your inbox and spam folder. The email comes from Urban Health.</div>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700">
+<button style="min-height: 44px; padding: 0; border: 0; background: none; font-family: inherit; font-size: 13px; font-weight: 800; color: #1F5BFF">Resend code</button>
+<a href="OtpWhatsApp.dc.html" style="min-height: 44px; display: flex; align-items: center; font-weight: 800; text-decoration: none">Use WhatsApp instead</a>
+</div>
+<a href="ProfileSetup.dc.html" style="margin-top: auto; height: 58px; border-radius: 20px; background: linear-gradient(160deg, #3D74FF, #0F3FE0); color: #FFFFFF; font-size: 16px; font-weight: 800; text-decoration: none; display: flex; align-items: center; justify-content: center; box-shadow: 0 18px 28px -12px rgba(15, 63, 224, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.35)">Verify and continue</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

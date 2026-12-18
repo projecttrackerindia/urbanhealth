@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin: partner onboarding</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1F5BFF}a:hover{color:#0A1638}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; background: #EEF2FB; font-family: 'Plus Jakarta Sans', sans-serif; color: #0A1638; display: flex">
+<nav style="width: 220px; flex-shrink: 0; box-sizing: border-box; padding: 24px 14px; background: radial-gradient(160% 60% at 0% 0%, #2A4FC9 0%, #0B1B4D 55%, #070F2E 100%); color: #FFFFFF; display: flex; flex-direction: column; gap: 4px">
+<div style="padding: 0 10px 20px; display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 800"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#FFFFFF"/><path d="M18 9v18M9 18h18" stroke="#1F5BFF" stroke-width="5" stroke-linecap="round"/></svg>Admin</div>
+<a href="AdminOps.dc.html" style="min-height: 44px; padding: 0 12px; border-radius: 14px; color: #E8EFFF; font-size: 14px; font-weight: 600; text-decoration: none; display: flex; align-items: center">Live operations</a>
+<a href="AdminOrder.dc.html" style="min-height: 44px; padding: 0 12px; border-radius: 14px; color: #E8EFFF; font-size: 14px; font-weight: 600; text-decoration: none; display: flex; align-items: center">Orders</a>
+<a href="AdminSupport.dc.html" style="min-height: 44px; padding: 0 12px; border-radius: 14px; color: #E8EFFF; font-size: 14px; font-weight: 600; text-decoration: none; display: flex; align-items: center; justify-content: space-between">Support<span style="padding: 2px 8px; border-radius: 10px; background: #FF7A1A; color: #0A1638; font-size: 12px; font-weight: 800">4</span></a>
+<a href="AdminPartners.dc.html" style="min-height: 44px; padding: 0 12px; border-radius: 14px; background: #FFFFFF; color: #0A1638; font-size: 14px; font-weight: 800; text-decoration: none; display: flex; align-items: center">Partners</a>
+<a href="AdminSettlements.dc.html" style="min-height: 44px; padding: 0 12px; border-radius: 14px; color: #E8EFFF; font-size: 14px; font-weight: 600; text-decoration: none; display: flex; align-items: center">Settlements</a>
+<a href="#diet" style="min-height: 44px; padding: 0 12px; border-radius: 14px; color: #E8EFFF; font-size: 14px; font-weight: 600; text-decoration: none; display: flex; align-items: center">Diet library</a>
+<div style="margin-top: auto; padding: 12px; border-radius: 16px; background: rgba(255, 255, 255, 0.1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2); font-size: 12px; line-height: 1.4; font-weight: 600">Partner team<br><span style="color: #C9D6F7">[City] · sample data</span></div>
+</nav>
+<main style="flex-grow: 1; min-width: 0; padding: 24px 28px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<h1 style="margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.7px">Partner onboarding</h1>
+<button style="height: 44px; padding: 0 18px; border: 0; border-radius: 14px; background: linear-gradient(160deg, #3D74FF, #0F3FE0); color: #FFFFFF; font-size: 14px; font-weight: 800; font-family: inherit; box-shadow: 0 12px 20px -10px rgba(15, 63, 224, 0.8)">+ Invite partner</button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px">
+<div style="padding: 12px 14px; border-radius: 18px; background: #FFFFFF"><div style="font-size: 12px; font-weight: 800; letter-spacing: 1px; color: #4B587C">1 · APPLIED</div><div style="font-size: 22px; font-weight: 800">6</div></div>
+<div style="padding: 12px 14px; border-radius: 18px; background: #FFFFFF; box-shadow: inset 0 0 0 2px #1F5BFF"><div style="font-size: 12px; font-weight: 800; letter-spacing: 1px; color: #0F3FE0">2 · DOCUMENTS</div><div style="font-size: 22px; font-weight: 800">4</div></div>
+<div style="padding: 12px 14px; border-radius: 18px; background: #FFFFFF"><div style="font-size: 12px; font-weight: 800; letter-spacing: 1px; color: #4B587C">3 · AGREEMENT</div><div style="font-size: 22px; font-weight: 800">2</div></div>
+<div style="padding: 12px 14px; border-radius: 18px; background: #FFFFFF"><div style="font-size: 12px; font-weight: 800; letter-spacing: 1px; color: #4B587C">4 · TRAINING</div><div style="font-size: 22px; font-weight: 800">1</div></div>
+<div style="padding: 12px 14px; border-radius: 18px; background: #E2F8EC"><div style="font-size: 12px; font-weight: 800; letter-spacing: 1px; color: #075C2C">5 · LIVE</div><div style="font-size: 22px; font-weight: 800; color: #075C2C">24</div></div>
+</div>
+<div style="flex-grow: 1; min-height: 0; display: flex; gap: 14px">
+<div style="flex: 1 1 0; min-width: 0; padding: 20px; border-radius: 26px; background: #FFFFFF; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 22px 36px -26px rgba(10, 27, 90, 0.45)">
+<div style="display: flex; justify-content: space-between; align-items: flex-start">
+<div><h2 style="margin: 0; font-size: 20px; font-weight: 800">[Hospital name] · pharmacy and lab</h2><div style="font-size: 13px; font-weight: 600; color: #4B587C">Applied 16 Dec · 2 branches · serves 3 km around each</div></div>
+<div style="padding: 6px 10px; border-radius: 10px; background: #E6EEFF; color: #0F3FE0; font-size: 12px; font-weight: 800">4 of 6 checks done</div>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 16px; background: #EEF2FB"><div style="width: 26px; height: 26px; border-radius: 13px; background: #0B7A3C; color: #FFFFFF; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center">✓</div><div style="flex-grow: 1"><div style="font-size: 14px; font-weight: 800">Retail drug licence</div><div style="font-size: 12px; font-weight: 600; color: #5A6688">Uploaded · number and expiry checked · expiry reminder set</div></div></div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 16px; background: #EEF2FB"><div style="width: 26px; height: 26px; border-radius: 13px; background: #0B7A3C; color: #FFFFFF; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center">✓</div><div style="flex-grow: 1"><div style="font-size: 14px; font-weight: 800">Registered pharmacist</div><div style="font-size: 12px; font-weight: 600; color: #5A6688">Pharmacy council registration on file</div></div></div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 16px; background: #EEF2FB"><div style="width: 26px; height: 26px; border-radius: 13px; background: #0B7A3C; color: #FFFFFF; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center">✓</div><div style="flex-grow: 1"><div style="font-size: 14px; font-weight: 800">GSTIN</div><div style="font-size: 12px; font-weight: 600; color: #5A6688">Active · name matches the licence</div></div></div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 16px; background: #EEF2FB"><div style="width: 26px; height: 26px; border-radius: 13px; background: #0B7A3C; color: #FFFFFF; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center">✓</div><div style="flex-grow: 1"><div style="font-size: 14px; font-weight: 800">Bank account</div><div style="font-size: 12px; font-weight: 600; color: #5A6688">Penny drop verified · account holder matches · linked for payouts</div></div></div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 16px; background: #FFF1E2"><div style="width: 26px; height: 26px; box-sizing: border-box; border-radius: 13px; border: 2px solid #B84406; color: #B84406; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center">5</div><div style="flex-grow: 1"><div style="font-size: 14px; font-weight: 800">Lab accreditation</div><div style="font-size: 12px; font-weight: 600; color: #7A3A0A">Certificate uploaded, waiting for review</div></div><button style="height: 38px; padding: 0 12px; border: 0; border-radius: 12px; background: #0A1638; color: #FFFFFF; font-size: 13px; font-weight: 800; font-family: inherit">Review</button></div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 16px; background: #EEF2FB"><div style="width: 26px; height: 26px; box-sizing: border-box; border-radius: 13px; border: 2px solid #C9D4EE; color: #4B587C; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center">6</div><div style="flex-grow: 1"><div style="font-size: 14px; font-weight: 800">Partner agreement</div><div style="font-size: 12px; font-weight: 600; color: #5A6688">Sent for e-sign after checks pass</div></div></div>
+</div>
+<div style="width: 340px; flex-shrink: 0; display: flex; flex-direction: column; gap: 14px">
+<div style="padding: 18px 20px; border-radius: 26px; background: #FFFFFF; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 22px 36px -26px rgba(10, 27, 90, 0.45)">
+<h2 style="margin: 0; font-size: 16px; font-weight: 800">Commercial terms</h2>
+<div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 600"><span style="color: #4B587C">Medicine commission</span><span style="font-weight: 800">[X]%</span></div>
+<div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 600"><span style="color: #4B587C">Lab test commission</span><span style="font-weight: 800">[X]%</span></div>
+<div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 600"><span style="color: #4B587C">Payout cycle</span><span style="font-weight: 800">Weekly, after delivery</span></div>
+<div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 600"><span style="color: #4B587C">Accept time limit</span><span style="font-weight: 800">60 secs</span></div>
+<div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 600"><span style="color: #4B587C">Own delivery staff</span><span style="font-weight: 800">Yes, for 1 branch</span></div>
+</div>
+<div style="padding: 18px 20px; border-radius: 26px; background: radial-gradient(120% 140% at 100% 0%, #2A4FC9 0%, #0B1B4D 55%, #070F2E 100%); color: #FFFFFF; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 16px; font-weight: 800">Goes live when</h2>
+<div style="font-size: 13px; line-height: 1.55; font-weight: 500; color: #E8EFFF">All six checks pass, the agreement is signed, and staff finish a test order in the partner app.</div>
+<button disabled style="height: 46px; border: 0; border-radius: 14px; background: rgba(255, 255, 255, 0.16); color: #FFFFFF; font-size: 14px; font-weight: 800; font-family: inherit">Make live · 2 steps left</button>
+</div>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

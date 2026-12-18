@@ -1,0 +1,11 @@
+services:
+  postgres:
+    image: postgres:16
+    environment: { POSTGRES_USER: uh, POSTGRES_PASSWORD: uh, POSTGRES_DB: uh }
+    ports: ["5432:5432"]
+  redis:
+    image: redis:7
+    ports: ["6379:6379"]
+  mailpit:
+    image: axllent/mailpit
+    ports: ["1025:1025", "8025:8025"]

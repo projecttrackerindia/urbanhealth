@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home, bookings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1F5BFF}a:hover{color:#0B1B4D}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #EEF2FB; font-family: 'Plus Jakarta Sans', sans-serif; color: #0A1638; display: flex; flex-direction: column">
+<div style="position: relative; overflow: hidden; padding: 52px 16px 20px; background: radial-gradient(130% 95% at 12% 0%, #6C98FF 0%, #2460FF 40%, #0A2DBF 100%); border-radius: 0 0 36px 36px; display: flex; flex-direction: column; gap: 14px; color: #FFFFFF; box-shadow: 0 18px 36px -18px rgba(10, 45, 191, 0.7)">
+<svg aria-hidden="true" width="200" height="200" viewBox="0 0 200 200" style="position: absolute; right: -50px; top: -20px"><circle cx="100" cy="100" r="90" fill="#FFFFFF" fill-opacity="0.07"/><circle cx="100" cy="100" r="60" fill="none" stroke="#FFFFFF" stroke-opacity="0.2" stroke-dasharray="2 7"/></svg>
+<div style="position: relative; display: flex; justify-content: space-between; align-items: center">
+<div><div style="font-size: 13px; font-weight: 600; color: #EEF3FF">Good morning</div><div style="font-size: 22px; font-weight: 800; letter-spacing: -0.5px">Priya</div></div>
+<a href="Notifications.dc.html" aria-label="Notifications" style="position: relative; width: 44px; height: 44px; border-radius: 22px; background: rgba(255, 255, 255, 0.16); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8a5 5 0 0 1 10 0v4l2 3H3l2-3zM8 17a2 2 0 0 0 4 0"/></svg><span style="position: absolute; right: 9px; top: 9px; width: 8px; height: 8px; border-radius: 4px; background: #FF7A1A"></span></a>
+</div>
+<div style="position: relative; height: 54px; padding: 0 16px; border-radius: 18px; background: #FFFFFF; display: flex; align-items: center; gap: 10px; box-shadow: 0 16px 30px -12px rgba(6, 26, 122, 0.55)">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#5A6688" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="9" r="6"/><path d="M14 14l4 4"/></svg>
+<label for="q" style="position: absolute; width: 1px; height: 1px; overflow: hidden">Search</label>
+<input id="q" type="search" placeholder="Search doctors, tests, hospitals" style="flex-grow: 1; min-width: 0; height: 44px; border: 0; background: none; font-size: 15px; font-weight: 500; font-family: inherit; color: #0A1638">
+</div>
+</div>
+<div style="padding: 14px 14px 0; display: flex; flex-direction: column; gap: 12px; flex-grow: 1">
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+<a href="DoctorSearch.dc.html" style="padding: 12px 4px; border-radius: 20px; background: #FFFFFF; color: #0A1638; text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 7px; box-shadow: 0 14px 24px -18px rgba(10, 27, 90, 0.4)"><svg aria-hidden="true" width="38" height="38" viewBox="0 0 40 40"><rect width="40" height="40" rx="14" fill="#E6EEFF"/><path d="M13 10v7a6 6 0 0 0 12 0v-7M19 23v2a5 5 0 0 0 10 0v-2" fill="none" stroke="#1F5BFF" stroke-width="2.4" stroke-linecap="round"/><circle cx="29" cy="20" r="3" fill="#FF7A1A"/></svg><span style="font-size: 12px; font-weight: 800">Doctors</span></a>
+<a href="LabBook.dc.html" style="padding: 12px 4px; border-radius: 20px; background: #FFFFFF; color: #0A1638; text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 7px; box-shadow: 0 14px 24px -18px rgba(10, 27, 90, 0.4)"><svg aria-hidden="true" width="38" height="38" viewBox="0 0 40 40"><rect width="40" height="40" rx="14" fill="#E2F8EC"/><path d="M16 9h8M17 9v9l-6 10a2.5 2.5 0 0 0 2.2 3.8h13.6A2.5 2.5 0 0 0 29 28l-6-10V9" fill="#FFFFFF" stroke="#0B7A3C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M14.5 25h11l2.3 3.8a1 1 0 0 1-.9 1.5H13.1a1 1 0 0 1-.9-1.5z" fill="#19B45F"/></svg><span style="font-size: 12px; font-weight: 800">Lab tests</span></a>
+<a href="V2Diet.dc.html" style="padding: 12px 4px; border-radius: 20px; background: #FFFFFF; color: #0A1638; text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 7px; box-shadow: 0 14px 24px -18px rgba(10, 27, 90, 0.4)"><svg aria-hidden="true" width="38" height="38" viewBox="0 0 40 40"><rect width="40" height="40" rx="14" fill="#FFEEDD"/><path d="M9 20h22a11 11 0 0 1-22 0z" fill="#FF9A3D"/><path d="M15 18c-1-6 3-10 9-10 0 6-3 10-9 10z" fill="#19B45F"/></svg><span style="font-size: 12px; font-weight: 800">Dietitian</span></a>
+<a href="Reports.dc.html" style="padding: 12px 4px; border-radius: 20px; background: #FFFFFF; color: #0A1638; text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 7px; box-shadow: 0 14px 24px -18px rgba(10, 27, 90, 0.4)"><svg aria-hidden="true" width="38" height="38" viewBox="0 0 40 40"><rect width="40" height="40" rx="14" fill="#EEEAFE"/><rect x="12" y="9" width="16" height="22" rx="3" fill="#FFFFFF" stroke="#534AB7" stroke-width="2"/><path d="M16 16h8M16 20h8M16 24h5" stroke="#534AB7" stroke-width="2" stroke-linecap="round"/></svg><span style="font-size: 12px; font-weight: 800">My reports</span></a>
+</div>
+<a href="BookingDetail.dc.html" style="position: relative; overflow: hidden; padding: 16px; border-radius: 26px; background: radial-gradient(120% 140% at 100% 0%, #2A4FC9 0%, #0B1B4D 55%, #070F2E 100%); color: #FFFFFF; text-decoration: none; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 22px 34px -18px rgba(7, 15, 46, 0.75)">
+<span style="font-size: 11px; font-weight: 800; letter-spacing: 1.4px; color: #8FB0FF">UPCOMING · TOMORROW</span>
+<span style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 17px; font-weight: 800">[Dr. Name] · General physician</span><span style="font-size: 13px; font-weight: 600; color: #C9D6F7">11:00 AM · [Hospital name] · clinic visit</span></span>
+<span style="padding: 10px 12px; border-radius: 16px; background: #FFFFFF; color: #0A1638; text-align: center; flex-shrink: 0"><span style="display: block; font-size: 18px; line-height: 1; font-weight: 800">19</span><span style="font-size: 11px; font-weight: 700">DEC</span></span>
+</span>
+<span style="padding: 9px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.12); font-size: 12px; font-weight: 700">Arrive 10 min early and show your check-in code</span>
+</a>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 11px; font-weight: 800; letter-spacing: 1.6px; color: #4B587C; padding: 0 4px">SPECIALITIES</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<a href="DoctorSearch.dc.html" style="min-height: 40px; padding: 0 14px; border-radius: 14px; background: #FFFFFF; color: #0A1638; font-size: 13px; font-weight: 700; text-decoration: none; display: flex; align-items: center">General</a>
+<a href="DoctorSearch.dc.html" style="min-height: 40px; padding: 0 14px; border-radius: 14px; background: #FFFFFF; color: #0A1638; font-size: 13px; font-weight: 700; text-decoration: none; display: flex; align-items: center">Diabetes</a>
+<a href="DoctorSearch.dc.html" style="min-height: 40px; padding: 0 14px; border-radius: 14px; background: #FFFFFF; color: #0A1638; font-size: 13px; font-weight: 700; text-decoration: none; display: flex; align-items: center">Heart</a>
+<a href="DoctorSearch.dc.html" style="min-height: 40px; padding: 0 14px; border-radius: 14px; background: #FFFFFF; color: #0A1638; font-size: 13px; font-weight: 700; text-decoration: none; display: flex; align-items: center">Skin</a>
+<a href="DoctorSearch.dc.html" style="min-height: 40px; padding: 0 14px; border-radius: 14px; background: #FFFFFF; color: #0A1638; font-size: 13px; font-weight: 700; text-decoration: none; display: flex; align-items: center">Kids</a>
+<a href="DoctorSearch.dc.html" style="min-height: 40px; padding: 0 14px; border-radius: 14px; background: #FFFFFF; color: #0A1638; font-size: 13px; font-weight: 700; text-decoration: none; display: flex; align-items: center">Women's health</a>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 11px; font-weight: 800; letter-spacing: 1.6px; color: #4B587C; padding: 0 4px">PARTNER HOSPITALS NEAR YOU</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<a href="DoctorSearch.dc.html" style="padding: 12px; border-radius: 20px; background: #FFFFFF; color: #0A1638; text-decoration: none; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 14px 24px -18px rgba(10, 27, 90, 0.4)"><span style="font-size: 14px; font-weight: 800">[Hospital name]</span><span style="font-size: 12px; font-weight: 600; color: #5A6688">2.1 km · 24 doctors</span></a>
+<a href="DoctorSearch.dc.html" style="padding: 12px; border-radius: 20px; background: #FFFFFF; color: #0A1638; text-decoration: none; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 14px 24px -18px rgba(10, 27, 90, 0.4)"><span style="font-size: 14px; font-weight: 800">[Hospital name]</span><span style="font-size: 12px; font-weight: 600; color: #5A6688">3.4 km · lab on site</span></a>
+</div>
+</div>
+</div>
+<nav style="margin: 10px 16px 18px; padding: 6px; border-radius: 26px; background: #FFFFFF; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; box-shadow: 0 20px 34px -16px rgba(10, 27, 90, 0.4), 0 1px 3px rgba(10, 27, 90, 0.06)">
+<a href="BookHome.dc.html" style="min-height: 48px; border-radius: 20px; background: linear-gradient(160deg, #3D74FF, #0F3FE0); color: #FFFFFF; font-size: 13px; font-weight: 700; text-decoration: none; display: flex; align-items: center; justify-content: center">Home</a>
+<a href="MyBookings.dc.html" style="min-height: 48px; color: #4B587C; font-size: 13px; font-weight: 700; text-decoration: none; display: flex; align-items: center; justify-content: center">Bookings</a>
+<a href="Reports.dc.html" style="min-height: 48px; color: #4B587C; font-size: 13px; font-weight: 700; text-decoration: none; display: flex; align-items: center; justify-content: center">Reports</a>
+<a href="Profile.dc.html" style="min-height: 48px; color: #4B587C; font-size: 13px; font-weight: 700; text-decoration: none; display: flex; align-items: center; justify-content: center">Profile</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reschedule or cancel</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1F5BFF}a:hover{color:#0B1B4D}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: rgba(10, 22, 56, 0.55); font-family: 'Plus Jakarta Sans', sans-serif; color: #0A1638; display: flex; flex-direction: column; justify-content: flex-end">
+<div style="padding: 60px 20px 0; flex-grow: 1; color: #FFFFFF; font-size: 13px; font-weight: 600">Booking UH-B-20418 · Dr. [Name] · Sat 19 Dec, 11:00 AM</div>
+<div role="dialog" aria-label="Reschedule or cancel" style="padding: 12px 16px 26px; border-radius: 32px 32px 0 0; background: #FFFFFF; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 -20px 40px -20px rgba(10, 22, 56, 0.5)">
+<div style="align-self: center; width: 44px; height: 5px; border-radius: 3px; background: #C9D4EE"></div>
+<div role="tablist" style="padding: 4px; border-radius: 18px; background: #EEF2FB; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px">
+<button role="tab" aria-selected="false" style="height: 44px; border: 0; border-radius: 14px; background: none; color: #0A1638; font-size: 14px; font-weight: 700; font-family: inherit">Reschedule</button>
+<button role="tab" aria-selected="true" style="height: 44px; border: 0; border-radius: 14px; background: #FFFFFF; color: #A3241F; font-size: 14px; font-weight: 800; font-family: inherit; box-shadow: 0 1px 3px rgba(10, 27, 90, 0.12)">Cancel</button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 11px; font-weight: 800; letter-spacing: 1.2px; color: #5A6688">OR PICK A NEW TIME INSTEAD</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<button style="min-height: 44px; border: 0; border-radius: 14px; background: #EEF2FB; color: #0A1638; font-size: 13px; font-weight: 700; font-family: inherit">Sat 5:30 PM</button>
+<button style="min-height: 44px; border: 0; border-radius: 14px; background: #EEF2FB; color: #0A1638; font-size: 13px; font-weight: 700; font-family: inherit">Mon 10 AM</button>
+<button style="min-height: 44px; border: 0; border-radius: 14px; background: #EEF2FB; color: #0A1638; font-size: 13px; font-weight: 700; font-family: inherit">Mon 4 PM</button>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 11px; font-weight: 800; letter-spacing: 1.2px; color: #5A6688">WHY ARE YOU CANCELLING?</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button aria-pressed="true" style="min-height: 44px; padding: 0 14px; border: 0; border-radius: 14px; background: #0A1638; color: #FFFFFF; font-size: 13px; font-weight: 800; font-family: inherit">Feeling better</button>
+<button style="min-height: 44px; padding: 0 14px; border: 0; border-radius: 14px; background: #EEF2FB; color: #0A1638; font-size: 13px; font-weight: 700; font-family: inherit">Time doesn't work</button>
+<button style="min-height: 44px; padding: 0 14px; border: 0; border-radius: 14px; background: #EEF2FB; color: #0A1638; font-size: 13px; font-weight: 700; font-family: inherit">Booked by mistake</button>
+<button style="min-height: 44px; padding: 0 14px; border: 0; border-radius: 14px; background: #EEF2FB; color: #0A1638; font-size: 13px; font-weight: 700; font-family: inherit">Other</button>
+</div>
+</div>
+<div style="padding: 14px 16px; border-radius: 20px; background: #E2F8EC; display: flex; justify-content: space-between; align-items: center; gap: 10px">
+<div><div style="font-size: 15px; font-weight: 800; color: #054A26">Full refund</div><div style="font-size: 12px; font-weight: 600; color: #075C2C">To your UPI in 3 to 5 working days</div></div>
+<div style="font-size: 20px; font-weight: 800; color: #054A26">[TOTAL]</div>
+</div>
+<div style="font-size: 12px; font-weight: 600; color: #4B587C; text-align: center">Cancelling within 2 hours of the visit may not be refunded.</div>
+<div style="display: flex; gap: 10px">
+<a href="BookingDetail.dc.html" style="flex-grow: 1; height: 54px; border-radius: 18px; background: #EEF2FB; color: #0A1638; font-size: 15px; font-weight: 800; text-decoration: none; display: flex; align-items: center; justify-content: center">Keep booking</a>
+<a href="MyBookings.dc.html" style="flex-grow: 1; height: 54px; border-radius: 18px; background: linear-gradient(160deg, #E5484D, #A3241F); color: #FFFFFF; font-size: 15px; font-weight: 800; text-decoration: none; display: flex; align-items: center; justify-content: center; box-shadow: 0 14px 22px -10px rgba(163, 36, 31, 0.7)">Cancel booking</a>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
