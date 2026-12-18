@@ -634,6 +634,52 @@ route('POST /desk/bookings', (c) => {
   db.events.push({ id: nextId(db, 'ev'), bookingId: bk.id, from: null, to: bk.status, actorUserId: user(c).id, actorName: user(c).name, actorRole: user(c).role, reason: b.extraToken ? 'Walk-in · extra token' : 'Walk-in', at: iso() });
   return { booking: wb(bk, user(c).role), payment: null, customerCreated: createdNow };
 });
+const custPhone = (b: T.Booking) => db.users.find((u) => u.id === b.customerId)?.phone ?? null;
+route('GET /desk/calendar', (c): W.WDeskCalendar => {
+  need(c, DESK); const h = hid(c);
+  const from = c.query.from || todayYmd(); const to = c.query.to || from;
+  v(/^\d{4}-\d{2}-\d{2}$/.test(from) && /^\d{4}-\d{2}-\d{2}$/.test(to) && from <= to, 'Use from ≤ to as YYYY-MM-DD', 'from');
+  const r0 = dayRange(from).from; const r1 = dayRange(to).to;
+  v((r1.getTime() - r0.getTime()) / 86400000 <= 31, 'At most 31 days', 'to');
+  if (c.query.providerId) ownProvider(c, c.query.providerId);
+  const list = db.bookings.filter((b) => b.hospitalId === h && !!b.providerId && (!c.query.providerId || b.providerId === c.query.providerId)
+    && new Date(b.startsAt) >= r0 && new Date(b.startsAt) <= r1 && !['payment_failed', 'pending_payment'].includes(b.status))
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  const provs = db.providers.filter((p) => p.hospitalId === h && p.status !== 'inactive' && (!c.query.providerId || p.id === c.query.providerId));
+  return { from, to, items: list.map((b) => wb(b, user(c).role, { customerPhone: custPhone(b) })), schedules: provs.map((p) => ({ providerId: p.id, week: db.schedules.filter((x) => x.providerId === p.id).map(scheduleDTO) })), nextCursor: null };
+});
+route('GET /desk/patients/recent', (c) => {
+  need(c, DESK); const h = hid(c);
+  const q = (c.query.q ?? '').toLowerCase().replace(/\s/g, '');
+  const map = new Map<string, W.WRecentPatient>();
+  for (const b of db.bookings.filter((x) => x.hospitalId === h)) {
+    const p = db.patients.find((x) => x.id === b.patient.id); if (!p) continue;
+    const cur = map.get(p.id) ?? { id: p.id, name: p.name, relation: p.relation ?? 'self', gender: p.gender ?? null, dob: dobFromAge(p.age), customerPhone: custPhone(b), visits: 0, lastVisitAt: null, nextBookingAt: null };
+    const past = new Date(b.startsAt) <= now();
+    if (['completed', 'report_ready'].includes(b.status)) cur.visits++;
+    if (past && (!cur.lastVisitAt || b.startsAt > cur.lastVisitAt) && !['cancelled_by_patient', 'cancelled_by_clinic', 'rescheduled', 'payment_failed'].includes(b.status)) cur.lastVisitAt = b.startsAt;
+    if (!past && !TERMINAL.includes(b.status) && (!cur.nextBookingAt || b.startsAt < cur.nextBookingAt)) cur.nextBookingAt = b.startsAt;
+    map.set(p.id, cur);
+  }
+  const list = [...map.values()].filter((p) => !q || p.name.toLowerCase().replace(/\s/g, '').includes(q) || (p.customerPhone ?? '').includes(q.replace(/^\+?91/, '')))
+    .sort((a, b) => (b.lastVisitAt ?? '').localeCompare(a.lastVisitAt ?? '') || a.name.localeCompare(b.name));
+  return page(list, c.query);
+});
+route('GET /desk/billing', (c): W.WDeskBilling => {
+  need(c, DESK); const h = hid(c); const date = c.query.date || todayYmd();
+  const list = db.bookings.filter((b) => b.hospitalId === h && b.type !== 'lab' && onDay(b, date) && !['payment_failed', 'pending_payment', 'rescheduled', 'cancelled_by_patient', 'cancelled_by_clinic'].includes(b.status))
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  const totals = { collectedPaise: 0, cashPaise: 0, upiPaise: 0, cardPaise: 0, pendingPaise: 0, onlinePaise: 0 };
+  const items = list.map((b) => {
+    const pay = db.payments.find((p) => p.bookingId === b.id && p.gateway === 'cash' && p.status === 'captured');
+    const method = b.payMode === 'at_clinic' && b.paid ? ((['cash', 'upi', 'card'].includes(pay?.method ?? '') ? pay!.method : 'cash') as 'cash' | 'upi' | 'card') : null;
+    if (b.payMode === 'online') totals.onlinePaise += b.paid ? b.totalPaise : 0;
+    else if (b.paid) { totals.collectedPaise += b.totalPaise; totals[`${method!}Paise` as 'cashPaise'] += b.totalPaise; }
+    else if (b.status !== 'no_show') totals.pendingPaise += b.totalPaise;
+    return { bookingId: b.id, code: b.code, patientName: b.patient.name, providerName: b.providerName ?? null, startsAt: b.startsAt, status: b.status, totalPaise: b.totalPaise, payMode: b.payMode, paid: b.paid, method, collectedAt: pay?.capturedAt ?? null };
+  });
+  return { date, totals, items, nextCursor: null };
+});
 route('POST /desk/bookings/:id/check-in', (c) => {
   need(c, [...DESK, 'lab_staff']);
   const b = findBooking(c, c.params.id!);

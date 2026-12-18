@@ -148,6 +148,33 @@ describe('mock backend: hospital admin API additions', () => {
   });
 });
 
+describe('mock backend: desk calendar / patients / billing', () => {
+  it('calendar returns bookings in the range, scoped to the hospital', async () => {
+    await signInAs('desk@lakeshore.in');
+    const t = todayYmd();
+    const r = await desk.calendar({ from: t, to: shiftYmd(t, 6), providerId: 'pr_1' });
+    expect(r.bookings.length).toBeGreaterThan(5);
+    expect(r.bookings.every((b) => b.providerId === 'pr_1')).toBe(true);
+    expect(r.schedules[0]!.blocks.length).toBeGreaterThan(0);
+    expect((await fail(desk.calendar({ from: t, to: t, providerId: 'pr_7' }))).code).toBe('out_of_scope');
+  });
+  it('recent patients are only people who booked here, searchable', async () => {
+    await signInAs('desk@lakeshore.in');
+    const all = await desk.recentPatients();
+    expect(all.some((p) => p.name === 'Neha Varma')).toBe(false); // never visited Lakeshore
+    const r = await desk.recentPatients('arun');
+    expect(r.map((p) => p.name)).toContain('Arun Kumar');
+  });
+  it('billing totals add up by method and pending', async () => {
+    await signInAs('desk@lakeshore.in');
+    const b = await desk.billing(todayYmd());
+    const t = b.totals;
+    expect(t.cashPaise + t.upiPaise + t.cardPaise).toBe(t.collectedPaise);
+    expect(t.pendingPaise).toBe(b.items.filter((i) => i.payMode === 'at_clinic' && !i.paid && i.status !== 'no_show').reduce((a, i) => a + i.totalPaise, 0));
+    expect(t.pendingPaise).toBeGreaterThan(0);
+  });
+});
+
 describe('mock backend: extra token', () => {
   it('books an extra token today when the doctor is full, without a slot', async () => {
     await signInAs('desk@lakeshore.in');

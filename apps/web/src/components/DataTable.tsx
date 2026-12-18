@@ -13,7 +13,7 @@ export function DataTable<T>({ data, columns, loading, error, onRetry, empty, on
   const [sorting, setSorting] = useState<SortingState>([]);
   const table = useReactTable({ data: data ?? [], columns, state: { sorting }, onSortingChange: setSorting, getCoreRowModel: getCoreRowModel(), getSortedRowModel: getSortedRowModel(), getRowId: rowKey ? (r) => rowKey(r) : undefined });
   return (
-    <div className={`table-wrap ${plain ? 'plain' : ''}`} style={maxHeight ? { maxHeight } : undefined}>
+    <div className={`table-wrap ${plain ? 'plain' : ''}`} style={maxHeight ? { maxHeight } : undefined} aria-busy={loading || undefined}>
       {loading ? <SkeletonRows /> : error ? <ErrorState error={error} onRetry={onRetry} /> : (
         <table className="dt">
           <caption className="sr-only">{caption}</caption>

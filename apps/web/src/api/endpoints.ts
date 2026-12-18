@@ -7,6 +7,17 @@ import type * as T from './types';
 import type * as W from './wire';
 import { istToUtc, istWeekday, shiftYmd, todayYmd, ymd } from '@/lib/format';
 
+// Response type aliases (kept flat so tooling can read each call's path).
+type RWWPageTSpecialty = W.WPage<T.Specialty>;
+type RWWPageTDietVideo = W.WPage<T.DietVideo>;
+type RWWPageWWProvider = W.WPage<W.WProvider>;
+type RWWPageWWBooking = W.WPage<W.WBooking>;
+type RWWPageWWLeaveItem = W.WPage<W.WLeaveItem>;
+type RWWPageWWLabTest = W.WPage<W.WLabTest>;
+type RWWPageWWStaff = W.WPage<W.WStaff>;
+type RWWPageWWRecentPatient = W.WPage<W.WRecentPatient>;
+type RWWPageidstringnamestringnullphonestringn = W.WPage<{ id: string; name: string | null; phone: string | null }>;
+
 const enc = encodeURIComponent;
 const ageFrom = (dob?: string | null) => {
   if (!dob) return undefined;
@@ -66,8 +77,8 @@ export const auth = {
 };
 
 export const catalog = {
-  specialties: async () => (await http.get<W.WPage<T.Specialty>>('/specialties')).items,
-  dietVideos: async (q?: string): Promise<T.Page<T.DietVideo>> => http.get<W.WPage<T.DietVideo>>('/diet/videos', { q, limit: 50 }),
+  specialties: async () => (await http.get<RWWPageTSpecialty>('/specialties')).items,
+  dietVideos: async (q?: string): Promise<T.Page<T.DietVideo>> => http.get<RWWPageTDietVideo>('/diet/videos', { q, limit: 50 }),
   /** Only bookable slots (available === true) are returned. */
   slots: async (providerId: string, date: string, mode: 'clinic' | 'video'): Promise<T.Slot[]> => {
     const r = await http.get<{ date: string; slots: W.WSlot[] }>(`/providers/${enc(providerId)}/slots`, { date, mode });
@@ -106,9 +117,9 @@ export const hospital = {
     const today = todayYmd();
     const [d, provs, queue, labs, pay] = await Promise.all([
       http.get<W.WDashboard>('/hospital/dashboard'),
-      http.get<W.WPage<W.WProvider>>('/hospital/providers', { limit: 100 }),
+      http.get<RWWPageWWProvider>('/hospital/providers', { limit: 100 }),
       http.get<W.WQueue>('/desk/queue', { date: today }),
-      http.get<W.WPage<W.WBooking>>('/lab/bookings', { date: today, limit: 100 }).catch(() => ({ items: [] as W.WBooking[], nextCursor: null })),
+      http.get<RWWPageWWBooking>('/lab/bookings', { date: today, limit: 100 }).catch(() => ({ items: [] as W.WBooking[], nextCursor: null })),
       hospital.payouts().catch(() => null),
     ]);
     const active = provs.items.filter((p) => p.status !== 'inactive');
@@ -140,7 +151,7 @@ export const hospital = {
   },
   /** API filters: q, kind, status. */
   providers: async (q: Query = {}): Promise<T.Page<T.Provider>> => {
-    const r = await http.get<W.WPage<W.WProvider>>('/hospital/providers', { ...q, kind: q.kind || undefined, status: q.status || undefined });
+    const r = await http.get<RWWPageWWProvider>('/hospital/providers', { ...q, kind: q.kind || undefined, status: q.status || undefined });
     return { items: r.items.map(toProvider), nextCursor: r.nextCursor };
   },
   provider: async (id: string) => toProvider(await http.get<W.WProvider>(`/hospital/providers/${enc(id)}`)),
@@ -160,11 +171,11 @@ export const hospital = {
     return { leave: toLeave(id)(r), cancelled: r.cancelledBookingIds.length };
   },
   /** Current and upcoming leave; `started` leave cannot be removed (409 leave_started). */
-  leaves: async (id: string): Promise<T.Leave[]> => (await http.get<W.WPage<W.WLeaveItem>>(`/hospital/providers/${enc(id)}/leave`)).items.map((l) => ({ ...toLeave(id)(l), started: l.started })),
+  leaves: async (id: string): Promise<T.Leave[]> => (await http.get<RWWPageWWLeaveItem>(`/hospital/providers/${enc(id)}/leave`)).items.map((l) => ({ ...toLeave(id)(l), started: l.started })),
   deleteLeave: (id: string, leaveId: string) => http.del<{ ok: true }>(`/hospital/providers/${enc(id)}/leave/${enc(leaveId)}`),
   /** Deleted tests are soft-deactivated (active=false) by the API and hidden here. */
   labTests: async (q?: Query): Promise<T.Page<T.LabTest>> => {
-    const r = await http.get<W.WPage<W.WLabTest>>('/hospital/lab-tests', q);
+    const r = await http.get<RWWPageWWLabTest>('/hospital/lab-tests', q);
     return { items: r.items.filter((t) => t.active !== false).map(toLabTest), nextCursor: r.nextCursor };
   },
   createLabTest: async (b: T.LabTestInput) => toLabTest(await http.post<W.WLabTest>('/hospital/lab-tests', b)),
@@ -173,14 +184,14 @@ export const hospital = {
   /** API filters: role. `q` and `status` are filtered here. */
   staff: async (q: Query = {}): Promise<T.Page<T.Staff>> => {
     const { q: text, status, ...rest } = q;
-    const r = await http.get<W.WPage<W.WStaff>>('/hospital/staff', { ...rest, role: rest.role || undefined });
+    const r = await http.get<RWWPageWWStaff>('/hospital/staff', { ...rest, role: rest.role || undefined });
     const t = String(text ?? '').toLowerCase();
     const items = r.items.map(toStaff).filter((u) => (!status || u.status === status) && (!t || [u.name, u.email, u.phone].some((x) => x?.toLowerCase().includes(t))));
     return { items, nextCursor: r.nextCursor };
   },
   inviteStaff: async (b: { name: string; phone?: string; email?: string; role: Role; providerId?: string }) => toStaff(await http.post<W.WStaff>('/hospital/staff', b)),
   setStaffStatus: async (id: string, status: 'active' | 'disabled') => toStaff(await http.post<W.WStaff>(`/hospital/staff/${enc(id)}/${status === 'active' ? 'enable' : 'disable'}`)),
-  bookings: async (q?: Query): Promise<T.Page<T.Booking>> => { const r = await http.get<W.WPage<W.WBooking>>('/hospital/bookings', q); return { items: r.items.map(toBooking), nextCursor: r.nextCursor }; },
+  bookings: async (q?: Query): Promise<T.Page<T.Booking>> => { const r = await http.get<RWWPageWWBooking>('/hospital/bookings', q); return { items: r.items.map(toBooking), nextCursor: r.nextCursor }; },
   payouts: async (): Promise<T.Payouts> => {
     const r = await http.get<W.WPayouts>('/hospital/payouts', { limit: 52 });
     const settlements = r.items.map(toSettlement);
@@ -201,7 +212,7 @@ export const desk = {
   queue: async (q: { date: string; providerId?: string; q?: string }): Promise<T.QueueResponse> => {
     const [r, provs, specs] = await Promise.all([
       http.get<W.WQueue>('/desk/queue', { date: q.date, providerId: q.providerId }),
-      http.get<W.WPage<W.WProvider>>('/hospital/providers', { limit: 100 }),
+      http.get<RWWPageWWProvider>('/hospital/providers', { limit: 100 }),
       catalog.specialties().catch(() => [] as T.Specialty[]),
     ]);
     const t = (q.q ?? '').toLowerCase().replace(/\s/g, '');
@@ -218,6 +229,15 @@ export const desk = {
     const r = await http.post<{ booking: W.WBooking; customerCreated: boolean }>('/desk/bookings', { ...b, phone: toE164(b.phone), payMode: 'at_clinic' });
     return { booking: toBooking(r.booking), customerCreated: r.customerCreated };
   },
+  calendar: async (q: { from: string; to: string; providerId?: string }) => {
+    const r = await http.get<W.WDeskCalendar>('/desk/calendar', { from: q.from, to: q.to, providerId: q.providerId || undefined });
+    return { bookings: r.items.map(toBooking), schedules: r.schedules.map((x) => ({ providerId: x.providerId, blocks: x.week.map(toBlock) })) };
+  },
+  recentPatients: async (q?: string): Promise<T.RecentPatient[]> =>
+    (await http.get<RWWPageWWRecentPatient>('/desk/patients/recent', { q: q || undefined })).items.map((p) => ({
+      id: p.id, name: p.name, relation: p.relation, gender: (p.gender ?? undefined) as T.PatientBrief['gender'], age: ageFrom(p.dob), phone: p.customerPhone,
+      visits: p.visits, lastVisitAt: p.lastVisitAt, nextBookingAt: p.nextBookingAt })),
+  billing: (date: string) => http.get<W.WDeskBilling>('/desk/billing', { date }),
   /** `method` records how a pay-at-clinic fee was paid (default cash). */
   checkIn: async (id: string, paidAtClinic?: boolean, method?: 'cash' | 'upi' | 'card') => toBooking((await http.post<{ booking: W.WBooking }>(`/desk/bookings/${enc(id)}/check-in`, { paidAtClinic: !!paidAtClinic, ...(paidAtClinic && method ? { method } : {}) })).booking),
   noShow: async (id: string, reason?: string) => toBooking((await http.post<{ booking: W.WBooking }>(`/desk/bookings/${enc(id)}/no-show`, reason ? { reason } : {})).booking),
@@ -261,11 +281,11 @@ export const doctor = {
 // ---------------------------------------------------------------- lab
 export const lab = {
   bookings: async (q: { date?: string; status?: string; q?: string }): Promise<T.Booking[]> => {
-    const r = await http.get<W.WPage<W.WBooking>>('/lab/bookings', { date: q.date, status: q.status, limit: 100 });
+    const r = await http.get<RWWPageWWBooking>('/lab/bookings', { date: q.date, status: q.status, limit: 100 });
     const t = (q.q ?? '').toLowerCase();
     return r.items.map(toBooking).filter((b) => !t || b.code.toLowerCase().includes(t) || b.patient.name.toLowerCase().includes(t));
   },
-  collectors: async () => (await http.get<W.WPage<{ id: string; name: string | null; phone: string | null }>>('/lab/collectors')).items,
+  collectors: async () => (await http.get<RWWPageidstringnamestringnullphonestringn>('/lab/collectors')).items,
   assign: async (id: string, collectorUserId: string, etaMin?: number) => toBooking((await http.post<{ booking: W.WBooking }>(`/lab/bookings/${enc(id)}/assign`, { collectorUserId, etaMin })).booking),
   /** `report_ready` is refused here: upload the report instead. */
   status: async (id: string, to: BookingStatus, etaMin?: number) => toBooking((await http.post<{ booking: W.WBooking }>(`/lab/bookings/${enc(id)}/status`, { to, etaMin })).booking),
@@ -277,5 +297,5 @@ export const lab = {
     const r = await http.post<{ booking: W.WBooking; report: { id: string; status: string; summary: unknown } }>(`/lab/bookings/${enc(id)}/report`, fd);
     return { booking: toBooking(r.booking), reportId: r.report.id };
   },
-  collectorToday: async () => (await http.get<W.WPage<W.WBooking>>('/lab/collector/today')).items.map(toBooking),
+  collectorToday: async () => (await http.get<RWWPageWWBooking>('/lab/collector/today')).items.map(toBooking),
 };

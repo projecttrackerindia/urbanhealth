@@ -71,3 +71,16 @@ export type WProvider = {
   clinicFeePaise: number; videoFeePaise: number; freeFollowUpDays: number; status: 'active' | 'on_leave' | 'inactive'; ratingAvg: number; ratingCount: number;
 };
 export type WLabTest = { id: string; name: string; code: string; includes: string[]; sampleType: string; fastingHours: number; priceP: number; homeCollection: boolean; tatHours: number; active?: boolean };
+
+// ---- Front desk Calendar / Patients / Billing (proposed to the API lane; see README)
+/** GET /desk/calendar?from=YYYY-MM-DD&to=YYYY-MM-DD&providerId= : bookings in range (IST days, inclusive) plus each provider's weekly hours. */
+export type WDeskCalendar = { from: string; to: string; items: WBooking[]; schedules: { providerId: string; week: WScheduleRow[] }[]; nextCursor: null };
+/** GET /desk/patients/recent?q= : patients with at least one booking at this hospital (newest visit first). */
+export type WRecentPatient = { id: string; name: string; relation: string; gender: string | null; dob: string | null; customerPhone: string | null; visits: number; lastVisitAt: string | null; nextBookingAt: string | null };
+/** GET /desk/billing?date=YYYY-MM-DD : pay-at-clinic money for the day. */
+export type WDeskBilling = {
+  date: string;
+  totals: { collectedPaise: number; cashPaise: number; upiPaise: number; cardPaise: number; pendingPaise: number; onlinePaise: number };
+  items: { bookingId: string; code: string; patientName: string; providerName: string | null; startsAt: string; status: string; totalPaise: number; payMode: 'online' | 'at_clinic'; paid: boolean; method: 'cash' | 'upi' | 'card' | null; collectedAt: string | null }[];
+  nextCursor: null;
+};

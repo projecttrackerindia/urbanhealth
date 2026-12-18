@@ -116,3 +116,4 @@ export type DeskLookup = {
   patients: (PatientBrief & { visitsHere?: number; lastVisitHere?: ISO | null })[]; hiddenFamilyMembers: number;
 };
 export type DietVideo = { id: ID; title: string; dishName: string; region: string; dietTags: string[]; youtubeId: string; durationSec: number };
+export type RecentPatient = PatientBrief & { visits: number; lastVisitAt: ISO | null; nextBookingAt: ISO | null };

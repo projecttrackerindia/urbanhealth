@@ -76,13 +76,13 @@ export function Segmented<V extends string>({ value, onChange, options, label }:
 // ---------- States
 export const Skeleton = ({ h = 16, w = '100%', r }: { h?: number; w?: number | string; r?: number }) => <div className="skeleton" style={{ height: h, width: w, borderRadius: r }} aria-hidden="true" />;
 export const SkeletonRows = ({ rows = 6, h = 40 }: { rows?: number; h?: number }) => (
-  <div className="stack-sm" role="status" aria-label={S.common.loading} style={{ padding: 12 }}>
+  <div className="stack-sm" role="status" aria-busy="true" aria-label={S.common.loading} data-testid="loading" style={{ padding: 12 }}>
     {Array.from({ length: rows }, (_, i) => <Skeleton key={i} h={h} />)}
     <span className="sr-only">{S.common.loading}</span>
   </div>
 );
 export const PageSkeleton = () => (
-  <div className="stack-lg" role="status" aria-label={S.common.loading}>
+  <div className="stack-lg" role="status" aria-busy="true" aria-label={S.common.loading} data-testid="loading">
     <Skeleton h={34} w={280} />
     <div className="grid-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} h={92} r={22} />)}</div>
     <Skeleton h={320} r={26} />

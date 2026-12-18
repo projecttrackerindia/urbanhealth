@@ -231,8 +231,10 @@ export function seed(now = new Date()): DB {
       }
     }
     if (payMode === 'at_clinic' && ['checked_in', 'with_doctor', 'completed'].includes(o.status)) {
-      b.paid = true; b.paymentMethod = 'cash';
-      db.payments.push({ id: id('pay'), bookingId: b.id, gateway: 'cash', orderId: `desk_${b.code}`, status: 'captured', amountPaise: b.totalPaise, method: 'cash', capturedAt: b.checkedInAt });
+      b.paid = true;
+      const m = (['cash', 'upi', 'card', 'upi'] as const)[db.n % 4]!;
+      b.paymentMethod = m;
+      db.payments.push({ id: id('pay'), bookingId: b.id, gateway: 'cash', orderId: `desk_${b.code}`, status: 'captured', amountPaise: b.totalPaise, method: m, capturedAt: b.checkedInAt });
     }
     db.bookings.push(b);
     return b;

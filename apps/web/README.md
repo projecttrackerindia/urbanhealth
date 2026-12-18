@@ -55,7 +55,7 @@ Business rules come from `packages/shared` (Vite/TS alias `@uh/shared`): `nextSt
 | Path | Roles |
 |---|---|
 | `/hospital` (dashboard, onboarding, doctors, schedule, bookings, lab-tests, staff, payouts) | hospital_admin |
-| `/desk` | front_desk, hospital_admin |
+| `/desk`, `/desk/calendar`, `/desk/patients`, `/desk/billing` | front_desk, hospital_admin |
 | `/doctor`, `/doctor/consult/:id`, `/doctor/leave` | doctor, dietitian |
 | `/lab` | lab_staff, hospital_admin |
 | `/lab/collector` | collector, lab_staff |
@@ -86,6 +86,10 @@ Mismatches resolved when aligning:
   - Providers can be filtered by status, and hospital bookings by doctor (`providerId`).
   - The leave list `GET …/leave` marks leave that has started, which can't be removed (`leave_started`).
   - The collector's Arrived step is now a real `collector_arrived` status.
+- **Desk Calendar / Patients / Billing.** These were built before the API routes existed, using the shapes in `src/api/wire.ts` (the mock implements them):
+  - `GET /desk/calendar?from&to&providerId` returns `{from, to, items: Booking[], schedules: [{providerId, week}]}`, at most 31 days.
+  - `GET /desk/patients/recent?q=` returns `{items: [{id, name, relation, gender, dob, customerPhone, visits, lastVisitAt, nextBookingAt}], nextCursor}`, only people who booked at this hospital.
+  - `GET /desk/billing?date=` returns `{date, totals: {collectedPaise, cashPaise, upiPaise, cardPaise, pendingPaise, onlinePaise}, items: [...]}`.
 - **Walk-in privacy.** `GET /desk/patients` shows a masked name and only family members seen at this hospital. "Ask customer for access" sends `POST /desk/patients/consent` and then `/verify` with a 6-digit code, with resend after 30s and an email fallback. Access lasts 12 months, per hospital. A 403 `consent_required` from booking opens that step.
 
 ## Stubbed

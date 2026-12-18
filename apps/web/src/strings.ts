@@ -20,7 +20,7 @@ export const S = {
   notFound: { title: 'Page not found', body: 'This link may be old or mistyped.' },
   nav: {
     hospital: { title: 'Hospital portal', dashboard: 'Dashboard', onboarding: 'Onboarding', doctors: 'Doctors', schedule: 'Schedules and leave', lab: 'Lab tests', staff: 'Staff and access', bookings: 'Bookings', payouts: 'Payouts', desk: 'Front desk', labBoard: 'Lab board' },
-    desk: { title: 'Front desk', today: 'Today', bookings: 'Search bookings' },
+    desk: { title: 'Front desk', today: 'Today', calendar: 'Calendar', patients: 'Patients', billing: 'Billing', bookings: 'Search bookings' },
     doctor: { title: 'Doctor app', queue: "Today's queue", leave: 'Leave' },
     lab: { title: 'Lab', board: 'Bookings board', collector: 'Home visits' },
   },

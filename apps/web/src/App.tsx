@@ -19,6 +19,9 @@ const LabTests = lazy(() => import('@/pages/hospital/LabTests').then((m) => ({ d
 const Staff = lazy(() => import('@/pages/hospital/Staff').then((m) => ({ default: m.Staff })));
 const HospitalBookings = lazy(() => import('@/pages/hospital/Bookings').then((m) => ({ default: m.HospitalBookings })));
 const Payouts = lazy(() => import('@/pages/hospital/Payouts').then((m) => ({ default: m.Payouts })));
+const DeskCalendar = lazy(() => import('@/pages/desk/DeskCalendar').then((m) => ({ default: m.DeskCalendar })));
+const DeskPatients = lazy(() => import('@/pages/desk/DeskPatients').then((m) => ({ default: m.DeskPatients })));
+const DeskBilling = lazy(() => import('@/pages/desk/DeskBilling').then((m) => ({ default: m.DeskBilling })));
 const DeskQueue = lazy(() => import('@/pages/desk/DeskQueue').then((m) => ({ default: m.DeskQueue })));
 const DoctorQueue = lazy(() => import('@/pages/doctor/DoctorQueue').then((m) => ({ default: m.DoctorQueue })));
 const Consult = lazy(() => import('@/pages/doctor/Consult').then((m) => ({ default: m.Consult })));
@@ -34,7 +37,8 @@ const hospitalNav: NavItem[] = [
   { to: '/hospital/staff', label: N.hospital.staff }, { to: '/hospital/payouts', label: N.hospital.payouts },
   { to: '/desk', label: N.hospital.desk }, { to: '/lab', label: N.hospital.labBoard },
 ];
-const deskNav: NavItem[] = [{ to: '/desk', label: N.desk.today, end: true }];
+const deskNav: NavItem[] = [{ to: '/desk', label: N.desk.today, end: true }, { to: '/desk/calendar', label: N.desk.calendar }, { to: '/desk/patients', label: N.desk.patients }, { to: '/desk/billing', label: N.desk.billing }];
+const adminDeskNav: NavItem[] = [{ to: '/hospital', label: '‹ Hospital portal', end: true }, ...deskNav];
 const doctorNav: NavItem[] = [{ to: '/doctor', label: N.doctor.queue, end: true }, { to: '/doctor/leave', label: N.doctor.leave }];
 const labNav: NavItem[] = [{ to: '/lab', label: N.lab.board, end: true }];
 const collectorNav: NavItem[] = [{ to: '/lab/collector', label: N.lab.collector, end: true }];
@@ -45,7 +49,7 @@ function Home() {
   if (status === 'signed_out') return <Navigate to="/signin" replace />;
   return <Navigate to={homeFor(role)} replace />;
 }
-function DeskShell() { const { role } = useAuth(); return <Shell title={N.desk.title} nav={role === 'hospital_admin' ? hospitalNav : deskNav} />; }
+function DeskShell() { const { role } = useAuth(); return <Shell title={N.desk.title} nav={role === 'hospital_admin' ? adminDeskNav : deskNav} />; }
 function LabShell() { const { role } = useAuth(); return <Shell title={N.lab.title} nav={role === 'hospital_admin' ? hospitalNav : labNav} />; }
 function CollectorShell() { return <Shell compact title={N.lab.collector} nav={collectorNav} />; }
 
@@ -61,7 +65,7 @@ export const routes: RouteObject[] = [
       { path: 'bookings', element: <HospitalBookings /> }, { path: 'payouts', element: <Payouts /> },
     ],
   },
-  { path: '/desk', element: <RequireRole roles={AREA_ROLES.desk}><DeskShell /></RequireRole>, children: [{ index: true, element: <DeskQueue /> }] },
+  { path: '/desk', element: <RequireRole roles={AREA_ROLES.desk}><DeskShell /></RequireRole>, children: [{ index: true, element: <DeskQueue /> }, { path: 'calendar', element: <DeskCalendar /> }, { path: 'patients', element: <DeskPatients /> }, { path: 'billing', element: <DeskBilling /> }] },
   {
     path: '/doctor', element: <RequireRole roles={AREA_ROLES.doctor}><Shell compact title={N.doctor.title} nav={doctorNav} /></RequireRole>,
     children: [{ index: true, element: <DoctorQueue /> }, { path: 'consult/:id', element: <Consult /> }, { path: 'leave', element: <DoctorLeave /> }],

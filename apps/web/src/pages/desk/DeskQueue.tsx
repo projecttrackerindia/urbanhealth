@@ -203,7 +203,7 @@ function WalkInDialog({ providers, onClose, onDone }: { providers: { id: string;
   const needsConsent = existing && !lookup!.consent && who.kind === 'new';
   const submit = () => {
     const e: Record<string, string> = {};
-    if (!validPhone) e.phone = 'Enter a 10-digit mobile number';
+    if (!validPhone) e.phone = 'Enter a 10-digit phone number';
     else if (!lookup) e.phone = 'Look up the number first';
     if (who.kind === 'new' && name.trim().length < 2) e.name = 'Patient name is required';
     if (!slot && !extra) e.startsAt = 'Pick a slot, or add an extra token if today is full';
@@ -217,7 +217,7 @@ function WalkInDialog({ providers, onClose, onDone }: { providers: { id: string;
       footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="primary" loading={create.isPending} onClick={submit} disabled={!!askAccess}>Book and give token</Button></>}>
       <div className="stack">
         <div className="row" style={{ alignItems: 'flex-end' }}>
-          <div className="grow"><Field label="Mobile number" error={err.phone}>{(id) => <Input id={id} inputMode="tel" value={phone} onChange={(e) => { setPhone(e.target.value); setLookup(null); setAskAccess(null); }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (validPhone) find.mutate(); } }} placeholder="98xxx xxxxx" invalid={!!err.phone} />}</Field></div>
+          <div className="grow"><Field label="Phone number" hint="Patient's mobile, 10 digits" error={err.phone}>{(id) => <Input id={id} inputMode="tel" value={phone} onChange={(e) => { setPhone(e.target.value); setLookup(null); setAskAccess(null); }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (validPhone) find.mutate(); } }} placeholder="98xxx xxxxx" invalid={!!err.phone} />}</Field></div>
           <Button variant="dark" onClick={() => { setErr({}); find.mutate(); }} disabled={!validPhone} loading={find.isPending}>Look up</Button>
         </div>
 
