@@ -137,7 +137,10 @@ if [ "${SKIP_REAL:-0}" != "1" ]; then
     fi
     if [ "$API_OK" = "1" ] && [ "${SKIP_REAL_UI:-0}" != "1" ]; then
       note "pass $n: UI specs against the real API"
-      npx tsx scripts/ui-today.ts >"$RUN/ui-today-$n.log" 2>&1 || true
+      # Actionable work "later today" for every role (services/api seed --today). Late in the evening there is no
+      # time left today, so seed as of 10:00 IST today instead (bookings then sit earlier today).
+      SEED_ARGS="--today"; if [ "$(TZ=Asia/Kolkata date +%H)" -ge 21 ]; then SEED_ARGS="--today --now=$(TZ=Asia/Kolkata date +%Y-%m-%d)T10:00:00+05:30"; fi
+      (cd "$ROOT/services/api" && DATABASE_URL="$DATABASE_URL" npm run seed -- $SEED_ARGS >"$RUN/seed-today-$n.log" 2>&1) || true
       rm -rf "$RUN/ui-state"
       UI_MODE=real npx playwright test --config ui/playwright.config.ts ${UI_FILES:-} >"$RUN/ui-real-$n.log" 2>&1
       setstatus "ui real (pass $n)" "exit $? (log e2e/.run/ui-real-$n.log)"

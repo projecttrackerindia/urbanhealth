@@ -6,7 +6,7 @@
       "test",
       "--config",
       "ui/playwright.config.ts",
-      "ui/flows/web/F-W-desk-doctor.spec.ts"
+      "ui/flows/mobile/F-M-booking.spec.ts"
     ],
     "configFile": "/home/claude/urbanhealth/next/e2e/ui/playwright.config.ts",
     "rootDir": "/home/claude/urbanhealth/next/e2e/ui",
@@ -31,54 +31,6 @@
         "metadata": {
           "actualWorkers": 1
         },
-        "id": "web",
-        "name": "web",
-        "testDir": "/home/claude/urbanhealth/next/e2e/ui",
-        "testIgnore": [],
-        "testMatch": [
-          "/(specs|flows)\\/web\\/.*\\.spec\\.ts$/"
-        ],
-        "timeout": 150000
-      },
-      {
-        "outputDir": "/home/claude/urbanhealth/next/e2e/test-results",
-        "repeatEach": 1,
-        "retries": 0,
-        "metadata": {
-          "actualWorkers": 1
-        },
-        "id": "admin",
-        "name": "admin",
-        "testDir": "/home/claude/urbanhealth/next/e2e/ui",
-        "testIgnore": [],
-        "testMatch": [
-          "/(specs|flows)\\/admin\\/.*\\.spec\\.ts$/"
-        ],
-        "timeout": 150000
-      },
-      {
-        "outputDir": "/home/claude/urbanhealth/next/e2e/test-results",
-        "repeatEach": 1,
-        "retries": 0,
-        "metadata": {
-          "actualWorkers": 1
-        },
-        "id": "site",
-        "name": "site",
-        "testDir": "/home/claude/urbanhealth/next/e2e/ui",
-        "testIgnore": [],
-        "testMatch": [
-          "/(specs|flows)\\/site\\/.*\\.spec\\.ts$/"
-        ],
-        "timeout": 150000
-      },
-      {
-        "outputDir": "/home/claude/urbanhealth/next/e2e/test-results",
-        "repeatEach": 1,
-        "retries": 0,
-        "metadata": {
-          "actualWorkers": 1
-        },
         "id": "mobile",
         "name": "mobile",
         "testDir": "/home/claude/urbanhealth/next/e2e/ui",
@@ -90,90 +42,6 @@
       }
     ],
     "filteredProjects": [
-      {
-        "grep": {},
-        "grepInvert": null,
-        "outputDir": "/home/claude/urbanhealth/next/e2e/test-results",
-        "repeatEach": 1,
-        "retries": 0,
-        "metadata": {
-          "actualWorkers": 1
-        },
-        "name": "web",
-        "testDir": "/home/claude/urbanhealth/next/e2e/ui",
-        "snapshotDir": "/home/claude/urbanhealth/next/e2e/ui",
-        "testIgnore": [],
-        "testMatch": {},
-        "timeout": 150000,
-        "use": {
-          "browserName": "chromium",
-          "headless": true,
-          "trace": "retain-on-failure",
-          "screenshot": "only-on-failure",
-          "locale": "en-IN",
-          "timezoneId": "Asia/Kolkata"
-        },
-        "dependencies": [],
-        "ignoreSnapshots": false,
-        "webServer": [],
-        "__projectId": "web"
-      },
-      {
-        "grep": {},
-        "grepInvert": null,
-        "outputDir": "/home/claude/urbanhealth/next/e2e/test-results",
-        "repeatEach": 1,
-        "retries": 0,
-        "metadata": {
-          "actualWorkers": 1
-        },
-        "name": "admin",
-        "testDir": "/home/claude/urbanhealth/next/e2e/ui",
-        "snapshotDir": "/home/claude/urbanhealth/next/e2e/ui",
-        "testIgnore": [],
-        "testMatch": {},
-        "timeout": 150000,
-        "use": {
-          "browserName": "chromium",
-          "headless": true,
-          "trace": "retain-on-failure",
-          "screenshot": "only-on-failure",
-          "locale": "en-IN",
-          "timezoneId": "Asia/Kolkata"
-        },
-        "dependencies": [],
-        "ignoreSnapshots": false,
-        "webServer": [],
-        "__projectId": "admin"
-      },
-      {
-        "grep": {},
-        "grepInvert": null,
-        "outputDir": "/home/claude/urbanhealth/next/e2e/test-results",
-        "repeatEach": 1,
-        "retries": 0,
-        "metadata": {
-          "actualWorkers": 1
-        },
-        "name": "site",
-        "testDir": "/home/claude/urbanhealth/next/e2e/ui",
-        "snapshotDir": "/home/claude/urbanhealth/next/e2e/ui",
-        "testIgnore": [],
-        "testMatch": {},
-        "timeout": 150000,
-        "use": {
-          "browserName": "chromium",
-          "headless": true,
-          "trace": "retain-on-failure",
-          "screenshot": "only-on-failure",
-          "locale": "en-IN",
-          "timezoneId": "Asia/Kolkata"
-        },
-        "dependencies": [],
-        "ignoreSnapshots": false,
-        "webServer": [],
-        "__projectId": "site"
-      },
       {
         "grep": {},
         "grepInvert": null,
@@ -230,13 +98,13 @@
   },
   "suites": [
     {
-      "title": "flows/web/F-W-desk-doctor.spec.ts",
-      "file": "flows/web/F-W-desk-doctor.spec.ts",
+      "title": "flows/mobile/F-M-booking.spec.ts",
+      "file": "flows/mobile/F-M-booking.spec.ts",
       "column": 0,
       "line": 0,
       "specs": [
         {
-          "title": "F-W1 front desk checks in the next patient (pay-at-clinic collects payment)",
+          "title": "F-M1 new customer signs in, sets up profile, books pay-at-clinic, then cancels with refund preview",
           "ok": true,
           "tags": [],
           "tests": [
@@ -244,19 +112,19 @@
               "timeout": 150000,
               "annotations": [],
               "expectedStatus": "passed",
-              "projectId": "web",
-              "projectName": "web",
+              "projectId": "mobile",
+              "projectName": "mobile",
               "results": [
                 {
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 4242,
+                  "duration": 7426,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-18T14:39:56.774Z",
+                  "startTime": "2026-12-18T17:45:06.058Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -264,181 +132,33 @@
               "status": "expected"
             }
           ],
-          "id": "d1249618e0c6bdeeeb59-98116448d6374a946120",
-          "file": "flows/web/F-W-desk-doctor.spec.ts",
-          "line": 16,
+          "id": "3c9c6d6cbd27ed063faf-e5601952fe5d6a399e1a",
+          "file": "flows/mobile/F-M-booking.spec.ts",
+          "line": 11,
           "column": 1
         },
         {
-          "title": "F-W2 doctor starts a consult, writes a prescription and completes",
-          "ok": false,
+          "title": "F-M2 sign-in validation: short number keeps Send disabled or shows an error",
+          "ok": true,
           "tags": [],
           "tests": [
             {
               "timeout": 150000,
               "annotations": [],
               "expectedStatus": "passed",
-              "projectId": "web",
-              "projectName": "web",
+              "projectId": "mobile",
+              "projectName": "mobile",
               "results": [
                 {
                   "workerIndex": 0,
                   "parallelIndex": 0,
-                  "status": "failed",
-                  "duration": 12755,
-                  "error": {
-                    "message": "Error: prescription saved feedback\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m",
-                    "stack": "Error: prescription saved feedback\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n    at /home/claude/urbanhealth/next/e2e/ui/flows/web/F-W-desk-doctor.spec.ts:52:94",
-                    "location": {
-                      "file": "/home/claude/urbanhealth/next/e2e/ui/flows/web/F-W-desk-doctor.spec.ts",
-                      "column": 94,
-                      "line": 52
-                    },
-                    "snippet": " \u001b[90m 50 |\u001b[39m   \u001b[36mawait\u001b[39m shot(page\u001b[33m,\u001b[39m \u001b[32m'F-W2-consult'\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 51 |\u001b[39m   \u001b[36mawait\u001b[39m clickFirst(page\u001b[33m,\u001b[39m \u001b[35m/Sign and send|Save prescription/i\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 52 |\u001b[39m   expect(\u001b[36mawait\u001b[39m visibleAny(page\u001b[33m,\u001b[39m \u001b[35m/saved|sent|signed/i\u001b[39m\u001b[33m,\u001b[39m \u001b[35m10000\u001b[39m)\u001b[33m,\u001b[39m \u001b[32m'prescription saved feedback'\u001b[39m)\u001b[33m.\u001b[39mtoBe(\u001b[36mtrue\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                                                                              \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 53 |\u001b[39m   \u001b[36mawait\u001b[39m clickFirst(page\u001b[33m,\u001b[39m \u001b[35m/^Complete consult$/i\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 54 |\u001b[39m   \u001b[36mconst\u001b[39m dlg \u001b[33m=\u001b[39m page\u001b[33m.\u001b[39mgetByRole(\u001b[32m'dialog'\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 55 |\u001b[39m   \u001b[36mawait\u001b[39m expect(dlg\u001b[33m,\u001b[39m \u001b[32m'confirm dialog'\u001b[39m)\u001b[33m.\u001b[39mtoBeVisible({ timeout\u001b[33m:\u001b[39m \u001b[35m8000\u001b[39m })\u001b[33m;\u001b[39m"
-                  },
-                  "errors": [
-                    {
-                      "location": {
-                        "file": "/home/claude/urbanhealth/next/e2e/ui/flows/web/F-W-desk-doctor.spec.ts",
-                        "column": 94,
-                        "line": 52
-                      },
-                      "message": "Error: prescription saved feedback\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n\n  50 |   await shot(page, 'F-W2-consult');\n  51 |   await clickFirst(page, /Sign and send|Save prescription/i);\n> 52 |   expect(await visibleAny(page, /saved|sent|signed/i, 10000), 'prescription saved feedback').toBe(true);\n     |                                                                                              ^\n  53 |   await clickFirst(page, /^Complete consult$/i);\n  54 |   const dlg = page.getByRole('dialog');\n  55 |   await expect(dlg, 'confirm dialog').toBeVisible({ timeout: 8000 });\n    at /home/claude/urbanhealth/next/e2e/ui/flows/web/F-W-desk-doctor.spec.ts:52:94"
-                    }
-                  ],
-                  "stdout": [],
-                  "stderr": [],
-                  "retry": 0,
-                  "startTime": "2026-12-18T14:40:01.123Z",
-                  "annotations": [],
-                  "attachments": [
-                    {
-                      "name": "screenshot",
-                      "contentType": "image/png",
-                      "path": "/home/claude/urbanhealth/next/e2e/test-results/flows-web-F-W-desk-doctor--db7d6--prescription-and-completes-web/test-failed-1.png"
-                    },
-                    {
-                      "name": "error-context",
-                      "contentType": "text/markdown",
-                      "path": "/home/claude/urbanhealth/next/e2e/test-results/flows-web-F-W-desk-doctor--db7d6--prescription-and-completes-web/error-context.md"
-                    },
-                    {
-                      "name": "trace",
-                      "contentType": "application/zip",
-                      "path": "/home/claude/urbanhealth/next/e2e/test-results/flows-web-F-W-desk-doctor--db7d6--prescription-and-completes-web/trace.zip"
-                    }
-                  ],
-                  "errorLocation": {
-                    "file": "/home/claude/urbanhealth/next/e2e/ui/flows/web/F-W-desk-doctor.spec.ts",
-                    "column": 94,
-                    "line": 52
-                  }
-                }
-              ],
-              "status": "unexpected"
-            }
-          ],
-          "id": "d1249618e0c6bdeeeb59-55ce59e189ace21198fe",
-          "file": "flows/web/F-W-desk-doctor.spec.ts",
-          "line": 36,
-          "column": 1
-        },
-        {
-          "title": "F-W3 lab staff assigns a collector",
-          "ok": false,
-          "tags": [],
-          "tests": [
-            {
-              "timeout": 150000,
-              "annotations": [],
-              "expectedStatus": "passed",
-              "projectId": "web",
-              "projectName": "web",
-              "results": [
-                {
-                  "workerIndex": 1,
-                  "parallelIndex": 0,
-                  "status": "failed",
-                  "duration": 12979,
-                  "error": {
-                    "message": "Error: nothing visible to click matching /Assign collector/i",
-                    "stack": "Error: nothing visible to click matching /Assign collector/i\n    at clickFirst (/home/claude/urbanhealth/next/e2e/ui/harness.ts:50:9)\n    at /home/claude/urbanhealth/next/e2e/ui/flows/web/F-W-desk-doctor.spec.ts:64:3",
-                    "location": {
-                      "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
-                      "column": 9,
-                      "line": 50
-                    },
-                    "snippet": "\u001b[90m   at \u001b[39mharness.ts:50\n\n \u001b[90m 48 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mwaitForTimeout(\u001b[35m250\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 49 |\u001b[39m   } \u001b[36mwhile\u001b[39m (\u001b[33mDate\u001b[39m\u001b[33m.\u001b[39mnow() \u001b[33m<\u001b[39m until)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 50 |\u001b[39m   \u001b[36mthrow\u001b[39m \u001b[36mnew\u001b[39m \u001b[33mError\u001b[39m(sawDisabled \u001b[33m?\u001b[39m \u001b[32m`control matching ${m} is visible but disabled`\u001b[39m \u001b[33m:\u001b[39m \u001b[32m`nothing visible to click matching ${m}`\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m         \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 51 |\u001b[39m }\n \u001b[90m 52 |\u001b[39m\n \u001b[90m 53 |\u001b[39m \u001b[36mexport\u001b[39m \u001b[36masync\u001b[39m \u001b[36mfunction\u001b[39m fillField(page\u001b[33m:\u001b[39m \u001b[33mPage\u001b[39m\u001b[33m,\u001b[39m label\u001b[33m:\u001b[39m \u001b[33mMatcher\u001b[39m\u001b[33m,\u001b[39m value\u001b[33m:\u001b[39m string) {"
-                  },
-                  "errors": [
-                    {
-                      "location": {
-                        "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
-                        "column": 9,
-                        "line": 50
-                      },
-                      "message": "Error: nothing visible to click matching /Assign collector/i\n\n   at harness.ts:50\n\n  48 |     await page.waitForTimeout(250);\n  49 |   } while (Date.now() < until);\n> 50 |   throw new Error(sawDisabled ? `control matching ${m} is visible but disabled` : `nothing visible to click matching ${m}`);\n     |         ^\n  51 | }\n  52 |\n  53 | export async function fillField(page: Page, label: Matcher, value: string) {\n    at clickFirst (/home/claude/urbanhealth/next/e2e/ui/harness.ts:50:9)\n    at /home/claude/urbanhealth/next/e2e/ui/flows/web/F-W-desk-doctor.spec.ts:64:3"
-                    }
-                  ],
-                  "stdout": [],
-                  "stderr": [],
-                  "retry": 0,
-                  "startTime": "2026-12-18T14:40:14.613Z",
-                  "annotations": [],
-                  "attachments": [
-                    {
-                      "name": "screenshot",
-                      "contentType": "image/png",
-                      "path": "/home/claude/urbanhealth/next/e2e/test-results/flows-web-F-W-desk-doctor-F-W3-lab-staff-assigns-a-collector-web/test-failed-1.png"
-                    },
-                    {
-                      "name": "error-context",
-                      "contentType": "text/markdown",
-                      "path": "/home/claude/urbanhealth/next/e2e/test-results/flows-web-F-W-desk-doctor-F-W3-lab-staff-assigns-a-collector-web/error-context.md"
-                    },
-                    {
-                      "name": "trace",
-                      "contentType": "application/zip",
-                      "path": "/home/claude/urbanhealth/next/e2e/test-results/flows-web-F-W-desk-doctor-F-W3-lab-staff-assigns-a-collector-web/trace.zip"
-                    }
-                  ],
-                  "errorLocation": {
-                    "file": "/home/claude/urbanhealth/next/e2e/ui/harness.ts",
-                    "column": 9,
-                    "line": 50
-                  }
-                }
-              ],
-              "status": "unexpected"
-            }
-          ],
-          "id": "d1249618e0c6bdeeeb59-21849ee77b1dc9ec817a",
-          "file": "flows/web/F-W-desk-doctor.spec.ts",
-          "line": 61,
-          "column": 1
-        },
-        {
-          "title": "F-W4 leave over booked slots warns with the affected bookings",
-          "ok": true,
-          "tags": [],
-          "tests": [
-            {
-              "timeout": 150000,
-              "annotations": [],
-              "expectedStatus": "passed",
-              "projectId": "web",
-              "projectName": "web",
-              "results": [
-                {
-                  "workerIndex": 2,
-                  "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3300,
+                  "duration": 3311,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-18T14:40:28.209Z",
+                  "startTime": "2026-12-18T17:45:13.569Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -446,43 +166,9 @@
               "status": "expected"
             }
           ],
-          "id": "d1249618e0c6bdeeeb59-05e56183a589f549ba87",
-          "file": "flows/web/F-W-desk-doctor.spec.ts",
-          "line": 72,
-          "column": 1
-        },
-        {
-          "title": "F-W5 front desk cannot open hospital payouts",
-          "ok": true,
-          "tags": [],
-          "tests": [
-            {
-              "timeout": 150000,
-              "annotations": [],
-              "expectedStatus": "passed",
-              "projectId": "web",
-              "projectName": "web",
-              "results": [
-                {
-                  "workerIndex": 2,
-                  "parallelIndex": 0,
-                  "status": "passed",
-                  "duration": 3185,
-                  "errors": [],
-                  "stdout": [],
-                  "stderr": [],
-                  "retry": 0,
-                  "startTime": "2026-12-18T14:40:31.594Z",
-                  "annotations": [],
-                  "attachments": []
-                }
-              ],
-              "status": "expected"
-            }
-          ],
-          "id": "d1249618e0c6bdeeeb59-599c620666964b377b49",
-          "file": "flows/web/F-W-desk-doctor.spec.ts",
-          "line": 86,
+          "id": "3c9c6d6cbd27ed063faf-562417f76e0c874898c8",
+          "file": "flows/mobile/F-M-booking.spec.ts",
+          "line": 58,
           "column": 1
         }
       ]
@@ -490,11 +176,11 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-12-18T14:39:56.306Z",
-    "duration": 38557.337,
-    "expected": 3,
+    "startTime": "2026-12-18T17:45:05.703Z",
+    "duration": 11228.723999999998,
+    "expected": 2,
     "skipped": 0,
-    "unexpected": 2,
+    "unexpected": 0,
     "flaky": 0
   }
 }

@@ -39,7 +39,7 @@ test('F-M1 new customer signs in, sets up profile, books pay-at-clinic, then can
   expect(await visibleAny(page, /Platform fee/i)).toBe(true);
   await clickFirst(page, /Pay at clinic/i);
   await step('04-review');
-  await clickFirst(page, /Pay and book|^Book$|Confirm/i);
+  await clickFirst(page, /Pay and book|^Book( now)?$|Confirm/i);
   expect(await visibleAny(page, /You're booked/i, 20000), 'Booking confirmed (M11)').toBe(true);
   expect(await visibleAny(page, /B\d{3,}/), 'short booking code B####').toBe(true);
   await step('05-confirmed');

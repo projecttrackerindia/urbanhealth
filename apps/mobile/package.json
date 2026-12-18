@@ -43,6 +43,8 @@
     "@types/jest": "^30.0.0",
     "@types/react": "~19.3.0",
     "babel-preset-expo": "^58.0.31",
+    "eslint": "^9.0.0",
+    "eslint-config-expo": "~58.0.4",
     "jest": "^30.5.2",
     "jest-expo": "^58.0.17",
     "test-renderer": "^1.3.3",
@@ -56,7 +58,8 @@
     "start:mock": "EXPO_PUBLIC_API_MOCK=1 expo start",
     "test": "jest",
     "typecheck": "tsc --noEmit",
-    "export:web": "expo export --platform web"
+    "export:web": "expo export --platform web",
+    "lint": "expo lint"
   },
   "private": true,
   "jest": {

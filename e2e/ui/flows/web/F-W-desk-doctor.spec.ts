@@ -43,16 +43,21 @@ test('F-W2 doctor starts a consult, writes a prescription and completes', async 
     await page.getByRole('button', { name: /^Start consult$/i }).click();
     await visibleAny(page, /Consult started|With doctor/i, 8000);
   }
-  await fillField(page, /Diagnosis/i, 'Viral fever');
-  await fillField(page, /Medicine 1 name|^Medicine$/i, 'Paracetamol 500 mg').catch(() => {});
-  await fillField(page, /Medicine 1 dose|^Dose$/i, '1 tablet').catch(() => {});
-  await fillField(page, /Medicine 1 days|^Days$/i, '3').catch(() => {});
+  // The form repopulates from the server after "Start consult"; let that settle, then fill and verify each field.
+  await page.waitForLoadState('networkidle').catch(() => {});
+  await page.waitForTimeout(1500);
+  for (const [label, value] of [[/^Diagnosis$/i, 'Viral fever'], [/^Medicine 1 name$/i, 'Paracetamol 500 mg'], [/^Medicine 1 dose$/i, '1 tablet'], [/^Medicine 1 days$/i, '3']] as const) {
+    const f = page.getByLabel(label).first();
+    await f.fill(value);
+    await expect(f, `field ${label}`).toHaveValue(value);
+  }
   await shot(page, 'F-W2-consult');
-  await clickFirst(page, /Sign and send|Save prescription/i);
-  expect(await visibleAny(page, /saved|sent|signed/i, 10000), 'prescription saved feedback').toBe(true);
-  await clickFirst(page, /^Complete consult$/i);
-  const dlg = page.getByRole('dialog');
-  await expect(dlg, 'confirm dialog').toBeVisible({ timeout: 8000 });
+  await clickFirst(page, /Sign and send|Update and send|Save prescription|Resend/i);
+  expect(await visibleAny(page, /saved|sent|signed|updated/i, 10000), 'prescription saved feedback').toBe(true);
+  await page.waitForTimeout(800);
+  await page.getByRole('button', { name: /^Complete consult$/i }).click();
+  const dlg = page.getByRole('dialog').filter({ hasText: /Complete this consult/i });
+  await expect(dlg, 'confirm dialog "Complete this consult?"').toBeVisible({ timeout: 8000 });
   await dlg.getByRole('button', { name: /^Complete$/ }).click();
   expect(await visibleAny(page, /Consult completed/i, 10000), 'completion toast').toBe(true);
   await shot(page, 'F-W2-after-complete');
@@ -62,9 +67,10 @@ test('F-W3 lab staff assigns a collector', async ({ page }) => {
   await uiSignIn(page, 'web', identity('web', 'lab_staff'));
   await page.goto(BASE.web + '/lab');
   await clickFirst(page, /Assign collector/i);
-  const opt = page.getByRole('option').first();
-  if (await opt.count()) await opt.click(); else await clickFirst(page, /Biju|collector/i).catch(() => {});
-  await clickFirst(page, /^Assign$|Save|Confirm/i).catch(() => {});
+  const dlg = page.getByRole('dialog');
+  await expect(dlg, 'assign dialog').toBeVisible({ timeout: 8000 });
+  await dlg.getByLabel(/Collector/i).selectOption({ index: 1 });
+  await dlg.getByRole('button', { name: /^Assign$/ }).click();
   expect(await visibleAny(page, /Collector assigned|assigned/i, 10000)).toBe(true);
   await shot(page, 'F-W3-lab-assigned');
 });

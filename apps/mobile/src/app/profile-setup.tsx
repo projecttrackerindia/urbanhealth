@@ -45,7 +45,12 @@ export default function ProfileSetup() {
       await api.me.setConsents({ shareReports: true, whatsappUpdates: v.whatsapp });
       return me;
     },
-    onSuccess: (me) => completeProfile(me),
+    // Saving the profile creates the "self" patient on the server; drop the list cached before it existed,
+    // otherwise "Who is this for?" has no patient and the first booking can't continue.
+    onSuccess: async (me) => {
+      await qc.invalidateQueries({ queryKey: ['patients'] });
+      completeProfile(me);
+    },
   });
   const savePatient = useMutation({
     mutationFn: (v: Parameters<typeof api.patients.create>[0]) => (sheet.edit ? api.patients.update(sheet.edit.id, v) : api.patients.create(v)),

@@ -11,9 +11,10 @@ export type Screen = {
   /** role key from ui/identities.ts; omitted = signed out */
   as?: string;
   /** go here first, then click this to reach a detail screen whose id is unknown */
-  via?: { route: string; click: Matcher | Matcher[]; fill?: { label: Matcher; value: string }[] };
+  /** click steps; { optional: m } is clicked only if present (e.g. "Join call" when the call is not started yet) */
+  via?: { route: string; click: Matcher | Array<Matcher | { optional: Matcher }>; fill?: { label: Matcher; value: string }[] };
   /** real-API mode override of `via` (seed data differs from the mock data) */
-  viaReal?: { route: string; click: Matcher | Matcher[]; fill?: { label: Matcher; value: string }[] };
+  viaReal?: { route: string; click: Matcher | Array<Matcher | { optional: Matcher }>; fill?: { label: Matcher; value: string }[] };
   see: Matcher[];
   action?: Action;
   /** also check error + loading states by failing/slowing API calls (real-API mode only) */
@@ -73,7 +74,7 @@ export const SCREENS: Screen[] = [
     action: { fill: [{ label: r('Message'), value: 'Where is my refund?' }], click: r('^Send$'), expectSee: [r('Where is my refund')] } },
   { id: 'M30', app: 'mobile', name: 'Diet setup', route: '/diet/preferences', as: 'customer',
     see: [r('diet plan'), r('Stay healthy'), r('Manage sugar'), r('Lose weight'), r('Heart care'), r('Vegetarian'), r('Egg'), r('Non-veg'), r('Vegan'), r('Jain'), r('Dairy'), r('Gluten'), r('Nuts'), r('Create my plan|Update my plan')],
-    action: { click: r('Create my plan|Update my plan'), expectSee: [r('Your week of food|Breakfast')] } },
+    action: { click: r('Create my plan|Update my plan'), expectSee: [r('Your week of food|Breakfast|Good (morning|afternoon|evening)')] } },
   { id: 'M31', app: 'mobile', name: 'Diet plan', route: '/diet', as: 'customer', via: { route: '/diet', click: r('Create my plan|Update my plan') }, viaReal: { route: '/diet', click: [] }, see: [r('Mon'), r('Sun'), r('Breakfast'), r('Lunch'), r('Dinner'), r('Talk to a dietitian'), r('Book')] },
   { id: 'M32', app: 'mobile', name: 'Diet video', route: '/diet', as: 'customer', via: { route: '/diet', click: [r('Create my plan|Update my plan'), r('min video|WATCH')] }, viaReal: { route: '/diet', click: [r('min video|WATCH')] }, see: [r('min'), r('Book a dietitian')] },
   { id: 'M34', app: 'mobile', name: 'Privacy, terms and language', route: '/profile/legal', as: 'customer', see: [r('Privacy'), r('Terms')] },
@@ -103,7 +104,7 @@ export const SCREENS: Screen[] = [
   { id: 'W12', app: 'web', name: 'Settlement statement', route: '/hospital/payouts', as: 'hospital_admin', via: { route: '/hospital/payouts', click: r('statement|View|Download') }, see: [r('Commission'), r('TDS'), r('[BLD]\\d{3,}|CSV')] },
   { id: 'W14', app: 'web', name: 'Walk-in dialog', route: '/desk', as: 'front_desk', via: { route: '/desk', click: r('Add walk-in') }, see: [r('Phone|phone|Mobile'), r('Doctor'), r('Book|Add|Save|Find|Continue')] },
   { id: 'W15', app: 'web', name: 'Desk calendar', route: '/desk/calendar', as: 'front_desk', see: [r('Calendar'), r('Mon|Today')], note: 'mockup V2Reception nav: Today / Calendar / Patients / Billing' },
-  { id: 'W18', app: 'web', name: 'Diet plan form (dietitian)', route: '/doctor', as: 'dietitian', via: { route: '/doctor', click: r('Start consult|Open consult|Start call|^\\d{1,2}:\\d{2} (AM|PM)$') }, see: [r('Goal'), r('Breakfast|week|Mon'), r('video|Video'), r('Complete|Save')] },
+  { id: 'W18', app: 'web', name: 'Diet plan form (dietitian)', route: '/doctor', as: 'dietitian', via: { route: '/doctor', click: [r('Start consult|Open consult|Start call|^\\d{1,2}:\\d{2} (AM|PM)$'), { optional: r('^(Start consult|Join call)$') }] }, see: [r('Goal'), r('Breakfast|week|Mon'), r('video|Video'), r('Complete|Save')] },
   { id: 'W16', app: 'web', name: 'Doctor today', route: '/doctor', as: 'doctor', states: true, see: [r('Good (morning|afternoon|evening)'), r('Today'), r('Waiting'), r('Done'), r('Up next|UP NEXT'), r('Start consult|Open consult|History')] },
   { id: 'W17', app: 'web', name: 'Consult + prescription', route: '/doctor', as: 'doctor', via: { route: '/doctor', click: r('Start consult|Open consult') },
     see: [r('Diagnosis|diagnosis'), r('Medicine|medicine'), r('Follow-up|follow-up'), r('Complete|Save')] },

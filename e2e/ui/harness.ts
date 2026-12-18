@@ -192,7 +192,8 @@ export function screenTest(id: string) {
       if (via) {
         for (const f of via.fill ?? []) await fillField(page, f.label, f.value);
         for (const c of Array.isArray(via.click) ? via.click : [via.click]) {
-          await clickFirst(page, c);
+          if (typeof c === 'object' && c && 'optional' in c) { await clickFirst(page, c.optional, 3000).catch(() => {}); continue; }
+          await clickFirst(page, c as Matcher);
           await page.waitForLoadState('networkidle').catch(() => {});
           await page.waitForTimeout(400);
         }

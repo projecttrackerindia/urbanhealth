@@ -1,38 +1,31 @@
 {
- "_note": "Triage of the 18 Dec evening real-API runs (two full passes plus targeted two-pass re-runs after test fixes). Rendered at the top of REPORT.md.",
+ "_note": "Triage of the 18 Dec late-evening real-API runs: one full two-pass run, then two-pass re-runs of the specs whose test scripts were fixed. Rendered at the top of REPORT.md.",
  "sections": [
   {
    "title": "Real bugs still open",
    "items": [
-    "HIGH services/api/src/app.ts:50 — @fastify/cors is registered without `methods`, so preflight allows only GET,HEAD,POST. Every browser PATCH/PUT/DELETE from web, admin and mobile web is blocked (curl -X OPTIONS /v1/me with Access-Control-Request-Method: PATCH shows access-control-allow-methods: GET,HEAD,POST). Breaks: mobile profile setup (PATCH /me; F-M1 shows 'Check your connection'), edit profile, diet preferences (PUT /diet/preferences; M30 'Update my plan' does nothing), family/address edit and delete, consents; web schedule save (PUT), provider/lab-test edit (PATCH), staff/leave delete; admin partner go-live/pause (PATCH), settings (PUT), users (PATCH). Fix: methods: ['GET','HEAD','POST','PUT','PATCH','DELETE','OPTIONS'] plus a test that preflights each method.",
-    "MED apps/mobile/src/api/adapt.ts:80 + services/api GET /bookings (list DTO): the list has no prescriptionId and the mobile adapter hard-codes hasPrescription: false, so 'View prescription' never appears in My bookings → Past (M21, MyBookings design). The booking detail shows it correctly. Fix side: API adds prescriptionId (or hasPrescription) to the list DTO; mobile uses it.",
-    "LOW apps/admin forbidden page ('Not available for your role'): no <h1> (A14).",
-    "LOW (suspected) apps/web doctor Consult 'Patient brief' shows 'Visit: New patient' for Ravi Kumar, whose history lists earlier visits with the same doctor."
+    "None. The last one (new customer could not make a first booking) is fixed; see below."
    ]
   },
   {
-   "title": "Fixed since the previous report (verified this run)",
+   "title": "Verified fixed this run",
    "items": [
-    "Refresh cookie over HTTP; TRUST_PROXY; /admin/settings super-only (S96); bot hands >₹500 refunds to a person (S101); unknown-order webhook 200 (S73); test clock/job hooks (S07, S31, S70, S71, S74, S75, S76 now run and pass); all web/admin/mobile client calls match API routes (contract-diff: 0 misses); desk Calendar/Patients/Billing; aria-busy loading states; admin tiles, invite and summary; mobile language names and nested buttons."
+    "CORS PATCH/PUT/DELETE (profile setup, diet preferences, schedule save and the other write screens now work); 'View prescription' in Past bookings (M21); doctor brief uses history ('Returning · 2 earlier visits'); admin <h1> on every page (A14); seed --today gives every role work today (desk, doctor, dietitian, lab, collector); contract-diff: 0 unmatched calls (API 171 routes; web 57, admin 41, mobile 43 calls).",
+    "Fixed after the final full run: apps/mobile/src/app/profile-setup.tsx now invalidates ['patients'] after saving the profile, so a new customer's 'Who is this for?' shows them and the first booking goes through. Journey F-M1 re-run twice against the real API: PASS / PASS."
    ]
   },
   {
-   "title": "Not bugs: time-of-day test data",
+   "title": "Test-script bugs fixed during this run (not app bugs)",
    "items": [
-    "F-W3 (lab assigns collector) and W18 (dietitian consult form): at about 19:00–21:00 IST the seed has no assignable home collection or dietitian consult left today. scripts/ui-today.ts seeds clinic visits for today before each UI pass, but the lab has no home slots left and the dietitian's schedule can't be widened without moving booking D0084 (409, correctly refused). These pass in mock mode and before ~18:00 IST.",
-    "The 'mock mode' line in the summary is from the 16:27 mock run and is stale. This evening's runs were real-API only, as requested."
+    "F-W2: the consult form repopulates after 'Start consult' (now waits, then fills and checks each field); the confirm is matched by its title. F-W3: the collector is a <select> (selectOption, not an option click). W18: dietitian video consults need 'Join call' first (optional step, since the call may already be joined). M30: 'Update my plan' returns to the previous screen. After these fixes, two-pass re-runs of F-W1…F-W5, W16, W17, W18 and M30 pass in both passes.",
+    "F-M1: the review screen's button reads 'Book now'; the test now matches it."
    ]
   },
   {
-   "title": "Open test-script issue (mine)",
+   "title": "Notes",
    "items": [
-    "F-W2 (doctor writes prescription in the web consult screen): the medicine-name field ends up empty at 'Sign and send' even though the test filled it (it looks like an autocomplete that clears unselected text), so the save never happens. Not confirmed as an app bug. API scenario S20b covers the same doctor start → prescription → complete path and passes."
-   ]
-  },
-  {
-   "title": "Test-script bugs fixed during this run",
-   "items": [
-    "States checks used cached data from pooled pages (now a fresh context and full reload; mobile retries need up to 35 s). Pooled pages leaked open dialogs into the next test (Escape before each). Mobile real-mode paths now pick upcoming bookings and tomorrow's slots. F-W1 now ticks 'I have received'. F-M1 now uses date format DD-MM-YYYY. S20b: TDS is booked at settlement, not at capture. S31: the patient joins the waiting room before the doctor-late job. S120/S96: partner actions need a reason. S82: rate-limit reset between sign-in batches. contract-diff now expands routes registered in for-loops."
+    "The run seeds with services/api 'npm run seed -- --today' before each UI pass (with --now=<today>T10:00+05:30 after 21:00 IST).",
+    "The 'mock mode' line in the summary is from the 16:27 mock run and is stale; this run was real-API only, as requested."
    ]
   }
  ]
