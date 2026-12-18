@@ -1,4 +1,4 @@
-# Static front ends served by nginx. Build from the next/ folder with APP = web | admin | site:
+# Static front ends served by nginx. Build from the repo root with APP = web | admin | site:
 #   docker build -f infra/Dockerfile.web-static --build-arg APP=web   -t uh-web .
 #   docker build -f infra/Dockerfile.web-static --build-arg APP=admin -t uh-admin .
 #   docker build -f infra/Dockerfile.web-static --build-arg APP=site  -t uh-site .

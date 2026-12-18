@@ -1,4 +1,4 @@
-# Urban Health API. Build from the next/ folder:
+# Urban Health API. Build from the repo root:
 #   docker build -f infra/Dockerfile.api -t uh-api .
 # On start it runs `prisma migrate deploy`, then the server. Set RUN_MIGRATIONS=0 to skip migrations (e.g. worker).
 

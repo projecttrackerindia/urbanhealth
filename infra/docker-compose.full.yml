@@ -1,7 +1,7 @@
 # The whole Urban Health Next stack in containers: API + worker + partner web + admin + public site,
 # with Postgres 16, Redis 7 and Mailpit (catches every email; UI at http://localhost:8025).
 #
-#   cd next/infra
+#   cd infra
 #   cp .env.example .env        # optional: fill in only what you want to switch to live
 #   docker compose -f docker-compose.full.yml up --build
 #

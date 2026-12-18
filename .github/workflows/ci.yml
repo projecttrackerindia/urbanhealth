@@ -1,0 +1,101 @@
+# CI for the Urban Health app: typecheck, test and build every package.
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: next-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.pkg }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        pkg: [packages/shared, services/api, apps/web, apps/admin, apps/site, apps/mobile]
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: uh, POSTGRES_PASSWORD: uh, POSTGRES_DB: uh_test }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U uh" --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      CI: 'true'
+      NODE_ENV: test
+      DATABASE_URL: postgresql://uh:uh@127.0.0.1:5432/uh_test
+      REDIS_URL: redis://127.0.0.1:6379
+      OTP_MODE: test
+      PAYMENTS_MODE: test
+      STORAGE: local
+      SUPPORT_BOT: fake
+      VITE_API_MOCK: '1'
+      EXPO_PUBLIC_API_MOCK: '1'
+      SITE_URL: https://urbanhealth.in
+    defaults:
+      run:
+        working-directory: ${{ matrix.pkg }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Does this package exist?
+        id: exists
+        working-directory: .
+        run: |
+          if [ -f "${{ matrix.pkg }}/package.json" ]; then echo "yes=true" >> "$GITHUB_OUTPUT"; else echo "yes=false" >> "$GITHUB_OUTPUT"; echo "::notice::${{ matrix.pkg }} has no package.json yet; skipping."; fi
+
+      - uses: actions/setup-node@v4
+        if: steps.exists.outputs.yes == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ matrix.pkg }}/package*.json
+
+      # The API bundles @uh/shared from source; install shared's deps too so its imports resolve.
+      - name: Install shared (for packages that import it)
+        if: steps.exists.outputs.yes == 'true' && matrix.pkg != 'packages/shared'
+        working-directory: packages/shared
+        run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+      - name: Install
+        if: steps.exists.outputs.yes == 'true'
+        run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+      - name: Database migrations (API only)
+        if: steps.exists.outputs.yes == 'true' && matrix.pkg == 'services/api'
+        run: npx prisma migrate deploy
+
+      - name: Typecheck
+        if: steps.exists.outputs.yes == 'true'
+        run: if npm pkg get scripts.typecheck | grep -qv '{}'; then npm run typecheck; else echo "no typecheck script; skipped"; fi
+
+      - name: Test
+        if: steps.exists.outputs.yes == 'true'
+        run: if npm pkg get scripts.test | grep -qv '{}'; then npm test; else echo "no test script; skipped"; fi
+
+      - name: Build
+        if: steps.exists.outputs.yes == 'true'
+        run: |
+          if [ "${{ matrix.pkg }}" = "apps/mobile" ]; then
+            npx expo export --platform web
+          elif npm pkg get scripts.build | grep -qv '{}'; then
+            npm run build
+          else
+            echo "no build script; skipped"
+          fi
+
+      - name: Link check (site)
+        if: steps.exists.outputs.yes == 'true' && matrix.pkg == 'apps/site'
+        run: npm run check:links

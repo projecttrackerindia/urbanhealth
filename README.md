@@ -17,7 +17,7 @@ Booking marketplace for doctors (clinic and video), lab tests (at the lab or hom
 | `design` | Screen designs | |
 | `docs` | Build contract | |
 
-CI lives at `../.github/workflows/next.yml`. It only runs when something under `next/` changes.
+CI lives at `.github/workflows/ci.yml` and runs on every push and pull request to `main`.
 
 ## Run it locally
 
@@ -79,7 +79,7 @@ docker compose -f docker-compose.full.yml exec api node dist/seed.js   # demo da
 
 The API container runs `prisma migrate deploy` before it starts. A separate `worker` container runs the jobs (reminders, no-show sweep, payment expiry, weekly settlements, outbox).
 
-Images on their own (build from `next/`):
+Images on their own (build from the repo root):
 
 ```bash
 docker build -f infra/Dockerfile.api -t uh-api .
