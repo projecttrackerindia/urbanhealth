@@ -177,6 +177,36 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
     return { id: u.id, status: u.status, note: u.note };
   });
 
+  /** Invite a partner: draft hospital + hospital_admin login, invitation by email and WhatsApp. */
+  app.post('/admin/partners/invite', { onRequest: ops, schema: { tags: ['admin'], body: z.object({
+    name: z.string().min(2).max(120).describe('Hospital, clinic or lab name'), contactName: z.string().min(1).max(100).optional(),
+    email: z.string().email().max(200).transform((s) => s.toLowerCase()), phone: z.string().regex(/^\+?[1-9]\d{9,14}$/),
+    city: z.string().min(2).max(80), area: z.string().min(2).max(100).optional(), type: z.enum(['hospital', 'clinic', 'lab', 'diet_center']),
+  }) } }, async (req, reply) => {
+    const a = actor(req);
+    const b = req.body;
+    const phone = `+${b.phone.replace(/[^\d]/g, '')}`;
+    const byPhone = await prisma.user.findUnique({ where: { phone } });
+    const byEmail = await prisma.user.findUnique({ where: { email: b.email } });
+    if ((byPhone && (byPhone.role !== 'customer' || byPhone.hospitalId)) || (byEmail && (byEmail.role !== 'customer' || byEmail.hospitalId))) throw conflict('user_exists', 'That phone or email already belongs to a partner or staff account');
+    if (byPhone && byEmail && byPhone.id !== byEmail.id) throw conflict('user_exists', 'That phone and email belong to different accounts');
+    const slugBase = b.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'partner';
+    let slug = slugBase;
+    for (let i = 2; await prisma.hospital.findUnique({ where: { slug } }); i++) slug = `${slugBase}-${i}`;
+    const out = await prisma.$transaction(async (tx) => {
+      const h = await tx.hospital.create({ data: { name: b.name, slug, type: b.type, city: b.city, area: b.area ?? b.city, status: 'draft', email: b.email, phone } });
+      const existing = byPhone ?? byEmail;
+      const u = existing
+        ? await tx.user.update({ where: { id: existing.id }, data: { role: 'hospital_admin', hospitalId: h.id, phone, email: b.email, name: existing.name ?? b.contactName ?? b.name } })
+        : await tx.user.create({ data: { role: 'hospital_admin', hospitalId: h.id, phone, email: b.email, name: b.contactName ?? b.name, profileComplete: true } });
+      await notify(tx, u.id, 'partner_invited', { name: u.name, hospitalName: h.name, url: `${deps().config.PUBLIC_BASE_URL.replace(/:\d+$/, '')}/partners`, channel: 'phone number or email', hospitalId: h.id });
+      await audit(tx, a, req, 'partner.invite', 'Hospital', h.id, undefined, { name: h.name, type: h.type, city: h.city, adminUserId: u.id });
+      return { h, u };
+    });
+    await refreshHospitalSearch(out.h.id);
+    return reply.code(201).send({ hospitalId: out.h.id, userId: out.u.id, status: out.h.status, invited: { email: b.email, phone } });
+  });
+
   // ---------- Support ----------
   app.get('/admin/support/threads', { onRequest: supportRole, schema: { tags: ['admin'], querystring: SupportThreadsQuery.extend({ status: z.enum(['bot', 'waiting_human', 'with_human', 'resolved', 'mine', '']).optional(), q: z.string().max(80).optional() }) } }, async (req) => {
     const q = req.query;
@@ -190,7 +220,7 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
     counts.mine = await prisma.supportThread.count({ where: { assignedTo: me, status: { not: 'resolved' } } });
     const rows = await prisma.supportThread.findMany({ where, include: { user: { select: { name: true, phone: true } }, booking: { select: { code: true } } }, orderBy: [{ priority: 'asc' }, { updatedAt: 'desc' }, { id: 'desc' }], ...cursorArgs(q.cursor, q.limit) });
     const p = paginate(rows, q.limit);
-    return { items: p.items.map((t) => ({ ...threadDTO(t), user: t.user, bookingCode: t.booking?.code ?? null })), counts, nextCursor: p.nextCursor };
+    return { items: p.items.map((t) => ({ ...threadDTO(t, { staff: true }), user: t.user, bookingCode: t.booking?.code ?? null })), counts, nextCursor: p.nextCursor };
   });
   const thread = async (id: string) => {
     const t = await prisma.supportThread.findUnique({ where: { id } });
@@ -200,7 +230,7 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get('/admin/support/threads/:id', { onRequest: supportRole, schema: { tags: ['admin'], params: IdParam } }, async (req) => {
     const t = await prisma.supportThread.findUnique({ where: { id: req.params.id }, include: { messages: { orderBy: { at: 'asc' } }, user: { select: { id: true, name: true, phone: true } }, booking: { include: bookingInclude } } });
     if (!t) throw notFound('Thread');
-    return { ...threadDTO(t), user: t.user, booking: t.booking ? bookingDTO(t.booking) : null, messages: t.messages.map((m) => ({ id: m.id, from: m.from, body: m.body, meta: m.meta, at: m.at.toISOString() })) };
+    return { ...threadDTO(t, { staff: true }), user: t.user, booking: t.booking ? bookingDTO(t.booking) : null, messages: t.messages.map((m) => ({ id: m.id, from: m.from, body: m.body, meta: m.meta, at: m.at.toISOString() })) };
   });
   app.post('/admin/support/threads/:id/assign', { onRequest: supportRole, schema: { tags: ['admin'], params: IdParam, body: AssignThreadBody } }, async (req) => {
     const a = actor(req);
@@ -210,7 +240,7 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
     if (!agent || !UH_ROLES.includes(agent.role as Role)) throw badRequest('not_an_agent', 'Assign to an Urban Health user', 'userId');
     const u = await prisma.supportThread.update({ where: { id: t.id }, data: { assignedTo: to, status: 'with_human' } });
     await audit(prisma, a, req, 'support.assign', 'SupportThread', t.id, { status: t.status, assignedTo: t.assignedTo }, { status: u.status, assignedTo: to });
-    return threadDTO(u);
+    return threadDTO(u, { staff: true });
   });
   for (const path of ['reply', 'messages'] as const) app.post(`/admin/support/threads/:id/${path}`, { onRequest: supportRole, schema: { tags: ['admin'], params: IdParam, body: SupportMessageBody } }, async (req, reply) => {
     const a = actor(req);
@@ -229,7 +259,7 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
     const u = await prisma.supportThread.update({ where: { id: t.id }, data: { status: 'resolved' } });
     await audit(prisma, actor(req), req, 'support.resolve', 'SupportThread', t.id, { status: t.status }, { status: 'resolved', ...(req.body?.note ? { reason: req.body.note } : {}) });
     await prisma.supportMessage.create({ data: { threadId: t.id, from: 'system', body: req.body?.note ? `Marked resolved: ${req.body.note}` : 'Marked resolved' } });
-    return threadDTO(u);
+    return threadDTO(u, { staff: true });
   });
 
   // ---------- Refunds ----------
@@ -378,7 +408,7 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
   });
 
   // ---------- Settings ----------
-  app.get('/admin/settings', { onRequest: anyUh, schema: { tags: ['admin'], description: 'Flat map of every setting (defaults filled in).' } }, async () => allSettings());
+  app.get('/admin/settings', { onRequest: superOnly, schema: { tags: ['admin'], description: 'uh_super only. Flat map of every setting (defaults filled in).' } }, async () => allSettings());
   app.put('/admin/settings', { onRequest: superOnly, schema: { tags: ['admin'], description: 'Body: { values: {key: number}, reason } (a flat map is also accepted).', body: z.union([z.object({ values: SettingsBody, reason: z.string().max(500).optional() }), SettingsBody]) } }, async (req) => {
     const a = actor(req);
     const body = req.body as Record<string, unknown>;

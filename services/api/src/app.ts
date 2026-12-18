@@ -17,6 +17,7 @@ import { scrubText } from './lib/mask.js';
 import { redact } from './lib/audit.js';
 import type { AccessClaims } from './lib/auth.js';
 import { registerRoutes } from './routes/index.js';
+import { testHookRoutes } from './routes/test-hooks.js';
 
 const WRITE = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
@@ -27,7 +28,8 @@ export async function buildApp(opts: { deps?: Deps; logger?: boolean } = {}): Pr
     logger: opts.logger === false || c.NODE_ENV === 'test' ? false : { level: c.LOG_LEVEL, redact: PINO_REDACT, serializers: { req: (r) => ({ method: r.method, url: scrubText(r.url), id: r.id }) } },
     genReqId: (req) => (req.headers['x-request-id'] as string) || crypto.randomUUID(),
     requestIdHeader: 'x-request-id',
-    trustProxy: true,
+    // Hop count n: trust the n closest proxies only. Lists: trust those addresses/CIDRs only. Default: trust none.
+    trustProxy: typeof c.trustProxy === 'number' ? (((_addr: string, hop: number) => hop < (c.trustProxy as number)) as (a: string, h: number) => boolean) : c.trustProxy,
     bodyLimit: 15 * 1024 * 1024,
   }).withTypeProvider<ZodTypeProvider>();
 
@@ -168,5 +170,6 @@ export async function buildApp(opts: { deps?: Deps; logger?: boolean } = {}): Pr
   });
 
   await app.register(registerRoutes, { prefix: '/v1' });
+  if (c.testHooks) await app.register(testHookRoutes, { prefix: '/v1' });
   return app;
 }

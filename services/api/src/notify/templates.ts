@@ -20,6 +20,7 @@ export type NotifyEvent =
   | 'payment_failed'
   | 'follow_up_due'
   | 'partner_approved'
+  | 'partner_invited'
   | 'partner_rejected'
   | 'payout_sent'
   | 'desk_new_booking'
@@ -116,6 +117,12 @@ export const TEMPLATES: Record<NotifyEvent, Template> = {
     body: (d) => `${d.providerName} asked to see ${d.patientName} again around ${d.dueDate}. Book your follow-up.`,
     whatsapp: { template: 'uh_follow_up_due', params: (d) => [d.patientName, d.providerName, d.dueDate] },
     push: true,
+  },
+  partner_invited: {
+    title: () => 'You are invited to Urban Health',
+    body: (d) => `Hi ${d.name}, Urban Health invited ${d.hospitalName} to join as a partner. Sign in at ${d.url} with this ${d.channel} to finish onboarding.`,
+    whatsapp: { template: 'uh_partner_invite', params: (d) => [d.name, d.hospitalName, d.url] },
+    email: true,
   },
   partner_approved: {
     title: () => 'Application approved',

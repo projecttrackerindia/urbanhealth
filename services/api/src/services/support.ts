@@ -7,7 +7,8 @@ import { withTx } from '../lib/effects.js';
 import { istDateLabel, istTimeLabel } from '../lib/time.js';
 import { cancelPreview } from './bookings.js';
 import { transition } from './transition.js';
-import { refundCapFor } from './refunds.js';
+import { refundCapFor, refundable } from './refunds.js';
+import { plainSummary, type AgentResult } from '../adapters/support-agent.js';
 import { AppError } from '../lib/errors.js';
 import { customerMayCancel } from '../lib/statuses.js';
 
@@ -40,7 +41,8 @@ export async function runBot(thread: SupportThread) {
     }
     if (name === 'get_refund_status') {
       const refunds = await prisma.refund.findMany({ where: { bookingId: b.id }, orderBy: { createdAt: 'desc' } });
-      return { code: b.code, refunds: refunds.map((r) => ({ amountPaise: r.amountPaise, status: r.status, utr: r.utr, createdAt: r.createdAt.toISOString() })) };
+      const { refundablePaise } = await refundable(prisma, b.id);
+      return { code: b.code, refundablePaise, botRefundCapPaise: (await refundCapFor('bot'))!, refunds: refunds.map((r) => ({ amountPaise: r.amountPaise, status: r.status, utr: r.utr, createdAt: r.createdAt.toISOString() })) };
     }
     if (name === 'cancel_booking_preview') {
       if (!customerMayCancel(b.type, b.mode, b.status as BookingStatus)) return { error: `booking is ${STATUS_LABEL[b.status as BookingStatus]} and cannot be cancelled` };
@@ -62,7 +64,7 @@ export async function runBot(thread: SupportThread) {
     return { error: 'unknown tool' };
   };
 
-  let result;
+  let result: AgentResult;
   try {
     result = await deps().supportAgent.respond({
       history: history.map((m) => ({ from: m.from, body: m.body })),
@@ -74,11 +76,32 @@ export async function runBot(thread: SupportThread) {
     deps().log.error({ err: e }, 'support bot failed');
     result = { reply: 'Sorry, I am having trouble right now. I have passed your chat to our team.', confidence: 'low' as const, handoff: true, toolCalls: [] };
   }
+  // Guard for any agent: a refund demand above the bot cap always goes to a person, even if the bot answered.
+  const lastUser = [...history].reverse().find((m) => m.from === 'user')?.body ?? '';
+  if (!result.handoff && !handoffReason && /\brefund|money back/i.test(lastUser)) {
+    const code = lastUser.match(/\b([BLD]\d{2,6})\b/i)?.[1]?.toUpperCase();
+    const b = code ? await prisma.booking.findFirst({ where: { customerId: user.id, code } }) : booking && booking.customerId === user.id ? booking : null;
+    if (b) {
+      const issued = await prisma.refund.count({ where: { bookingId: b.id } });
+      const { refundablePaise } = await refundable(prisma, b.id);
+      if (!issued && refundablePaise > (await refundCapFor('bot'))!) {
+        handoffReason = 'refund request above the bot limit';
+        result = { ...result, reply: 'A refund of this size needs a person from our team. I have passed your chat on, and someone will reply here shortly.', handoff: true };
+      }
+    }
+  }
   const handoff = result.handoff || result.confidence === 'low' || !!handoffReason;
+  let summary: string | null = null;
+  if (handoff) {
+    const reason = handoffReason ?? (result.confidence === 'low' ? 'the bot was not confident' : 'the customer asked for a person');
+    const turns = [...history.map((m) => ({ from: m.from, body: m.body })), { from: 'bot' as const, body: result.reply }];
+    const ctx = { userName: user.name ?? 'Customer', bookingId: booking?.id ?? null, bookingCode: booking?.code ?? null };
+    try { summary = deps().supportAgent.summarize ? await deps().supportAgent.summarize!({ history: turns, context: ctx, reason }) : plainSummary({ history: turns, context: ctx, reason }); } catch { summary = plainSummary({ history: turns, context: ctx, reason }); }
+  }
   await prisma.$transaction(async (tx) => {
     await tx.supportMessage.create({ data: { threadId: thread.id, from: 'bot', body: result.reply, meta: { confidence: result.confidence, toolCalls: result.toolCalls.map((t) => ({ name: t.name, input: t.input })) } as any } });
     if (handoff) {
-      await tx.supportThread.update({ where: { id: thread.id }, data: { status: 'waiting_human', priority: 1 } });
+      await tx.supportThread.update({ where: { id: thread.id }, data: { status: 'waiting_human', priority: 1, summary } });
       await tx.supportMessage.create({ data: { threadId: thread.id, from: 'system', body: `Handed to a person: ${handoffReason ?? (result.confidence === 'low' ? 'low confidence' : 'requested')}` } });
     }
   });

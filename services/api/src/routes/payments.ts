@@ -17,6 +17,19 @@ export async function handleWebhook(raw: string, signature: string | undefined) 
   if (!verifyWebhook(raw, signature, deps().config.RAZORPAY_WEBHOOK_SECRET)) throw new AppError(401, 'invalid_signature', 'Webhook signature check failed');
   const body = JSON.parse(raw) as Webhook;
   const pay = body.payload.payment?.entity;
+  try {
+    return await dispatch(body, pay);
+  } catch (e) {
+    // A signed event for an order we do not know (other environment, deleted data): acknowledge so Razorpay stops retrying.
+    if (e instanceof AppError && e.code === 'not_found') {
+      deps().log.warn({ event: body.event, orderId: pay?.order_id }, 'webhook for unknown order ignored');
+      return { ignored: true };
+    }
+    throw e;
+  }
+}
+
+async function dispatch(body: Webhook, pay: NonNullable<Webhook['payload']['payment']>['entity'] | undefined): Promise<{ ignored: true } | Record<string, unknown>> {
   switch (body.event) {
     case 'payment.captured':
     case 'order.paid':
@@ -37,8 +50,8 @@ export async function handleWebhook(raw: string, signature: string | undefined) 
 export const paymentRoutes: FastifyPluginAsyncZod = async (app) => {
   app.post('/payments/razorpay/webhook', { config: { rateLimit: false }, schema: { tags: ['payments'], security: [], description: 'Razorpay webhook. Signed with X-Razorpay-Signature (HMAC-SHA256 of the raw body).', body: z.any() } }, async (req) => {
     if (!req.rawBody) throw unauthorized('Missing body');
-    await handleWebhook(req.rawBody, req.headers['x-razorpay-signature'] as string | undefined);
-    return { ok: true };
+    const r = await handleWebhook(req.rawBody, req.headers['x-razorpay-signature'] as string | undefined);
+    return { ok: true, ...((r as any)?.ignored ? { ignored: true } : {}) };
   });
 
   /** Client checkout callback: lets the app show success before the webhook lands. The webhook stays the source of truth. */

@@ -9,8 +9,8 @@ import { runBot } from '../services/support.js';
 
 const customer = requireRoles('customer');
 
-export const threadDTO = (t: any) => ({
-  id: t.id, status: t.status, bookingId: t.bookingId, subject: t.subject, priority: t.priority, assignedTo: t.assignedTo,
+export const threadDTO = (t: any, o: { staff?: boolean } = {}) => ({
+  id: t.id, status: t.status, bookingId: t.bookingId, subject: t.subject, ...(o.staff ? { summary: t.summary ?? null } : {}), priority: t.priority, assignedTo: t.assignedTo,
   createdAt: t.createdAt.toISOString(), updatedAt: t.updatedAt.toISOString(),
   ...(t.messages ? { messages: t.messages.map((m: any) => ({ id: m.id, from: m.from, body: m.body, at: m.at.toISOString() })) } : {}),
 });
@@ -24,14 +24,14 @@ export const supportRoutes: FastifyPluginAsyncZod = async (app) => {
     }
     const t = await prisma.supportThread.create({ data: { userId: a.userId!, bookingId: req.body.bookingId, subject: req.body.subject ?? req.body.message.slice(0, 80), messages: { create: { from: 'user', body: req.body.message } } } });
     await runBot(t);
-    const full = await prisma.supportThread.findUniqueOrThrow({ where: { id: t.id }, include: { messages: { orderBy: { at: 'asc' } } } });
+    const full = await prisma.supportThread.findUniqueOrThrow({ where: { id: t.id }, include: { messages: { where: { from: { not: 'system' } }, orderBy: { at: 'asc' } } } });
     return reply.code(201).send(threadDTO(full));
   });
 
   app.get('/support/threads', { onRequest: customer, schema: { tags: ['support'], querystring: PageQuery } }, async (req) => {
     const rows = await prisma.supportThread.findMany({ where: { userId: actor(req).userId! }, orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }], ...cursorArgs(req.query.cursor, req.query.limit) });
     const p = paginate(rows, req.query.limit);
-    return { items: p.items.map(threadDTO), nextCursor: p.nextCursor };
+    return { items: p.items.map((t) => threadDTO(t)), nextCursor: p.nextCursor };
   });
 
   app.get('/support/threads/:id', { onRequest: customer, schema: { tags: ['support'], params: IdParam } }, async (req) => {

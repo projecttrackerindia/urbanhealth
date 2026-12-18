@@ -50,10 +50,16 @@ const Env = z.object({
 
   VIDEO_PROVIDER: z.enum(['fake']).default('fake'),
   RATE_LIMIT: bool.default('true'),
+  /** Proxy trust for X-Forwarded-For: false (default), a hop count (e.g. 1 behind one load balancer), or a comma list of IPs/CIDRs. */
+  TRUST_PROXY: z.string().default('false'),
+  /** Refresh cookie: path, optional domain, and Secure (defaults to true in production). */
+  REFRESH_COOKIE_PATH: z.string().default('/'),
+  REFRESH_COOKIE_DOMAIN: z.string().optional(),
+  REFRESH_COOKIE_SECURE: z.enum(['true', 'false']).optional(),
   RUN_JOBS_IN_API: bool.default('false'),
 });
 
-export type Config = z.infer<typeof Env> & { supportBot: 'fake' | 'anthropic'; notifyMode: 'test' | 'live'; corsOrigins: string[] };
+export type Config = z.infer<typeof Env> & { supportBot: 'fake' | 'anthropic'; notifyMode: 'test' | 'live'; corsOrigins: string[]; trustProxy: boolean | number | string[]; testHooks: boolean };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const parsed = Env.safeParse(env);
@@ -74,7 +80,18 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     supportBot: c.SUPPORT_BOT ?? (c.ANTHROPIC_API_KEY ? 'anthropic' : 'fake'),
     notifyMode: c.NOTIFY_MODE ?? c.OTP_MODE,
     corsOrigins: c.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean),
+    trustProxy: parseTrustProxy(c.TRUST_PROXY),
+    // Test-only hooks (/v1/test/*): never in production, only with fake OTP and payments.
+    testHooks: c.NODE_ENV !== 'production' && c.OTP_MODE === 'test' && c.PAYMENTS_MODE === 'test',
   };
+}
+
+export function parseTrustProxy(v: string): boolean | number | string[] {
+  const t = v.trim().toLowerCase();
+  if (!t || t === 'false' || t === '0' || t === 'no') return false;
+  if (t === 'true') throw new Error('TRUST_PROXY=true trusts any client; set a hop count (e.g. 1) or the proxy IPs/CIDRs');
+  if (/^\d+$/.test(t)) return Number(t);
+  return v.split(',').map((s) => s.trim()).filter(Boolean);
 }
 
 export const config = loadConfig();

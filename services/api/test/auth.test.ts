@@ -150,7 +150,7 @@ describe('auth / OTP', () => {
     const app = await getApp();
     const v = await app.inject({ method: 'POST', url: '/v1/auth/otp/verify', headers: { 'content-type': 'application/json' }, payload: JSON.stringify({ challengeId: s.body.challengeId, code: '123456' }) });
     const cookie = v.cookies.find((c) => c.name === 'uh_refresh')!;
-    expect(cookie).toMatchObject({ httpOnly: true, path: '/v1/auth', sameSite: 'Strict' });
+    expect(cookie).toMatchObject({ httpOnly: true, path: '/', sameSite: 'Lax' });
     const r = await app.inject({ method: 'POST', url: '/v1/auth/refresh', cookies: { uh_refresh: cookie.value } });
     expect(r.statusCode).toBe(200);
     expect(r.cookies.find((c) => c.name === 'uh_refresh')!.value).not.toBe(cookie.value);

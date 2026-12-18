@@ -114,7 +114,7 @@
         "tags": [
           "auth"
         ],
-        "description": "Also sets the httpOnly `uh_refresh` cookie (path /v1/auth, SameSite=Strict) for web clients.",
+        "description": "Also sets the httpOnly `uh_refresh` cookie (SameSite=Lax, Secure in production, path REFRESH_COOKIE_PATH, default /) for web clients.",
         "requestBody": {
           "required": true,
           "content": {
@@ -256,7 +256,7 @@
         "tags": [
           "auth"
         ],
-        "description": "Send `{ refresh }` in the body (mobile), or nothing: the httpOnly `uh_refresh` cookie set by /auth/otp/verify and /auth/refresh (path /v1/auth) is used whenever present. Web clients must call with credentials included. Rotates the token.",
+        "description": "Send `{ refresh }` in the body (mobile), or nothing: the httpOnly `uh_refresh` cookie set by /auth/otp/verify and /auth/refresh is used whenever present. Web clients must call with credentials included. Rotates the token.",
         "requestBody": {
           "required": true,
           "content": {
@@ -6475,6 +6475,113 @@
         }
       }
     },
+    "/v1/desk/calendar": {
+      "get": {
+        "tags": [
+          "desk"
+        ],
+        "description": "Returns { from, to, items: Booking[] (desk DTO), schedules: [{ providerId, week }] }.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "in": "query",
+            "name": "from",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "in": "query",
+            "name": "to",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "providerId",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/v1/desk/patients/recent": {
+      "get": {
+        "tags": [
+          "desk"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "in": "query",
+            "name": "q",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d+$"
+            },
+            "in": "query",
+            "name": "cursor",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "in": "query",
+            "name": "limit",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/v1/desk/billing": {
+      "get": {
+        "tags": [
+          "desk"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "in": "query",
+            "name": "date",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/v1/desk/bookings/by-code/{code}": {
       "get": {
         "tags": [
@@ -8346,6 +8453,77 @@
         }
       }
     },
+    "/v1/admin/partners/invite": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 120,
+                    "description": "Hospital, clinic or lab name"
+                  },
+                  "contactName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "maxLength": 200
+                  },
+                  "phone": {
+                    "type": "string",
+                    "pattern": "^\\+?[1-9]\\d{9,14}$"
+                  },
+                  "city": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80
+                  },
+                  "area": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 100
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "hospital",
+                      "clinic",
+                      "lab",
+                      "diet_center"
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "email",
+                  "phone",
+                  "city",
+                  "type"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/v1/admin/support/threads": {
       "get": {
         "tags": [
@@ -9451,7 +9629,7 @@
         "tags": [
           "admin"
         ],
-        "description": "Flat map of every setting (defaults filled in).",
+        "description": "uh_super only. Flat map of every setting (defaults filled in).",
         "responses": {
           "200": {
             "description": "Default Response"

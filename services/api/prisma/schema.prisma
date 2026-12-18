@@ -827,6 +827,8 @@ model SupportThread {
   assignedTo String?
   priority   Int              @default(2)
   subject    String?
+  /// Written by the bot when it hands the chat to a person.
+  summary    String?
   createdAt  DateTime         @default(now())
   updatedAt  DateTime         @updatedAt
   user       User             @relation("ThreadUser", fields: [userId], references: [id], onDelete: Cascade)

@@ -5,10 +5,10 @@ import { z } from 'zod';
 import { sendOtp, verifyOtp } from '../services/otp.js';
 import { audit } from '../lib/audit.js';
 import { prisma } from '../db.js';
-import { OFF_BOARD } from '../lib/statuses.js';
+import { OFF_BOARD, ACTIVE } from '../lib/statuses.js';
 import { bookingDetail } from './bookings.js';
 import { actor, requireRoles, requireHospitalId, assertHospital } from '../lib/auth.js';
-import { AppError, conflict, forbidden, notFound, unprocessable } from '../lib/errors.js';
+import { AppError, badRequest, conflict, forbidden, notFound, unprocessable } from '../lib/errors.js';
 import { IdParam } from '../lib/http.js';
 import { bookingDTO, bookingInclude } from '../lib/dto.js';
 import { clock } from '../lib/clock.js';
@@ -154,6 +154,107 @@ export const deskRoutes: FastifyPluginAsyncZod = async (app) => {
       items: patients.map((p) => ({ id: p.id, name: p.name, relation: p.relation, gender: p.gender, dob: p.dob?.toISOString().slice(0, 10) ?? null })),
       nextCursor: null,
     };
+  });
+
+  /** Calendar: this hospital's consult bookings in a date range (≤ 31 days, IST) with each doctor's weekly schedule. */
+  app.get('/desk/calendar', { onRequest: desk, schema: { tags: ['desk'], description: 'Returns { from, to, items: Booking[] (desk DTO), schedules: [{ providerId, week }] }.', querystring: z.object({ from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), providerId: z.string().optional() }) } }, async (req) => {
+    const a = actor(req);
+    const hid = requireHospitalId(a);
+    const { from, to } = req.query;
+    if (to < from) throw badRequest('invalid_range', 'to must be on or after from', 'to');
+    if ((Date.parse(to) - Date.parse(from)) / 86_400_000 > 30) throw badRequest('range_too_long', 'At most 31 days', 'to');
+    if (req.query.providerId) {
+      const p = await prisma.provider.findUnique({ where: { id: req.query.providerId } });
+      if (!p) throw notFound('Provider');
+      if (p.hospitalId !== hid) throw forbidden('This belongs to another hospital', 'out_of_scope');
+    }
+    const rows = await prisma.booking.findMany({
+      where: { hospitalId: hid, providerId: req.query.providerId ?? { not: null }, startsAt: { gte: istDayBounds(from).from, lt: istDayBounds(to).to }, status: { notIn: OFF_BOARD } },
+      include: { ...bookingInclude, customer: { select: { phone: true } } }, orderBy: [{ startsAt: 'asc' }, { tokenNo: 'asc' }],
+    });
+    const providers = await prisma.provider.findMany({ where: { hospitalId: hid, status: { not: 'inactive' }, ...(req.query.providerId ? { id: req.query.providerId } : {}) }, include: { schedules: { orderBy: [{ weekday: 'asc' }, { start: 'asc' }] } }, orderBy: { name: 'asc' } });
+    return {
+      from, to,
+      items: rows.map((b) => ({ ...bookingDTO(b, { role: a.role }), customerPhone: b.customer.phone })),
+      schedules: providers.map((p) => ({ providerId: p.id, providerName: p.name, week: p.schedules.map((x) => ({ id: x.id, weekday: x.weekday, start: x.start, end: x.end, mode: x.mode, slotMinutes: x.slotMinutes, perSlot: x.perSlot, branchId: x.branchId })) })),
+    };
+  });
+
+  /** Patients who booked at THIS hospital, most recent first; ?q= matches name, phone or booking code. */
+  app.get('/desk/patients/recent', { onRequest: desk, schema: { tags: ['desk'], querystring: z.object({ q: z.string().max(80).optional(), cursor: z.string().regex(/^\d+$/).optional(), limit: z.coerce.number().int().min(1).max(100).default(20) }) } }, async (req) => {
+    const hid = requireHospitalId(actor(req));
+    const offset = Number(req.query.cursor ?? 0);
+    const q = req.query.q?.trim().toLowerCase();
+    const now = clock.now();
+    const bookings = await prisma.booking.findMany({
+      where: { hospitalId: hid, status: { notIn: OFF_BOARD }, patient: { deletedAt: null } },
+      select: { patientId: true, startsAt: true, status: true, code: true, patient: { select: { id: true, name: true, relation: true, gender: true, dob: true } }, customer: { select: { phone: true } } },
+    });
+    const by = new Map<string, { p: (typeof bookings)[number]['patient']; phone: string | null; visits: number; last: Date | null; next: Date | null; codes: string[] }>();
+    for (const b of bookings) {
+      const e = by.get(b.patientId) ?? { p: b.patient, phone: b.customer.phone, visits: 0, last: null, next: null, codes: [] };
+      e.codes.push(b.code.toLowerCase());
+      const done = b.status === 'completed' || b.status === 'report_ready';
+      if (done) e.visits++;
+      if (b.startsAt <= now && !['cancelled_by_patient', 'cancelled_by_clinic'].includes(b.status)) { if (!e.last || b.startsAt > e.last) e.last = b.startsAt; }
+      if (b.startsAt > now && ACTIVE.includes(b.status as any)) { if (!e.next || b.startsAt < e.next) e.next = b.startsAt; }
+      by.set(b.patientId, e);
+    }
+    let list = [...by.values()];
+    if (q) list = list.filter((e) => e.p.name.toLowerCase().includes(q) || (e.phone ?? '').includes(q) || e.codes.some((c) => c.includes(q)));
+    // Seen before: most recent visit first; then patients with only an upcoming booking, soonest first.
+    list.sort((x, y) => {
+      if (x.last && y.last) return y.last.getTime() - x.last.getTime() || x.p.id.localeCompare(y.p.id);
+      if (x.last || y.last) return x.last ? -1 : 1;
+      return (x.next?.getTime() ?? 0) - (y.next?.getTime() ?? 0) || x.p.id.localeCompare(y.p.id);
+    });
+    const page = list.slice(offset, offset + req.query.limit);
+    return {
+      items: page.map((e) => ({ id: e.p.id, name: e.p.name, relation: e.p.relation, gender: e.p.gender, dob: e.p.dob?.toISOString().slice(0, 10) ?? null, customerPhone: e.phone, visits: e.visits, lastVisitAt: e.last?.toISOString() ?? null, nextBookingAt: e.next?.toISOString() ?? null })),
+      nextCursor: offset + req.query.limit < list.length ? String(offset + req.query.limit) : null,
+    };
+  });
+
+  /** Billing for a day: money collected at the clinic (by method), still due, and online payments for reference. */
+  app.get('/desk/billing', { onRequest: desk, schema: { tags: ['desk'], querystring: z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }) } }, async (req) => {
+    const hid = requireHospitalId(actor(req));
+    const date = req.query.date ?? istDate(clock.now());
+    const { from, to } = istDayBounds(date);
+    const rows = await prisma.booking.findMany({
+      where: { hospitalId: hid, startsAt: { gte: from, lt: to }, status: { notIn: [...OFF_BOARD, 'cancelled_by_patient', 'cancelled_by_clinic'] } },
+      include: {
+        patient: { select: { name: true } }, provider: { select: { name: true } },
+        payments: { where: { capturedAt: { not: null } }, select: { amountPaise: true, method: true, capturedAt: true } },
+        events: { where: { to: 'checked_in' }, select: { at: true }, take: 1 },
+      },
+      orderBy: [{ startsAt: 'asc' }],
+    });
+    const t = { collectedPaise: 0, cashPaise: 0, upiPaise: 0, cardPaise: 0, pendingPaise: 0, onlinePaise: 0 };
+    const items = rows.map((b) => {
+      const atClinic = b.payMode === 'at_clinic';
+      let status: 'collected' | 'due' | 'not_due' | 'free' | 'paid_online';
+      let method: string | null = null;
+      let collectedAt: string | null = null;
+      if (b.totalPaise === 0) status = 'free';
+      else if (atClinic && b.paidAtClinic) {
+        status = 'collected';
+        method = b.clinicPayMethod ?? 'cash';
+        collectedAt = b.events[0]?.at.toISOString() ?? null;
+        t.collectedPaise += b.totalPaise;
+        if (method === 'upi') t.upiPaise += b.totalPaise; else if (method === 'card') t.cardPaise += b.totalPaise; else t.cashPaise += b.totalPaise;
+      } else if (atClinic) {
+        status = b.status === 'no_show' ? 'not_due' : 'due';
+        if (status === 'due') t.pendingPaise += b.totalPaise;
+      } else {
+        status = 'paid_online';
+        const paid = b.payments.reduce((s2, p) => s2 + p.amountPaise, 0);
+        t.onlinePaise += paid;
+        method = b.payments[0]?.method ?? 'online';
+        collectedAt = b.payments[0]?.capturedAt?.toISOString() ?? null;
+      }
+      return { bookingId: b.id, code: b.code, patient: b.patient.name, doctor: b.provider?.name ?? null, amountPaise: b.totalPaise, method, collectedAt, status, bookingStatus: b.status, payMode: b.payMode, startsAt: b.startsAt.toISOString(), tokenNo: b.tokenNo };
+    });
+    return { date, totals: t, items, nextCursor: null };
   });
 
   /** Check-in QR: the app shows `UH:<bookingCode>` (e.g. UH:B4521); a bare code works too. */

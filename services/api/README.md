@@ -142,6 +142,26 @@ balance and settlement totals. Override the targets with `TEST_DATABASE_URL` / `
   `POST /admin/bookings/:id/transition` returns the booking detail. Invoice supplier details come from `UH_LEGAL_NAME`,
   `UH_GSTIN`, `UH_ADDRESS`, `UH_SAC` (IGST until `UH_GSTIN` is set).
 
+## Test hooks (end-to-end runs only)
+
+Registered only when `NODE_ENV` is not `production` **and** `OTP_MODE=test` **and** `PAYMENTS_MODE=test`; otherwise they
+404. Not in the OpenAPI spec and not authenticated, so never expose a test-mode server publicly.
+
+- `POST /v1/test/clock {now}` moves the server clock (jobs, OTP expiry, slots, refund windows); `{}` resets it.
+- `POST /v1/test/jobs/:name/run` runs `reminders`, `no-show-sweep`, `video-doctor-late`, `payment-expiry`,
+  `settlement-weekly`, `follow-up-due` or `outbox` now.
+- `POST /v1/test/reset-rate-limits` clears OTP send counters and Redis rate-limit buckets (pending codes stay valid).
+
+## Deployment notes
+
+- `TRUST_PROXY` (default `false`): set the number of proxy hops in front of the API (e.g. `1` behind one load balancer)
+  or their IPs/CIDRs, so `X-Forwarded-For` is trusted only from them. `true` is refused.
+- Refresh cookie `uh_refresh`: httpOnly, `SameSite=Lax`, `Secure` in production (override with `REFRESH_COOKIE_SECURE`),
+  path `REFRESH_COOKIE_PATH` (default `/`), optional `REFRESH_COOKIE_DOMAIN` (e.g. `.urbanhealth.in` when web and API
+  are on sibling subdomains). Web clients must call the API with credentials included.
+- Postgres columns are naive UTC timestamps. Raw SQL must not compare them with `now()` directly (the session time
+  zone may be Asia/Kolkata); use `now() AT TIME ZONE 'UTC'` or Prisma filters.
+
 ## Notes and known gaps
 
 - `prisma migrate dev` will try to drop the raw-SQL search indexes and generated columns (Prisma cannot model them).
