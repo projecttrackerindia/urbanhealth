@@ -9,7 +9,7 @@ export type Capability =
   | 'refunds.view' | 'refunds.create'
   | 'support.view' | 'support.act'
   | 'partners.view' | 'partners.review' | 'partners.commission'
-  | 'settlements.view' | 'settlements.run' | 'settlements.approve' | 'settlements.pay'
+  | 'settlements.view' | 'settlements.run' | 'settlements.approve' | 'settlements.pay' | 'settlements.tax'
   | 'diet.view' | 'diet.manage'
   | 'users.manage' | 'settings.view' | 'settings.manage'
   | 'audit.view';
@@ -32,6 +32,7 @@ export const PERMISSIONS: Record<Capability, UhRole[]> = {
   'settlements.run': ['uh_finance', 'uh_super'],
   'settlements.approve': ['uh_finance', 'uh_super'],
   'settlements.pay': ['uh_finance', 'uh_super'],
+  'settlements.tax': ['uh_finance', 'uh_super'],
   'diet.view': ['uh_ops', 'uh_super'],
   'diet.manage': ['uh_ops', 'uh_super'],
   'users.manage': ['uh_super'],

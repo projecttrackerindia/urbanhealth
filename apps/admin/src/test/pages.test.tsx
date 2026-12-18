@@ -139,3 +139,14 @@ describe('sign-in', () => {
     expect(await screen.findByText(/only for Urban Health staff/)).toBeInTheDocument();
   });
 });
+
+describe('tax exports on settlements', () => {
+  it('finance sees the tax exports and a tie-out', async () => {
+    renderApp('/settlements', 'finance');
+    expect(await screen.findByRole('button', { name: 'Export TCS (GSTR-8)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'TDS report' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Commission invoices' })).toBeInTheDocument();
+    expect(await screen.findByText('Ties to settlement lines')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /^Commission invoice UH\/CI\// }).length).toBe(3);
+  });
+});

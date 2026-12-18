@@ -14,6 +14,7 @@ import { downloadText, paiseToDecimal, toCsv } from '@/lib/csv';
 import { lineBalances, sumTotals } from '@/lib/settlement';
 import { errorMessage } from '@/api/client';
 import type { Tone } from '@/lib/booking';
+import { gstr8Csv, gstr8Rows, invoiceFor, invoicesHtml, openPrintable, tdsCsv, tdsRows } from '@/lib/tax';
 
 export const SSTATUS: Record<SettlementStatus, { label: string; tone: Tone }> = {
   draft: { label: 'Draft', tone: 'grey' }, approved: { label: 'Approved', tone: 'blue' }, paid: { label: 'Paid', tone: 'green' }, on_hold: { label: 'On hold', tone: 'orange' },
@@ -59,6 +60,11 @@ export function Settlements() {
             </div>
           )}
           <button className="btn" disabled={!d?.items.length} onClick={() => { if (d) { downloadText(`settlement-${d.periodFrom}.csv`, settlementCsv(d.items)); toast.success('CSV downloaded'); } }}>Download CSV</button>
+          {can('settlements.tax') && <>
+            <button className="btn" disabled={!d?.items.length} onClick={() => { if (d) { downloadText(`gstr8-tcs-${d.periodFrom}.csv`, gstr8Csv(d.items)); toast.success('GSTR-8 TCS export downloaded'); } }}>Export TCS (GSTR-8)</button>
+            <button className="btn" disabled={!d?.items.length} onClick={() => { if (d) { downloadText(`tds-194o-${d.periodFrom}.csv`, tdsCsv(d.items)); toast.success('TDS report downloaded'); } }}>TDS report</button>
+            <button className="btn" disabled={!d?.items.length} onClick={() => { if (d) openPrintable(invoicesHtml(d.items.map(invoiceFor).sort((a, b) => a.number.localeCompare(b.number)))); }}>Commission invoices</button>
+          </>}
           {can('settlements.run') && <button className="btn dark" onClick={() => setRunOpen(true)}>Run settlement</button>}
         </>}
       />
@@ -97,6 +103,7 @@ export function Settlements() {
                         {can('settlements.approve') && (s.status === 'draft' || s.status === 'on_hold') && <button className="btn sm dark" onClick={() => setAct({ kind: 'approve', s })}>Approve</button>}
                         {can('settlements.approve') && (s.status === 'draft' || s.status === 'approved') && <button className="btn sm" onClick={() => setAct({ kind: 'hold', s })}>Hold</button>}
                         {can('settlements.pay') && s.status === 'approved' && <button className="btn sm primary" onClick={() => setAct({ kind: 'pay', s })}>Mark paid</button>}
+                        {can('settlements.tax') && <button className="btn sm ghost" onClick={() => openPrintable(invoicesHtml([invoiceFor(s)]))} aria-label={`Commission invoice ${s.invoiceNo} for ${s.hospitalName}`}>Invoice</button>}
                       </div>
                     </td>
                   </tr>
@@ -109,6 +116,7 @@ export function Settlements() {
               </tr></tfoot>
             </table>
           </div>
+          {can('settlements.tax') && <TaxSummary items={d!.items} />}
           <div className="note">Net payout = gross − commission − GST on commission − TCS − TDS − refunds charged back. Doctor and diagnostic fees are exempt healthcare services, so TCS is ₹0. Built from each completed booking using the shared split rules.</div>
         </>
       )}
@@ -153,5 +161,22 @@ function RunDialog({ open, onOpenChange, onDone }: { open: boolean; onOpenChange
         }}>{busy ? 'Running…' : 'Run settlement'}</button>
       </div>
     </Modal>
+  );
+}
+
+function TaxSummary({ items }: { items: Settlement[] }) {
+  const g = gstr8Rows(items), t = tdsRows(items), inv = items.map(invoiceFor).sort((a, b) => a.number.localeCompare(b.number));
+  const tcs = g.reduce((a, r) => a + r.tcsPaise, 0), tds = t.reduce((a, r) => a + r.tdsPaise, 0), gst = inv.reduce((a, i) => a + i.gstPaise, 0);
+  const ties = tcs === items.reduce((a, s) => a + s.tcsPaise, 0) && tds === items.reduce((a, s) => a + s.tdsPaise, 0) && gst === items.reduce((a, s) => a + s.gstPaise, 0);
+  const missing = items.filter((s) => !s.gstin || !s.pan).map((s) => s.hospitalName);
+  return (
+    <Card title="Tax for this period" aside={<Chip tone={ties ? 'green' : 'red'}>{ties ? 'Ties to settlement lines' : 'Does not tie'}</Chip>}>
+      <div className="grid-3">
+        <div className="callout"><b>GSTR-8 TCS (0.5%)</b><div className="small muted">{tcs ? rupees(tcs) : `₹0 · ${g.filter((r) => r.exempt).length} of ${g.length} partners exempt (healthcare)`}</div></div>
+        <div className="callout"><b>TDS u/s 194-O (0.1%)</b><div className="small muted">{rupees(tds)} on {rupees(t.reduce((a, r) => a + r.grossPaise, 0))} gross</div></div>
+        <div className="callout"><b>Commission invoices</b><div className="small muted">{inv.length} · {inv[0]?.number}{inv.length > 1 && ` to ${inv[inv.length - 1].number}`} · GST {rupees(gst)}</div></div>
+      </div>
+      {missing.length > 0 && <div className="callout warn">GSTIN or PAN missing for {missing.join(', ')}. Fix before filing.</div>}
+    </Card>
   );
 }

@@ -137,6 +137,12 @@ export type Settlement = {
   grossPaise: number; commissionPaise: number; gstPaise: number; tcsPaise: number; tdsPaise: number; refundsPaise: number; netPaise: number;
   status: SettlementStatus; transferId: string | null; utr: string | null; paidAt: ISO | null; holdReason: string | null;
   approvedBy: string | null; createdAt: ISO;
+  /** Partner tax ids, frozen on the line for tax exports. */
+  gstin: string; pan: string;
+  /** Fees of taxable supplies in the line (TCS base) and refunds on them. 0 for exempt healthcare. */
+  taxablePaise: number; taxableRefundsPaise: number;
+  /** Commission tax invoice number, sequential per financial year, e.g. UH/CI/2026-27/0007. */
+  invoiceNo: string;
 };
 export type SettlementTotals = Pick<Settlement, 'bookings' | 'grossPaise' | 'commissionPaise' | 'gstPaise' | 'tcsPaise' | 'tdsPaise' | 'refundsPaise' | 'netPaise'>;
 export type SettlementPeriod = { periodFrom: string; periodTo: string; items: Settlement[]; totals: SettlementTotals; periods: { periodFrom: string; periodTo: string }[] };

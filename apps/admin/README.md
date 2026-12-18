@@ -74,6 +74,8 @@ Contract §7 names the admin areas but not every sub-path. The paths used here a
 - `PATCH /admin/partners/:id/commission {commissionBps, reason}`
 - `GET /admin/settlements?period=YYYY-MM-DD`
 - `POST /admin/settlements/run {periodFrom, periodTo}`, `/:id/approve`, `/:id/hold {reason}`, `/:id/pay {utr}`
+- `GET /admin/settlements` lines also carry `gstin`, `pan`, `taxablePaise`, `taxableRefundsPaise` and `invoiceNo`. The invoice number is assigned when the line is first created, as `UH/CI/<FY>/<seq>`, sequential per April–March financial year, and is kept on re-run.
+- Optional server equivalents of the client-side tax exports: `GET /admin/settlements/gstr8.csv?period=`, `GET /admin/settlements/tds.csv?period=`, `GET /admin/settlements/:id/invoice.html`
 - `PATCH /admin/users/:id {role?, status?, reason}`
 - `PUT /admin/settings {values, reason}`
 
@@ -102,6 +104,13 @@ All times are relative to "now", so the console looks live at any hour. The seed
   - settlement lines equal the `partnerSplit` sums
   - the settlement run, approve, hold and pay lifecycle
   - support, partner, user and settings flows, and booking filters, cursor and CSV
+- `tax.test.ts`:
+  - GSTR-8, TDS and invoice totals tie to the settlement lines
+  - TCS is 0.5% for taxable supplies and 0 for exempt ones
+  - invoice numbers are sequential per financial year and stay stable on re-run
+  - the financial year runs April to March
+  - only finance and super get the exports
+  - the printable invoice HTML is escaped
 - `pages.test.tsx`:
   - every route renders for a super admin
   - role-based nav and the guard page
@@ -109,7 +118,17 @@ All times are relative to "now", so the console looks live at any hour. The seed
   - the refund dialog enforces the ₹2,000 support cap
   - OTP sign-in, tries left, and refusal of hospital accounts
 
+## Tax exports (finance and super)
+
+`src/lib/tax.ts` builds these from settlement lines, which are sums of the shared `partnerSplit`, using rates from `DEFAULTS`. The Settlements page buttons are finance and super only (`settlements.tax`).
+
+- **Export TCS (GSTR-8):** partner GSTIN, gross supplies, returns, net taxable, TCS at 0.5%, and a total row. Exempt healthcare lines show TCS ₹0 and are labelled as exempt (contract §6).
+- **TDS report (194-O):** partner PAN, gross, rate `DEFAULTS.tdsBps`, TDS, and a total row.
+- **Commission invoices:** one per hospital per settlement, showing commission plus 18% GST. The GST is CGST+SGST when Urban Health and the partner are in the same state, and IGST otherwise. It opens as printable HTML with one invoice per A4 page; **Print or save as PDF** turns it into a PDF. Each row also has its own **Invoice** button.
+- A "Tax for this period" card checks that TCS, TDS and invoice GST tie to the lines, and flags a missing GSTIN or PAN.
+
+Supplier details come from `VITE_UH_LEGAL_NAME`, `VITE_UH_GSTIN`, `VITE_UH_ADDRESS` and `VITE_UH_SAC` (default 996211). The CA must confirm these. Until `VITE_UH_GSTIN` is set, invoices show IGST.
+
 ## Not built yet
 
 - **Document files:** the mock has no real files, so the partners screen shows "File on S3" until the API returns a signed `fileUrl`.
-- **GST and tax exports:** the GSTR-8, TDS and commission invoice exports shown in the settlement mockup are not built. Only the per-period settlement CSV exists.

@@ -9,6 +9,7 @@ import type {
 import { pathTo } from '@/lib/booking';
 import { addDaysYmd, fmtDate, fmtTime, istDate, istStartOfDay, mondayOf } from '@/lib/time';
 import { settlementLine } from '@/lib/settlement';
+import { financialYear, invoiceNumber } from '@/lib/tax';
 
 export const RULE_TEXT: Record<string, string> = {
   clinic_cancel_full: 'cancelled by clinic, 100% incl. platform fee',
@@ -47,6 +48,7 @@ export type DB = {
   otpSends: { target: string; at: number }[];
   sessions: Map<string, { userId: string; refresh: string; revoked: boolean }>;
   reviewClearedAt: Record<string, string>;
+  invoiceSeq: Record<string, number>;
   seq: number;
 };
 
@@ -419,21 +421,21 @@ export function createDb(nowFn: () => Date = () => new Date()): DB {
   // ---------- settlements (built by the server's own run logic after db exists)
   const db: DB = {
     now: nowFn, users, hospitals, branches, documents, providers, labTests, patients, bookings, events, payments, refunds, notifications, threads, messages,
-    settlements: [], dietVideos: [], audit: [], otps: [], otpSends: [], sessions: new Map(), reviewClearedAt: {}, seq,
+    settlements: [], dietVideos: [], audit: [], otps: [], otpSends: [], sessions: new Map(), reviewClearedAt: {}, invoiceSeq: {}, seq,
     settings: {
       platform_fee_paise: DEFAULTS.platformFeePaise, commission_default_bps: DEFAULTS.commissionBps, tds_bps: DEFAULTS.tdsBps,
       full_refund_hours: DEFAULTS.fullRefundHours, half_refund_hours: DEFAULTS.halfRefundHours, free_reschedule_hours: DEFAULTS.freeRescheduleHours,
       support_refund_cap_paise: DEFAULTS.supportAgentRefundCapPaise, bot_refund_cap_paise: DEFAULTS.supportBotRefundCapPaise,
     },
   };
-  db.settlements.push(...buildSettlements(db, olderFrom, olderTo));
+  db.settlements.push(...buildSettlements(db, olderFrom, olderTo).map((x) => assignInvoice(db, x)));
   for (const s of db.settlements) { s.status = 'paid'; s.approvedBy = 'Karthik Rao'; s.utr = `UTR${between(100000000, 999999999)}`; s.transferId = `trf_${s.id.slice(4)}`; s.paidAt = istStartOfDay(addDaysYmd(olderTo, 2)).toISOString(); }
   const prev = buildSettlements(db, prevFrom, prevTo);
   for (const s of prev) {
     if (s.hospitalId === P) { s.status = 'approved'; s.approvedBy = 'Karthik Rao'; }
     if (s.hospitalId === I) { s.status = 'on_hold'; s.holdReason = 'Bank account re-verification pending after IFSC change'; }
   }
-  db.settlements.push(...prev);
+  db.settlements.push(...prev.map((x) => assignInvoice(db, x)));
 
   // ---------- diet videos
   const dv = (title: string, dishName: string, region: string, tags: string[], youtubeId: string, durationSec: number, published = true): DietVideo => ({
@@ -483,6 +485,9 @@ export function buildSettlements(db: DB, from: string, to: string): Settlement[]
     // Per-booking commission is frozen on the booking (commissionBps at booking time).
     const byBps = new Map<number, { feePaise: number; taxable: boolean }[]>();
     for (const b of items) byBps.set(b.commissionBps, [...(byBps.get(b.commissionBps) ?? []), { feePaise: b.feePaise, taxable: b.taxable }]);
+    const taxableIds = new Set(items.filter((b) => b.taxable).map((b) => b.id));
+    const taxablePaise = items.filter((b) => b.taxable).reduce((a, b) => a + b.feePaise, 0);
+    const taxableRefundsPaise = db.refunds.filter((r) => taxableIds.has(r.bookingId) && r.status !== 'failed').reduce((a, r) => a + r.amountPaise, 0);
     const parts = [...byBps.entries()].map(([bpsV, its], i) => settlementLine(its, bpsV, db.settings.tds_bps, i === 0 ? refundsPaise : 0));
     const line = parts.reduce((a, p) => ({
       bookings: a.bookings + p.bookings, grossPaise: a.grossPaise + p.grossPaise, commissionPaise: a.commissionPaise + p.commissionPaise, gstPaise: a.gstPaise + p.gstPaise,
@@ -491,7 +496,17 @@ export function buildSettlements(db: DB, from: string, to: string): Settlement[]
     out.push({
       id: `stl_${h.id.slice(4)}_${from.replace(/-/g, '')}`, hospitalId: h.id, hospitalName: h.name, periodFrom: from, periodTo: to, ...line,
       status: 'draft', transferId: null, utr: null, paidAt: null, holdReason: null, approvedBy: null, createdAt: istStartOfDay(addDaysYmd(to, 1)).toISOString(),
+      gstin: h.gstin, pan: h.pan, taxablePaise, taxableRefundsPaise, invoiceNo: '',
     });
   }
   return out;
+}
+
+/** Give a new settlement line the next commission invoice number of its financial year. */
+export function assignInvoice(db: DB, s: Settlement): Settlement {
+  if (s.invoiceNo) return s;
+  const fy = financialYear(s.periodTo);
+  db.invoiceSeq[fy] = (db.invoiceSeq[fy] ?? 0) + 1;
+  s.invoiceNo = invoiceNumber(fy, db.invoiceSeq[fy]);
+  return s;
 }

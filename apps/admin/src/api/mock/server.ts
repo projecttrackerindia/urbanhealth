@@ -6,7 +6,7 @@ import type {
   Refund, SettlementPeriod, SupportThreadDetail, SupportThreadRow, ThreadStatus, UhRole, User, DocKind,
 } from '../types';
 import type { Transport, TransportReq } from '../client';
-import { RULE_TEXT, buildSettlements, createDb, type DB, type Thread } from './seed';
+import { RULE_TEXT, assignInvoice, buildSettlements, createDb, type DB, type Thread } from './seed';
 import { can, checkRefund, isUhRole, reasonOk, type Capability, MIN_REASON } from '@/lib/perm';
 import { forceTargets, isInProgress } from '@/lib/booking';
 import { sumTotals } from '@/lib/settlement';
@@ -526,8 +526,8 @@ export function createMockServer(db: DB = createDb()) {
     let created = 0, updated = 0, kept = 0;
     for (const f of fresh) {
       const ex = db.settlements.find((s) => s.hospitalId === f.hospitalId && s.periodFrom === from);
-      if (!ex) { db.settlements.push(f); created++; }
-      else if (ex.status === 'draft') { Object.assign(ex, { ...f, id: ex.id }); updated++; }
+      if (!ex) { db.settlements.push(assignInvoice(db, f)); created++; }
+      else if (ex.status === 'draft') { Object.assign(ex, { ...f, id: ex.id, invoiceNo: ex.invoiceNo }); updated++; }
       else kept++;
     }
     audit(u, 'settlement.run', 'settlement_period', from, null, { periodFrom: from, periodTo: to, created, updated, kept });
