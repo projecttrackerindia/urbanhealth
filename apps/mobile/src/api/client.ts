@@ -141,8 +141,8 @@ export function createApiClient(opts: ClientOptions) {
 }
 export type ApiClient = ReturnType<typeof createApiClient>;
 
-/** Real network transport (fetch), with a 20s timeout. */
-export function fetchTransport(baseUrl: string, timeoutMs = 20_000): Transport {
+/** Real network transport (fetch), with a 10 s timeout. */
+export function fetchTransport(baseUrl: string, timeoutMs = 10_000): Transport {
   const base = baseUrl.replace(/\/$/, '');
   return async ({ method, path, query, body, headers }) => {
     const ctrl = new AbortController();
