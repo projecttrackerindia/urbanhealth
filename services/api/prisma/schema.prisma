@@ -1,0 +1,855 @@
+// Urban Health Next — data model (CONTRACT §4). Money is integer paise; times are UTC.
+generator client {
+  provider        = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  customer
+  hospital_admin
+  front_desk
+  doctor
+  dietitian
+  lab_staff
+  collector
+  uh_ops
+  uh_support
+  uh_finance
+  uh_super
+  system
+}
+
+enum UserStatus {
+  active
+  disabled
+}
+
+enum OtpChannel {
+  whatsapp
+  email
+}
+
+enum Relation {
+  self
+  mother
+  father
+  spouse
+  child
+  other
+}
+
+enum Gender {
+  male
+  female
+  other
+}
+
+enum HospitalType {
+  hospital
+  clinic
+  lab
+  diet_center
+}
+
+enum HospitalStatus {
+  draft
+  in_review
+  live
+  paused
+  rejected
+}
+
+enum DocKind {
+  clinical_establishment
+  lab_accreditation
+  gst
+  pan
+  cancelled_cheque
+  agreement
+}
+
+enum DocStatus {
+  uploaded
+  verified
+  rejected
+}
+
+enum ProviderKind {
+  doctor
+  dietitian
+}
+
+enum ProviderStatus {
+  active
+  on_leave
+  inactive
+}
+
+enum ScheduleMode {
+  clinic
+  video
+}
+
+enum BookingType {
+  doctor
+  lab
+  diet
+}
+
+enum BookingMode {
+  clinic
+  video
+  home
+  lab_visit
+}
+
+enum BookingStatus {
+  pending_payment
+  payment_failed
+  confirmed
+  checked_in
+  with_doctor
+  waiting_room
+  in_call
+  completed
+  collector_assigned
+  collector_on_way
+  sample_collected
+  processing
+  report_ready
+  sample_rejected
+  cancelled_by_patient
+  cancelled_by_clinic
+  no_show
+  rescheduled
+}
+
+enum PayMode {
+  online
+  at_clinic
+}
+
+enum PaymentStatus {
+  created
+  authorized
+  captured
+  failed
+  refunded
+  partially_refunded
+}
+
+enum RefundStatus {
+  pending
+  processed
+  failed
+}
+
+enum LedgerKind {
+  fee
+  commission
+  gst_on_commission
+  tcs
+  tds
+  refund
+  adjustment
+  payout
+}
+
+/// Which book an entry sits in. Entries for one booking always sum to (captured - refunded).
+enum LedgerAccount {
+  partner
+  platform
+  tax
+}
+
+enum SettlementStatus {
+  draft
+  approved
+  paid
+  on_hold
+}
+
+enum ReportStatus {
+  processing
+  ready
+}
+
+enum NotifyChannel {
+  push
+  whatsapp
+  email
+  inapp
+}
+
+enum DietType {
+  veg
+  egg
+  nonveg
+  vegan
+  jain
+}
+
+enum ThreadStatus {
+  bot
+  waiting_human
+  with_human
+  resolved
+}
+
+enum MessageFrom {
+  user
+  bot
+  agent
+  system
+}
+
+enum OutboxStatus {
+  pending
+  sent
+  failed
+}
+
+model User {
+  id                  String     @id @default(cuid(2))
+  phone               String?    @unique
+  email               String?    @unique
+  name                String?
+  role                Role       @default(customer)
+  hospitalId          String?
+  status              UserStatus @default(active)
+  gender              Gender?
+  dob                 DateTime?  @db.Date
+  city                String?
+  whatsappConsent     Boolean    @default(true)
+  shareReportsConsent Boolean    @default(true)
+  marketingConsent    Boolean    @default(false)
+  deletionRequestedAt DateTime?
+  profileComplete     Boolean    @default(false)
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
+
+  hospital      Hospital?       @relation(fields: [hospitalId], references: [id])
+  sessions      Session[]
+  patients      Patient[]
+  addresses     Address[]
+  bookings      Booking[]       @relation("CustomerBookings")
+  collected     Booking[]       @relation("CollectorBookings")
+  notifications Notification[]
+  devices       DeviceToken[]
+  provider      Provider?
+  dietPref      DietPreference?
+  threads       SupportThread[] @relation("ThreadUser")
+  assigned      SupportThread[] @relation("ThreadAssignee")
+
+  @@index([hospitalId, role])
+}
+
+model OtpChallenge {
+  id         String     @id @default(cuid(2))
+  target     String
+  channel    OtpChannel
+  deliverTo  String
+  codeHash   String
+  attempts   Int        @default(0)
+  ip         String?
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime   @default(now())
+
+  @@index([target, createdAt])
+  @@index([ip, createdAt])
+}
+
+model Session {
+  id          String    @id @default(cuid(2))
+  userId      String
+  refreshHash String    @unique
+  userAgent   String?
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Patient {
+  id          String    @id @default(cuid(2))
+  ownerUserId String
+  name        String
+  relation    Relation
+  gender      Gender?
+  dob         DateTime? @db.Date
+  bloodGroup  String?
+  deletedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  owner       User      @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  bookings    Booking[]
+  shareGrants ShareGrant[]
+  labReports  LabReport[]
+  prescriptions Prescription[]
+  dietPlans   DietPlan[]
+
+  @@index([ownerUserId])
+}
+
+model Address {
+  id        String    @id @default(cuid(2))
+  userId    String
+  label     String
+  line1     String
+  line2     String?
+  area      String
+  city      String
+  pincode   String
+  lat       Float?
+  lng       Float?
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookings  Booking[]
+
+  @@index([userId])
+}
+
+model Hospital {
+  id             String         @id @default(cuid(2))
+  name           String
+  slug           String         @unique
+  type           HospitalType
+  status         HospitalStatus @default(draft)
+  gstin          String?
+  pan            String?
+  bankAccountRef String?
+  commissionBps  Int            @default(1000)
+  city           String
+  area           String
+  lat            Float?
+  lng            Float?
+  about          String?
+  photos         String[] @default([])
+  phone          String?
+  email          String?
+  reviewFlag     Boolean        @default(false)
+  labSlotMinutes Int            @default(30)
+  labPerSlot     Int            @default(3)
+  homePerSlot    Int            @default(2)
+  homePincodes   String[] @default([])
+  onboarding     Json           @default("{}")
+  agreementAcceptedAt DateTime?
+  rejectReason   String?
+  searchText     String         @default("")
+  searchVector   Unsupported("tsvector")?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  users       User[]
+  branches    Branch[]
+  documents   PartnerDocument[]
+  providers   Provider[]
+  labTests    LabTest[]
+  bookings    Booking[]
+  ledger      LedgerEntry[]
+  settlements Settlement[]
+}
+
+model Branch {
+  id         String    @id @default(cuid(2))
+  hospitalId String
+  name       String
+  line1      String
+  line2      String?
+  area       String
+  city       String
+  pincode    String
+  lat        Float?
+  lng        Float?
+  phone      String?
+  openHours  Json      @default("{}")
+  hospital   Hospital  @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  schedules  Schedule[]
+  bookings   Booking[]
+
+  @@index([hospitalId])
+}
+
+model PartnerDocument {
+  id         String    @id @default(cuid(2))
+  hospitalId String
+  kind       DocKind
+  fileKey    String
+  fileName   String?
+  status     DocStatus @default(uploaded)
+  expiresAt  DateTime?
+  note       String?
+  createdAt  DateTime  @default(now())
+  hospital   Hospital  @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+
+  @@index([hospitalId])
+}
+
+model Specialty {
+  id   String @id @default(cuid(2))
+  name String @unique
+  slug String @unique
+  icon String?
+}
+
+model Language {
+  code String @id
+  name String
+}
+
+model Provider {
+  id               String         @id @default(cuid(2))
+  hospitalId       String
+  userId           String?        @unique
+  kind             ProviderKind
+  name             String
+  qualification    String
+  registrationNo   String
+  experienceYears  Int            @default(0)
+  gender           Gender
+  languages        String[] @default([])
+  specialtyIds     String[] @default([])
+  about            String?
+  photoUrl         String?
+  clinicFeePaise   Int            @default(0)
+  videoFeePaise    Int            @default(0)
+  freeFollowUpDays Int            @default(7)
+  status           ProviderStatus @default(active)
+  ratingAvg        Float          @default(0)
+  ratingCount      Int            @default(0)
+  searchText       String         @default("")
+  searchVector     Unsupported("tsvector")?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  hospital         Hospital       @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  user             User?          @relation(fields: [userId], references: [id])
+  schedules        Schedule[]
+  leaves           Leave[]
+  bookings         Booking[]
+  prescriptions    Prescription[]
+  dietPlans        DietPlan[]
+  shareGrants      ShareGrant[]
+
+  @@index([hospitalId])
+}
+
+model Schedule {
+  id          String       @id @default(cuid(2))
+  providerId  String
+  branchId    String?
+  weekday     Int
+  start       String
+  end         String
+  mode        ScheduleMode
+  slotMinutes Int          @default(15)
+  perSlot     Int          @default(1)
+  provider    Provider     @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  branch      Branch?      @relation(fields: [branchId], references: [id])
+
+  @@index([providerId])
+}
+
+model Leave {
+  id         String   @id @default(cuid(2))
+  providerId String
+  from       DateTime
+  to         DateTime
+  reason     String?
+  createdAt  DateTime @default(now())
+  provider   Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@index([providerId])
+}
+
+model LabTest {
+  id             String   @id @default(cuid(2))
+  hospitalId     String
+  name           String
+  code           String
+  includes       String[] @default([])
+  sampleType     String
+  fastingHours   Int      @default(0)
+  priceP         Int
+  homeCollection Boolean  @default(true)
+  tatHours       Int      @default(24)
+  active         Boolean  @default(true)
+  searchText     String   @default("")
+  searchVector   Unsupported("tsvector")?
+  createdAt      DateTime @default(now())
+  hospital       Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+
+  @@unique([hospitalId, code])
+}
+
+model Booking {
+  id                String        @id @default(cuid(2))
+  code              String        @unique
+  type              BookingType
+  mode              BookingMode
+  patientId         String
+  customerId        String
+  hospitalId        String
+  branchId          String?
+  providerId        String?
+  labTestIds        String[] @default([])
+  startsAt          DateTime
+  endsAt            DateTime
+  addressId         String?
+  status            BookingStatus
+  payMode           PayMode
+  feePaise          Int
+  platformFeePaise  Int
+  discountPaise     Int           @default(0)
+  totalPaise        Int
+  paidAtClinic      Boolean       @default(false)
+  notes             String?
+  cancelReason      String?
+  cancelledBy       Role?
+  followUpOfId      String?
+  rescheduledFromId String?       @unique
+  rescheduleCount   Int           @default(0)
+  freeRecollectionOfId String?
+  tokenNo           Int?
+  videoRoomId       String?
+  collectorUserId   String?
+  collectorEtaMin   Int?
+  /// Lock key used for the partial unique index when the slot holds one booking.
+  slotKey           String
+  slotExclusive     Boolean       @default(false)
+  releasedAt        DateTime?
+  doctorJoinedAt    DateTime?
+  remindersSent     String[] @default([])
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  patient     Patient        @relation(fields: [patientId], references: [id])
+  customer    User           @relation("CustomerBookings", fields: [customerId], references: [id])
+  hospital    Hospital       @relation(fields: [hospitalId], references: [id])
+  branch      Branch?        @relation(fields: [branchId], references: [id])
+  provider    Provider?      @relation(fields: [providerId], references: [id])
+  address     Address?       @relation(fields: [addressId], references: [id])
+  collector   User?          @relation("CollectorBookings", fields: [collectorUserId], references: [id])
+  followUpOf  Booking?       @relation("FollowUp", fields: [followUpOfId], references: [id])
+  followUps   Booking[]      @relation("FollowUp")
+  rescheduledFrom Booking?   @relation("Reschedule", fields: [rescheduledFromId], references: [id])
+  rescheduledTo   Booking?   @relation("Reschedule")
+  events      BookingEvent[]
+  payments    Payment[]
+  refunds     Refund[]
+  ledger      LedgerEntry[]
+  prescription Prescription?
+  dietPlan    DietPlan?
+  labReport   LabReport?
+  review      Review?
+  threads     SupportThread[]
+
+  @@index([customerId, startsAt])
+  @@index([hospitalId, startsAt])
+  @@index([providerId, startsAt])
+  @@index([status, startsAt])
+}
+
+model BookingEvent {
+  id          String         @id @default(cuid(2))
+  bookingId   String
+  from        BookingStatus?
+  to          BookingStatus
+  actorUserId String?
+  actorRole   Role
+  reason      String?
+  at          DateTime       @default(now())
+  booking     Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId, at])
+}
+
+model Payment {
+  id             String        @id @default(cuid(2))
+  bookingId      String
+  gateway        String        @default("razorpay")
+  orderId        String        @unique
+  paymentId      String?       @unique
+  status         PaymentStatus @default(created)
+  amountPaise    Int
+  refundedPaise  Int           @default(0)
+  method         String?
+  capturedAt     DateTime?
+  transferId     String?
+  transferOnHold Boolean       @default(true)
+  createdAt      DateTime      @default(now())
+  booking        Booking       @relation(fields: [bookingId], references: [id])
+  refunds        Refund[]
+
+  @@index([bookingId])
+}
+
+model Refund {
+  id              String       @id @default(cuid(2))
+  paymentId       String
+  bookingId       String
+  amountPaise     Int
+  reason          String
+  rule            String?
+  initiatedBy     String
+  initiatedRole   Role
+  status          RefundStatus @default(pending)
+  gatewayRefundId String?
+  utr             String?
+  attempts        Int          @default(0)
+  lastError       String?
+  createdAt       DateTime     @default(now())
+  processedAt     DateTime?
+  payment         Payment      @relation(fields: [paymentId], references: [id])
+  booking         Booking      @relation(fields: [bookingId], references: [id])
+
+  @@index([bookingId])
+}
+
+model LedgerEntry {
+  id           String        @id @default(cuid(2))
+  bookingId    String?
+  hospitalId   String
+  account      LedgerAccount
+  kind         LedgerKind
+  amountPaise  Int
+  memo         String?
+  settlementId String?
+  at           DateTime      @default(now())
+  booking      Booking?      @relation(fields: [bookingId], references: [id])
+  hospital     Hospital      @relation(fields: [hospitalId], references: [id])
+  settlement   Settlement?   @relation(fields: [settlementId], references: [id])
+
+  @@index([bookingId])
+  @@index([hospitalId, settlementId])
+}
+
+model Settlement {
+  id              String           @id @default(cuid(2))
+  hospitalId      String
+  periodFrom      DateTime
+  periodTo        DateTime
+  grossPaise      Int
+  commissionPaise Int
+  gstPaise        Int
+  tcsPaise        Int
+  tdsPaise        Int
+  refundsPaise    Int
+  adjustmentsPaise Int             @default(0)
+  netPaise        Int
+  bookingCount    Int              @default(0)
+  status          SettlementStatus @default(draft)
+  holdReason      String?
+  approvedBy      String?
+  transferId      String?
+  utr             String?
+  paidAt          DateTime?
+  createdAt       DateTime         @default(now())
+  hospital        Hospital         @relation(fields: [hospitalId], references: [id])
+  entries         LedgerEntry[]
+
+  @@unique([hospitalId, periodFrom, periodTo])
+}
+
+model Prescription {
+  id             String    @id @default(cuid(2))
+  bookingId      String    @unique
+  providerId     String
+  patientId      String
+  diagnosis      String
+  medicines      Json
+  advice         String?
+  tests          String[] @default([])
+  followUpInDays Int?
+  followUpReminded Boolean @default(false)
+  pdfKey         String?
+  signedAt       DateTime  @default(now())
+  booking        Booking   @relation(fields: [bookingId], references: [id])
+  provider       Provider  @relation(fields: [providerId], references: [id])
+  patient        Patient   @relation(fields: [patientId], references: [id])
+}
+
+model DietPlan {
+  id         String   @id @default(cuid(2))
+  bookingId  String   @unique
+  providerId String
+  patientId  String
+  goals      String
+  weekPlan   Json
+  videoIds   String[] @default([])
+  pdfKey     String?
+  createdAt  DateTime @default(now())
+  booking    Booking  @relation(fields: [bookingId], references: [id])
+  provider   Provider @relation(fields: [providerId], references: [id])
+  patient    Patient  @relation(fields: [patientId], references: [id])
+}
+
+model LabReport {
+  id         String       @id @default(cuid(2))
+  bookingId  String       @unique
+  patientId  String
+  fileKey    String?
+  summary    Json         @default("{}")
+  status     ReportStatus @default(processing)
+  releasedAt DateTime?
+  createdAt  DateTime     @default(now())
+  booking    Booking      @relation(fields: [bookingId], references: [id])
+  patient    Patient      @relation(fields: [patientId], references: [id])
+}
+
+model ShareGrant {
+  id         String    @id @default(cuid(2))
+  patientId  String
+  providerId String
+  scope      String    @default("reports")
+  expiresAt  DateTime?
+  createdAt  DateTime  @default(now())
+  patient    Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  provider   Provider  @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@unique([patientId, providerId, scope])
+}
+
+model Review {
+  id        String   @id @default(cuid(2))
+  bookingId String   @unique
+  rating    Int
+  text      String?
+  hidden    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  booking   Booking  @relation(fields: [bookingId], references: [id])
+}
+
+model Notification {
+  id        String        @id @default(cuid(2))
+  userId    String
+  kind      String
+  title     String
+  body      String
+  data      Json          @default("{}")
+  channel   NotifyChannel
+  readAt    DateTime?
+  sentAt    DateTime?
+  createdAt DateTime      @default(now())
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+/// Transactional outbox for anything external (WhatsApp, email, push).
+model Outbox {
+  id             String       @id @default(cuid(2))
+  channel        NotifyChannel
+  to             String
+  template       String
+  payload        Json
+  notificationId String?
+  status         OutboxStatus @default(pending)
+  attempts       Int          @default(0)
+  lastError      String?
+  nextAttemptAt  DateTime     @default(now())
+  sentAt         DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@index([status, nextAttemptAt])
+}
+
+model DeviceToken {
+  id        String   @id @default(cuid(2))
+  userId    String
+  expoToken String   @unique
+  platform  String?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model DietVideo {
+  id          String   @id @default(cuid(2))
+  title       String
+  dishName    String
+  region      String
+  dietTags    String[] @default([])
+  youtubeId   String
+  durationSec Int
+  steps       String[] @default([])
+  published   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+}
+
+model DietPreference {
+  id          String   @id @default(cuid(2))
+  userId      String   @unique
+  goal        String
+  type        DietType
+  region      String
+  allergies   String[] @default([])
+  mealsPerDay Int      @default(3)
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model SupportThread {
+  id         String           @id @default(cuid(2))
+  userId     String
+  bookingId  String?
+  status     ThreadStatus     @default(bot)
+  assignedTo String?
+  priority   Int              @default(2)
+  subject    String?
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+  user       User             @relation("ThreadUser", fields: [userId], references: [id], onDelete: Cascade)
+  assignee   User?            @relation("ThreadAssignee", fields: [assignedTo], references: [id])
+  booking    Booking?         @relation(fields: [bookingId], references: [id])
+  messages   SupportMessage[]
+
+  @@index([status, createdAt])
+}
+
+model SupportMessage {
+  id       String         @id @default(cuid(2))
+  threadId String
+  from     MessageFrom
+  body     String
+  meta     Json           @default("{}")
+  at       DateTime       @default(now())
+  thread   SupportThread  @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  @@index([threadId, at])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid(2))
+  actorUserId String?
+  actorRole   Role
+  action      String
+  entity      String
+  entityId    String?
+  before      Json?
+  after       Json?
+  ip          String?
+  at          DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([actorUserId, at])
+}
+
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model IdempotencyRecord {
+  key        String   @id
+  statusCode Int
+  body       String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+}

@@ -1,0 +1,25 @@
+-- Scalar lists default to an empty array and are never NULL (array filters like has / isEmpty need this).
+UPDATE "Hospital" SET "photos" = '{}' WHERE "photos" IS NULL;
+ALTER TABLE "Hospital" ALTER COLUMN "photos" SET DEFAULT '{}', ALTER COLUMN "photos" SET NOT NULL;
+UPDATE "Hospital" SET "homePincodes" = '{}' WHERE "homePincodes" IS NULL;
+ALTER TABLE "Hospital" ALTER COLUMN "homePincodes" SET DEFAULT '{}', ALTER COLUMN "homePincodes" SET NOT NULL;
+UPDATE "Provider" SET "languages" = '{}' WHERE "languages" IS NULL;
+ALTER TABLE "Provider" ALTER COLUMN "languages" SET DEFAULT '{}', ALTER COLUMN "languages" SET NOT NULL;
+UPDATE "Provider" SET "specialtyIds" = '{}' WHERE "specialtyIds" IS NULL;
+ALTER TABLE "Provider" ALTER COLUMN "specialtyIds" SET DEFAULT '{}', ALTER COLUMN "specialtyIds" SET NOT NULL;
+UPDATE "LabTest" SET "includes" = '{}' WHERE "includes" IS NULL;
+ALTER TABLE "LabTest" ALTER COLUMN "includes" SET DEFAULT '{}', ALTER COLUMN "includes" SET NOT NULL;
+UPDATE "Booking" SET "labTestIds" = '{}' WHERE "labTestIds" IS NULL;
+ALTER TABLE "Booking" ALTER COLUMN "labTestIds" SET DEFAULT '{}', ALTER COLUMN "labTestIds" SET NOT NULL;
+UPDATE "Booking" SET "remindersSent" = '{}' WHERE "remindersSent" IS NULL;
+ALTER TABLE "Booking" ALTER COLUMN "remindersSent" SET DEFAULT '{}', ALTER COLUMN "remindersSent" SET NOT NULL;
+UPDATE "Prescription" SET "tests" = '{}' WHERE "tests" IS NULL;
+ALTER TABLE "Prescription" ALTER COLUMN "tests" SET DEFAULT '{}', ALTER COLUMN "tests" SET NOT NULL;
+UPDATE "DietPlan" SET "videoIds" = '{}' WHERE "videoIds" IS NULL;
+ALTER TABLE "DietPlan" ALTER COLUMN "videoIds" SET DEFAULT '{}', ALTER COLUMN "videoIds" SET NOT NULL;
+UPDATE "DietVideo" SET "dietTags" = '{}' WHERE "dietTags" IS NULL;
+ALTER TABLE "DietVideo" ALTER COLUMN "dietTags" SET DEFAULT '{}', ALTER COLUMN "dietTags" SET NOT NULL;
+UPDATE "DietVideo" SET "steps" = '{}' WHERE "steps" IS NULL;
+ALTER TABLE "DietVideo" ALTER COLUMN "steps" SET DEFAULT '{}', ALTER COLUMN "steps" SET NOT NULL;
+UPDATE "DietPreference" SET "allergies" = '{}' WHERE "allergies" IS NULL;
+ALTER TABLE "DietPreference" ALTER COLUMN "allergies" SET DEFAULT '{}', ALTER COLUMN "allergies" SET NOT NULL;

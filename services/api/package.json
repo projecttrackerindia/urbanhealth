@@ -1,0 +1,60 @@
+{
+  "name": "@uh/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "dev:worker": "tsx watch src/worker.ts",
+    "build": "prisma generate && tsup",
+    "start": "node dist/main.js",
+    "worker": "node dist/worker.js",
+    "test": "vitest run && npm run test:shared",
+    "test:shared": "cd ../../packages/shared && npx vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit && cd ../../packages/shared && npx tsc --noEmit",
+    "lint": "tsc --noEmit",
+    "migrate": "prisma migrate deploy",
+    "seed": "tsx prisma/seed.ts",
+    "openapi": "tsx scripts/openapi.ts",
+    "db:dev": "bash ../../infra/dev-db.sh",
+    "postinstall": "prisma generate"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
+    "@aws-sdk/client-s3": "^3.1193.0",
+    "@aws-sdk/s3-request-presigner": "^3.1193.0",
+    "@fastify/cookie": "^11.1.6",
+    "@fastify/cors": "^11.4.3",
+    "@fastify/helmet": "^13.2.1",
+    "@fastify/jwt": "^10.2.9",
+    "@fastify/multipart": "^10.1.10",
+    "@fastify/rate-limit": "^11.3.0",
+    "@fastify/swagger": "^9.10.0",
+    "@fastify/swagger-ui": "^6.1.5",
+    "@paralleldrive/cuid2": "^3.3.0",
+    "@prisma/client": "^6.19.3",
+    "bullmq": "^6.7.16",
+    "dotenv": "^18.0.10",
+    "fastify": "^5.12.10",
+    "fastify-type-provider-zod": "^4.0.2",
+    "ioredis": "^6.2.0",
+    "nodemailer": "^10.6.7",
+    "pino": "^10.4.0",
+    "razorpay": "^2.9.8",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/nodemailer": "^8.0.2",
+    "pino-pretty": "^13.2.0",
+    "prisma": "^6.19.3",
+    "tsup": "^9.0.0",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  }
+}

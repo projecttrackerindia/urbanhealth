@@ -1,0 +1,130 @@
+# Urban Health API (`services/api`)
+
+Fastify 5 + Prisma 6 (PostgreSQL 16) + BullMQ/Redis. Implements `docs/CONTRACT.md`: OTP sign-in, search, slots,
+bookings and their state machines, Razorpay payments with a balanced ledger, refunds, weekly settlements, partner
+onboarding, desk / doctor / lab / admin consoles, notifications (outbox), and a Claude support bot.
+
+State machines and money maths come from `packages/shared` (`states.ts`, `money.ts`); request/response zod
+schemas live in `packages/shared/src/api.ts` so the apps can import them too. The production build bundles the
+shared code (tsup), so `dist/` runs on its own.
+
+## Setup
+
+```bash
+bash ../../infra/dev-db.sh        # Postgres on :54329 (dbs uh, uh_test) and Redis on :63790 — or use infra/docker-compose.yml
+cp .env.example .env              # defaults work locally: OTP_MODE=test, PAYMENTS_MODE=test, STORAGE=local
+npm install                       # also runs prisma generate
+npm run migrate                   # prisma migrate deploy
+npm run seed                      # WIPES app tables, then loads the demo data set and prints logins
+npm run dev                       # http://localhost:4000, OpenAPI UI at /docs
+npm run worker                    # BullMQ jobs (or set RUN_JOBS_IN_API=true)
+```
+
+| Script | What it does |
+|---|---|
+| `dev` / `dev:worker` | tsx watch for the API / the job worker |
+| `build` / `start` / `worker` | tsup bundle to `dist/`; run the API / the worker from it |
+| `test` | Vitest against real Postgres (`uh_test`, wiped per test) + the shared package's unit tests |
+| `typecheck` / `lint` | `tsc --noEmit` for the API and the shared package |
+| `migrate` | `prisma migrate deploy` |
+| `seed` | demo data (§11). Refuses to run with `NODE_ENV=production` |
+| `openapi` | writes `openapi.json` (same spec as `/docs/json`) for the frontend lanes |
+
+## Demo logins (after `npm run seed`)
+
+`OTP_MODE=test`: nothing is sent and the code is always **123456**.
+`POST /v1/auth/otp/send {"target":"+919876500001","channel":"whatsapp"}` → `POST /v1/auth/otp/verify {"challengeId","code":"123456"}`.
+
+| Role | Phone | Who |
+|---|---|---|
+| customer | +919876500001 | Ravi Kumar, Kochi (mother + daughter) |
+| customer | +919876500003 | Arjun Iyer, Bengaluru |
+| hospital_admin | +919100000001 | Periyar Health Hospital, Kochi |
+| front_desk | +919100000002 | Periyar Health Hospital |
+| doctor | +919100000003 | Dr. Anjali Menon |
+| dietitian | +919100000004 | Sreeja Mohan |
+| hospital_admin | +919200000001 | Jayanagar Family Clinic, Bengaluru |
+| lab_staff | +919300000002 | Malabar Diagnostics, Kochi |
+| collector | +919300000003 | Biju Joseph |
+| uh_ops / uh_support / uh_finance / uh_super | +919000000002 / …03 / …04 / …01 | Urban Health team |
+
+## Environment
+
+See `.env.example`. Everything external sits behind an interface with a live and a fake implementation:
+
+| Concern | Env | Fake (default) | Live |
+|---|---|---|---|
+| OTP + notifications | `OTP_MODE`, `NOTIFY_MODE` | in-memory, code 123456 | WhatsApp Cloud API + SMTP + Expo push |
+| Payments | `PAYMENTS_MODE` | fake gateway; `POST /v1/payments/test/complete {bookingId, outcome}` signs and replays a webhook | Razorpay (orders, refunds, Route transfers) |
+| Files | `STORAGE` | `./storage`, HMAC-signed 5-minute URLs served at `/v1/files/*` | S3 (`S3_BUCKET`, presigned URLs) |
+| Support bot | `SUPPORT_BOT` / `ANTHROPIC_API_KEY` | rule-based bot | Claude via `@anthropic-ai/sdk`, model `SUPPORT_MODEL` |
+| Video | `VIDEO_PROVIDER` | signed room tokens | add a provider behind `src/adapters/video.ts` |
+
+`loadConfig` refuses to start with `OTP_MODE=live` or `PAYMENTS_MODE=live` without their secrets, and in production
+without `JWT_SECRET`.
+
+### Switching OTP to live WhatsApp + Gmail SMTP
+
+1. **WhatsApp (Meta Cloud API).** In Meta Business Manager create a WhatsApp app, add the business phone number and
+   note its *Phone number ID*. Create a permanent System User token with `whatsapp_business_messaging`.
+   Create an **Authentication** template named `uh_otp` (language `en`) with a copy-code button; the API sends the
+   code as the body parameter and as the button parameter. Also approve the notification templates listed in
+   `src/notify/templates.ts` (`uh_booking_confirmed`, `uh_reminder_24h`, …) with the same parameter order.
+   Set `WA_PHONE_NUMBER_ID`, `WA_TOKEN` (and `WA_API_VERSION` if needed).
+2. **Gmail / Google Workspace SMTP.** Turn on 2-step verification for the sending account, create an *App password*,
+   then set `SMTP_URL=smtps://you%40yourdomain.in:APP_PASSWORD@smtp.gmail.com:465` (URL-encode `@` as `%40`) and
+   `MAIL_FROM="Urban Health <no-reply@yourdomain.in>"`. Any SMTP provider works the same way.
+   Locally you can point `SMTP_URL=smtp://127.0.0.1:1025` at mailpit from `infra/docker-compose.yml`.
+3. Set `OTP_MODE=live` (and `NOTIFY_MODE=live` if it differs). If WhatsApp fails the API answers
+   `502 channel_failed`, and the app offers "Get code by email" (`channel: "email"`, with `email` when the target is a phone).
+
+### Razorpay live
+
+Set `PAYMENTS_MODE=live`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, and point a webhook at
+`POST /v1/payments/razorpay/webhook` for `payment.captured`, `payment.failed`, `order.paid` and `refund.processed`.
+Each hospital needs a Route linked account id (`acc_…`) in onboarding step 5 (`bankAccountRef`; raw account numbers are never stored).
+
+## How it fits together
+
+- `src/app.ts` — plugins (helmet, CORS allow-list, JWT, rate limits 100/min per user and 20/min per IP on `/auth/*`,
+  swagger), error shape `{ error: { code, message, field? } }`, `Idempotency-Key` replay (24 h), request ids, and an
+  audit row for every staff/admin write.
+- `src/services/transition.ts` — the only way a booking changes status: checks the shared table, writes a
+  `BookingEvent`, and runs side effects (notifications, refunds, ledger, transfer release) in the same transaction;
+  gateway calls run after commit. `uh_*` force moves need a reason and are audited.
+- `src/services/bookings.ts` — quote / create / reschedule. Creation takes `pg_advisory_xact_lock` on the slot key,
+  re-counts capacity, and a partial unique index (`Booking_exclusive_slot_uq`) backs `perSlot = 1`.
+- `src/services/slots.ts` — slots are generated (Schedule − Leave − booked) and cached in Redis for 60 s with a
+  per-provider version key that is bumped on every change.
+- `src/services/ledger.ts` — three books (`partner`, `platform`, `tax`). For every booking the entries sum to
+  captured − refunded. Settlements (`src/services/settlements.ts`) sum unsettled partner entries of bookings released
+  (completed, report ready, cancelled, no-show) before the period end; late refunds roll into the next week.
+- `src/services/search.ts` — `pg_trgm` + generated `tsvector` columns (raw SQL migration); ranking is text rank →
+  Haversine distance → next free slot → rating.
+- `src/jobs/index.ts` — every §8 job is a plain function of `now` (tests call them directly); `src/worker.ts` schedules them with BullMQ.
+- `src/notify/` — templates and the transactional outbox (WhatsApp / email / push with retries); every message is
+  also an in-app `Notification` row.
+
+## Tests
+
+```bash
+bash ../../infra/dev-db.sh   # needs the uh_test database and Redis db 1
+npm test
+```
+
+Tests use real Postgres (`uh_test`, migrated in global setup, truncated before each test) and Redis db 1. They
+cover every route's happy path plus role and cross-hospital checks (including an OpenAPI-driven matrix that calls
+every route anonymously, as a customer and as hospital staff), every state-machine edge through the API, refund
+windows and role caps, OTP limits / expiry / attempts, webhook signatures, 20 parallel bookings on one slot, ledger
+balance and settlement totals. Override the targets with `TEST_DATABASE_URL` / `TEST_REDIS_URL`.
+
+## Notes and known gaps
+
+- `prisma migrate dev` will try to drop the raw-SQL search indexes and generated columns (Prisma cannot model them).
+  Write new migrations with `prisma migrate diff … --script` and remove those lines, or edit the generated SQL.
+- Seed diet videos use placeholder YouTube ids; replace them in the admin CMS.
+- The video provider is a stub that issues signed room tokens; plug a real one (Daily, 100ms, Agora) into `VideoProvider`.
+- `RazorpayGateway.payout` uses a direct Route transfer for the weekly net; confirm the exact payout flow with Razorpay
+  and the CA (TDS rate is a setting, `tds_bps`).
+- Cancellation windows use the constants in `packages/shared/src/money.ts`; the matching settings are shown in
+  `/admin/settings` but changing them does not change `refundFor` yet.

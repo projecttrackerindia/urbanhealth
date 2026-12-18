@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2023"],
+    "types": ["node"],
+    "strict": true,
+    "noUncheckedIndexedAccess": false,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": false,
+    "baseUrl": ".",
+    "paths": { "@uh/shared": ["../../packages/shared/src/index.ts"], "@uh/shared/*": ["../../packages/shared/src/*"] }
+  },
+  "include": ["src", "test", "prisma/seed.ts", "scripts", "vitest.config.ts", "tsup.config.ts", "../../packages/shared/src"]
+}
