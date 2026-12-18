@@ -8,6 +8,7 @@ export default defineConfig({
     fileParallelism: false,
     sequence: { concurrent: false },
     globalSetup: ['./global-setup.ts'],
+    setupFiles: ['./setup-reset.ts'],
     reporters: ['default', 'json'],
     outputFile: { json: '../.results/api.json' },
   },

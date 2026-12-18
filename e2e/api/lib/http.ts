@@ -25,6 +25,7 @@ export async function call<T = any>(method: string, p: string, o: ReqOpts = {}):
   // applies per test client rather than to the whole suite. Pass headers['X-Forwarded-For'] to pin one.
   if (p.startsWith('/auth/') && !headers['X-Forwarded-For'] && process.env.E2E_SAME_IP !== '1') headers['X-Forwarded-For'] = fakeIp();
   if (method !== 'GET' && o.idem !== false) headers['Idempotency-Key'] = o.idem ?? randomUUID();
+  const noReset = headers['x-e2e-noreset'] === '1'; delete headers['x-e2e-noreset'];
   let body: string | undefined;
   if (o.body !== undefined) { headers['Content-Type'] = 'application/json'; body = JSON.stringify(o.body); }
   const url = (p.startsWith('http') ? p : p.startsWith('/__root') ? ROOT + p.slice(7) : API_URL + p) + qs(o.query);
@@ -42,6 +43,12 @@ export async function call<T = any>(method: string, p: string, o: ReqOpts = {}):
       const ra = Number(res.headers.get('retry-after') ?? '30');
       await new Promise((r) => setTimeout(r, Math.min(65, Math.max(1, ra)) * 1000));
       continue;
+    }
+    // OTP counters (5/hour/number, 30/hour/IP, 30 s resend) would block a suite that signs in hundreds of times:
+    // in test mode, clear them via the test hook and retry once.
+    if (res.status === 429 && attempt < 2 && !noReset && p === '/auth/otp/send' && /otp_limit|resend_too_soon/.test(text)) {
+      const rr = await fetch(API_URL + '/test/reset-rate-limits', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).catch(() => null);
+      if (rr && rr.status < 300) continue;
     }
     let parsed: any = text;
     try { parsed = text ? JSON.parse(text) : null; } catch { /* csv / html */ }

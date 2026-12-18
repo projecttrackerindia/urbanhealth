@@ -25,6 +25,18 @@ describe('non-functionals (§11)', () => {
     expect(expo.headers['access-control-allow-origin']).toBe('http://localhost:8081');
   });
 
+  it('CORS preflight allows PATCH/PUT/DELETE with our headers from allowed origins', async () => {
+    const app = await getApp();
+    for (const method of ['PATCH', 'PUT', 'DELETE']) {
+      const r = await app.inject({ method: 'OPTIONS', url: '/v1/me', headers: { origin: 'http://localhost:5173', 'access-control-request-method': method, 'access-control-request-headers': 'content-type,authorization,idempotency-key' } });
+      expect(r.statusCode).toBe(204);
+      expect(String(r.headers['access-control-allow-methods'])).toContain(method);
+      expect(String(r.headers['access-control-allow-headers']).toLowerCase()).toContain('idempotency-key');
+    }
+    const bad = await app.inject({ method: 'OPTIONS', url: '/v1/me', headers: { origin: 'https://evil.example', 'access-control-request-method': 'DELETE' } });
+    expect(bad.headers['access-control-allow-origin']).toBeUndefined();
+  });
+
   it('error shape everywhere: unknown route, bad JSON, validation with field', async () => {
     const app = await getApp();
     expect((await app.inject({ method: 'GET', url: '/v1/nope' })).json()).toMatchObject({ error: { code: 'not_found' } });

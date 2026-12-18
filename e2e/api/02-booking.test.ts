@@ -125,7 +125,7 @@ describe('3. Clinic booking', () => {
     const pos = (k: string) => l.ledger.filter((e: any) => e.kind === k && e.amountPaise > 0).reduce((s: number, e: any) => s + e.amountPaise, 0);
     expect(pos('commission'), 'commission 10 %').toBe(split.commission);
     expect(pos('gst_on_commission'), 'GST 18 % on commission').toBe(split.gstOnCommission);
-    expect(pos('tds'), 'TDS 0.1 %').toBe(split.tds);
+    // TDS (194-O) is booked at settlement time, not at capture (services/api/src/services/settlements.ts); S110 checks it.
     expect(pos('tcs'), 'TCS 0 for exempt healthcare').toBe(0);
     const events = l.events.map((e: any) => e.to);
     expect(events).toEqual(expect.arrayContaining(['confirmed', 'checked_in', 'with_doctor', 'completed']));
@@ -193,6 +193,8 @@ describe('4. Video consult', () => {
     try {
       await setClock(new Date(new Date(slot.startsAt).getTime() - 5 * MIN));
       await runJob('reminders');
+      ok(await c.get(`/bookings/${booking.id}/video-token`), 'patient joins the waiting room at T-5');
+      expect((await getBooking(c, booking.id)).status).toBe('waiting_room');
       await setClock(new Date(new Date(slot.startsAt).getTime() + 16 * MIN));
       await runJob('video-doctor-late');
       const b = await getBooking(c, booking.id);

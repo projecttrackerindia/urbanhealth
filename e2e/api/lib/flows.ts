@@ -30,12 +30,13 @@ export const statusOf = (b: any) => bookingOf(b)?.status;
 // ---------- test hooks (clock + jobs) ----------
 let hookProbe: Promise<boolean> | null = null;
 export function hooksAvailable(): Promise<boolean> {
-  if (!hookProbe) hookProbe = call('DELETE', '/test/clock').then((r) => r.status < 400).catch(() => false);
+  if (!hookProbe) hookProbe = call('GET', '/test/clock').then((r) => r.status === 200).catch(() => false);
   return hookProbe;
 }
-export async function setClock(at: Date) { ok(await call('POST', '/test/clock', { body: { at: at.toISOString() } }), 'set clock'); }
-export async function resetClock() { await call('DELETE', '/test/clock'); }
-export async function runJob(name: string) { return ok(await call('POST', `/test/jobs/${name}`, { body: {} }), `run job ${name}`); }
+export async function setClock(at: Date) { ok(await call('POST', '/test/clock', { body: { now: at.toISOString() } }), 'set clock'); }
+export async function resetClock() { await call('POST', '/test/clock', { body: { now: null } }); }
+export async function runJob(name: string) { return ok(await call('POST', `/test/jobs/${name}/run`, { body: {} }), `run job ${name}`); }
+export async function resetRateLimits() { return call('POST', '/test/reset-rate-limits', { body: {} }); }
 
 // ---------- hospitals / providers ----------
 export type Ctx = { admin: Actor; hospitalId: string };

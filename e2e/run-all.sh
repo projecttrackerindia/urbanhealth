@@ -5,7 +5,7 @@
 #   3. API scenario suites (Vitest)
 #   4. real-API UI pass
 #   5. REPORT.md; stops everything this script started.
-# Env: SKIP_MOCK=1, SKIP_REAL=1, SKIP_API_TESTS=1, SKIP_REAL_UI=1, UI_APPS=web,admin,site,mobile, KEEP_RUNNING=1
+# Env: UI_FILES='<spec paths>' (re-run a subset), RUNS=2 (passes of API+real UI), SKIP_MOCK=1, SKIP_REAL=1, SKIP_API_TESTS=1, SKIP_REAL_UI=1, UI_APPS=web,admin,site,mobile, KEEP_RUNNING=1
 set -uo pipefail
 E2E="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$E2E/.." && pwd)"
@@ -122,23 +122,29 @@ if [ "${SKIP_REAL:-0}" != "1" ]; then
     if wait_http "${API_URL%/v1}/healthz" 90; then API_OK=1; setstatus api "up at $API_URL"; else setstatus api "did not start: $(tail -c 600 "$RUN/api.log" | tr '\n' ' ')"; fi
   else setstatus api "services/api missing"; fi
 
-  # ---------------- 3. API scenarios ----------------
-  if [ "$API_OK" = "1" ] && [ "${SKIP_API_TESTS:-0}" != "1" ]; then
-    note "running API scenario suites"
-    rm -f "$RUN/tokens.json"
-    npx vitest run --config api/vitest.config.ts >"$RUN/api-tests.log" 2>&1
-    setstatus "api tests" "exit $? (log e2e/.run/api-tests.log)"
-  fi
-
-  # ---------------- 4. real UI ----------------
-  if [ "$API_OK" = "1" ] && [ "${SKIP_REAL_UI:-0}" != "1" ]; then
-    note "starting apps against the real API"
-    start_apps real
-    rm -rf "$RUN/ui-state"
-    UI_MODE=real npx playwright test --config ui/playwright.config.ts >"$RUN/ui-real.log" 2>&1
-    setstatus "ui real run" "exit $? (log e2e/.run/ui-real.log)"
-    stop_apps
-  fi
+  # ---------------- 3+4. API scenarios and real UI, RUNS times (flake check) ----------------
+  rm -f "$RUN/ui-identities.json" "$RUN/ui-identities-idx.json"
+  if [ "$API_OK" = "1" ] && [ "${SKIP_REAL_UI:-0}" != "1" ]; then note "starting apps against the real API"; start_apps real; fi
+  for n in $(seq 1 "${RUNS:-2}"); do
+    mkdir -p "$E2E/.results/run$n"
+    curl -s -X POST "$API_URL/test/reset-rate-limits" -H 'content-type: application/json' -d '{}' >/dev/null || true
+    if [ "$API_OK" = "1" ] && [ "${SKIP_API_TESTS:-0}" != "1" ]; then
+      note "pass $n: API scenario suites"
+      rm -f "$RUN/tokens.json"
+      npx vitest run --config api/vitest.config.ts >"$RUN/api-tests-$n.log" 2>&1
+      setstatus "api tests (pass $n)" "exit $? (log e2e/.run/api-tests-$n.log)"
+      cp .results/api.json ".results/run$n/api.json" 2>/dev/null || true
+    fi
+    if [ "$API_OK" = "1" ] && [ "${SKIP_REAL_UI:-0}" != "1" ]; then
+      note "pass $n: UI specs against the real API"
+      npx tsx scripts/ui-today.ts >"$RUN/ui-today-$n.log" 2>&1 || true
+      rm -rf "$RUN/ui-state"
+      UI_MODE=real npx playwright test --config ui/playwright.config.ts ${UI_FILES:-} >"$RUN/ui-real-$n.log" 2>&1
+      setstatus "ui real (pass $n)" "exit $? (log e2e/.run/ui-real-$n.log)"
+      cp .results/ui-real.json ".results/run$n/ui-real.json" 2>/dev/null || true
+    fi
+  done
+  stop_apps
 fi
 
 # ---------------- 5. report ----------------

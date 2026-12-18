@@ -59,9 +59,8 @@ export async function fillField(page: Page, label: Matcher, value: string) {
 /** Generic OTP sign-in that works for web, admin and the Expo web export. */
 export async function uiSignIn(page: Page, app: string, target: string) {
   if (MODE === 'real') {
-    // Give this browser its own client IP for /auth (API trusts X-Forwarded-For), so 5 codes/hour/IP does not block the suite.
-    const ip = `10.${1 + Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 255)}.${1 + Math.floor(Math.random() * 250)}`;
-    await page.route((u) => u.toString().startsWith(API + '/auth/'), (route) => route.continue({ headers: { ...route.request().headers(), 'x-forwarded-for': ip } }));
+    // Test mode only: clear OTP counters so repeated sign-ins of the same seeded staff number are not refused.
+    await fetch(API + '/test/reset-rate-limits', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).catch(() => null);
   }
   await page.goto(BASE[app] + SIGNIN_ROUTE[app]);
   if (app === 'mobile') {
@@ -134,17 +133,18 @@ async function ensureSignedIn(page: Page, ctx: BrowserContext, s: Screen) {
 
 // Real-API mode: the API does not set the refresh cookie over HTTP (see REPORT), so a reload loses the session.
 // Keep one signed-in page per app+role for the whole worker and move between screens with client-side navigation.
-const POOL = new Map<string, { context: BrowserContext; page: Page }>();
+const POOL = new Map<string, { context: BrowserContext; page: Page; at: number }>();
 async function pooled(browser: import('@playwright/test').Browser, s: Screen) {
   const key = `${s.app}/${s.as}`;
   let e = POOL.get(key);
-  if (e && e.page.isClosed()) { POOL.delete(key); e = undefined; }
+  // Recycle before the 15-min access token ages out, so a long-lived page never shows a stale-session error.
+  if (e && (e.page.isClosed() || Date.now() - e.at > 10 * 60_000)) { await e.context.close().catch(() => {}); POOL.delete(key); e = undefined; }
   if (!e) {
     const context = await browser.newContext({ viewport: s.viewport ?? (s.app === 'mobile' ? { width: 390, height: 844 } : { width: 1280, height: 800 }), locale: 'en-IN', timezoneId: 'Asia/Kolkata' });
     const page = await context.newPage();
     await uiSignIn(page, s.app, identity(s.app, s.as!));
     await page.waitForLoadState('networkidle').catch(() => {});
-    e = { context, page };
+    e = { context, page, at: Date.now() };
     POOL.set(key, e);
   }
   return e;
@@ -172,6 +172,7 @@ export function screenTest(id: string) {
       const usePool = MODE === 'real' && !!s.as;
       const { page, context } = usePool ? await pooled(browser, s) : { page: fixturePage, context: fixtureCtx };
       const go = (url: string) => (usePool ? spaGo(page, url).then(() => null) : page.goto(url));
+      if (usePool) { await page.keyboard.press('Escape').catch(() => {}); await page.keyboard.press('Escape').catch(() => {}); } // close dialogs left by the previous test
       const consoleErrors: string[] = [];
       // Known, already-reported dev warning (findings.json: mobile RN-only a11y props on web) is excluded so it does not mask other errors.
       const listeners: Array<[string, any]> = [];
@@ -184,12 +185,13 @@ export function screenTest(id: string) {
       test.info().annotations.push({ type: 'pooled', description: String(usePool) });
       try {
       if (!usePool) await ensureSignedIn(page, context, s);
-      const resp = await go(BASE[s.app] + (s.via?.route ?? s.route));
+      const via = (MODE === 'real' && s.viaReal) ? s.viaReal : s.via;
+      const resp = await go(BASE[s.app] + (via?.route ?? s.route));
       expect(resp?.status() ?? 200, `HTTP status of ${s.route}`).toBeLessThan(s.id.match(/P06|W99|M35/) ? 500 : 400);
       await page.waitForLoadState('networkidle').catch(() => {});
-      if (s.via) {
-        for (const f of s.via.fill ?? []) await fillField(page, f.label, f.value);
-        for (const c of Array.isArray(s.via.click) ? s.via.click : [s.via.click]) {
+      if (via) {
+        for (const f of via.fill ?? []) await fillField(page, f.label, f.value);
+        for (const c of Array.isArray(via.click) ? via.click : [via.click]) {
           await clickFirst(page, c);
           await page.waitForLoadState('networkidle').catch(() => {});
           await page.waitForTimeout(400);
@@ -229,21 +231,23 @@ export function screenTest(id: string) {
     });
 
     if (s.states && MODE === 'real') {
-      test(`${s.id} shows loading and error states`, async ({ browser }) => {
-        const { page } = await pooled(browser, s);
-        await spaGo(page, BASE[s.app] + (s.app === 'mobile' ? '/' : '/no-such-page-e2e'));
+      test(`${s.id} shows loading and error states`, async ({ page }) => {
+        // Fresh context + full reload so no cached query data hides the slow/failed request.
+        await uiSignIn(page, s.app, identity(s.app, s.as!));
+        await page.waitForLoadState('networkidle').catch(() => {});
         let fail = true;
-        await page.route((u) => u.toString().startsWith(API) && !u.toString().includes('/auth/'), async (route) => {
+        await page.route((u) => u.toString().startsWith(API) && !/\/auth\/|\/me(\?|$)|\/me\/consents|\/doctor\/me/.test(u.toString()), async (route) => {
           await new Promise((r) => setTimeout(r, 1500));
           if (fail && route.request().method() === 'GET') return route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: { code: 'internal', message: 'Simulated outage' } }) });
           return route.continue();
         });
         try {
-        await spaGo(page, BASE[s.app] + s.route);
+        await page.goto(BASE[s.app] + s.route);
         const loading = page.locator('[aria-busy=true], [role=progressbar], .skeleton, [data-testid*=skeleton], [data-testid*=loading]').or(page.getByText(/loading/i));
-        expect.soft(await loading.count(), `${s.id}: no loading indicator during a slow request`).toBeGreaterThan(0);
-        const errUi = page.getByText(/went wrong|try again|retry|couldn.t load|could not load|error/i);
-        await expect(errUi.first(), `${s.id}: no error state when API returns 500`).toBeVisible({ timeout: 12000 });
+        await expect.poll(async () => loading.count(), { timeout: 1400, message: `${s.id}: no loading indicator during a slow request` }).toBeGreaterThan(0).catch((e) => expect.soft(0, String(e.message).split('\n')[0]).toBeGreaterThan(0));
+        const errUi = page.getByText(/went wrong|try again|retry|couldn.t load|could not load|didn.t load|error/i);
+        // React Query retries a failed GET a few times before giving up; with the 1.5 s delay that can take ~20 s.
+        expect(await visibleAny(page, /went wrong|try again|retry|couldn.t load|could not load|didn.t load/i, 35000), `${s.id}: no error state when API returns 500`).toBe(true);
         await page.screenshot({ path: path.join(SHOTS, s.app, `${s.id}-error.png`), fullPage: true }).catch(() => {});
         fail = false;
         const retry = page.getByRole('button', { name: /try again|retry/i });

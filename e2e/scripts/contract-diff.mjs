@@ -10,7 +10,18 @@ const walk = (d) => (fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true 
 const api = new Set();
 for (const f of walk(path.join(root, 'services/api/src')).filter((f) => f.endsWith('.ts'))) {
   const s = fs.readFileSync(f, 'utf8');
-  for (const m of s.matchAll(/app\.(get|post|put|patch|delete)\(\s*['"`]([^'"`]+)['"`]/g)) api.add(`${m[1].toUpperCase()} ${norm(m[2])}`);
+  for (const m of s.matchAll(/app\.(get|post|put|patch|delete)\(\s*['"`]([^'"`]+)['"`]/g)) {
+    const method = m[1].toUpperCase();
+    const tpl = m[2].match(/\$\{(\w+)\}/);
+    // Routes registered in a loop: for (const x of ['a','b']) / for (const [x, y] of [['a','b'], ...]) app.post(`/p/${x}`)
+    const before = s.slice(Math.max(0, m.index - 600), m.index);
+    const loop = tpl && [...before.matchAll(/for \(const (\[?\s*\w+[^\]]*\]?) of (\[[\s\S]*?\]) as const\)/g)].pop();
+    if (tpl && loop) {
+      const destructured = loop[1].trim().startsWith('[');
+      const vals = destructured ? [...loop[2].matchAll(/\[\s*'([^']+)'/g)].map((x) => x[1]) : [...loop[2].matchAll(/'([^']+)'/g)].map((x) => x[1]);
+      for (const v of vals) api.add(`${method} ${norm(m[2].replace(tpl[0], v))}`);
+    } else api.add(`${method} ${norm(m[2])}`);
+  }
 }
 function norm(p) {
   return p.replace(/\?.*$/, '').replace(/\$\{[^}]+\}/g, ':p').replace(/:[A-Za-z_]+/g, ':p').replace(/\/+$/, '') || '/';

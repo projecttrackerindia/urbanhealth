@@ -97,7 +97,7 @@ describe('10. Cross-hospital and role isolation', () => {
   test('S96 admin sub-role gates', async () => {
     const sup = await as('support'); const fin = await as('finance'); const ops = await as('ops'); const su = await as('super');
     denied(await sup.post('/admin/settlements/run', {}), [403], undefined, 'support runs settlement');
-    denied(await fin.patch(`/admin/partners/${h1.hospitalId}`, { action: 'go_live' }), [403], undefined, 'finance go-live');
+    denied(await fin.patch(`/admin/partners/${h1.hospitalId}`, { action: 'go_live', reason: 'E2E role check' }), [403], undefined, 'finance go-live');
     for (const a of [sup, fin, ops]) { denied(await a.get('/admin/users'), [403]); denied(await a.get('/admin/settings'), [403]); }
     ok(await su.get('/admin/users')); ok(await su.get('/admin/settings'));
   });

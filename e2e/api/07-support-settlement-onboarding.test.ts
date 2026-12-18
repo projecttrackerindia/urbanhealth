@@ -169,12 +169,12 @@ describe('13. Partner onboarding', () => {
     // S123: support cannot review documents
     denied(await (await as('support')).post(`/admin/partners/${hid}/documents/${dl[0].id}`, { status: 'verified' }), [403]);
     // S121: go live blocked while documents are unverified
-    denied(await ops.patch(`/admin/partners/${hid}`, { action: 'go_live' }), [409, 422]);
+    denied(await ops.patch(`/admin/partners/${hid}`, { action: 'go_live', reason: 'E2E early go-live' }), [409, 422]);
     ok(await ops.post(`/admin/partners/${hid}/documents/${dl[0].id}`, { status: 'rejected', note: 'Blurred copy' }), 'reject one');
     expect(JSON.stringify(ok(await owner.get('/hospital/documents')))).toContain('Blurred copy');
     for (const d of dl) ok(await ops.post(`/admin/partners/${hid}/documents/${d.id}`, { status: 'verified' }), `verify ${d.kind}`);
-    ok(await (await as('finance')).patch(`/admin/partners/${hid}`, { commissionBps: 1200 }), 'finance sets commission');
-    ok(await ops.patch(`/admin/partners/${hid}`, { action: 'go_live' }), 'go live');
+    ok(await (await as('finance')).patch(`/admin/partners/${hid}`, { commissionBps: 1200, reason: 'Negotiated rate' }), 'finance sets commission');
+    ok(await ops.patch(`/admin/partners/${hid}`, { action: 'go_live', reason: 'All checks passed' }), 'go live');
     expect(pick(ok(await ops.get(`/admin/partners/${hid}`)), 'status', 'hospital.status', 'partner.status')).toBe('live');
     const s1 = ok(await call('GET', '/search', { query: { q: 'Eetwoe', type: 'doctor' } }));
     expect(JSON.stringify(s1), 'provider of a live partner is searchable').toContain(pid);

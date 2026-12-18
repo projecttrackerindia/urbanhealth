@@ -49,6 +49,10 @@ export async function buildApp(opts: { deps?: Deps; logger?: boolean } = {}): Pr
   await app.register(helmet, { contentSecurityPolicy: false });
   await app.register(cors, {
     credentials: true,
+    // Browsers preflight PATCH/PUT/DELETE; without this list only GET/HEAD/POST are allowed.
+    methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key', 'X-Client', 'X-Request-Id'],
+    maxAge: 600,
     origin: (origin, cb) => {
       if (!origin) return cb(null, true);
       const ok = c.corsOrigins.some((o) => (o.endsWith('://') ? origin.startsWith(o) : origin === o)) || /^exp:\/\//.test(origin) || /^http:\/\/(localhost|127\.0\.0\.1):(8081|19000|19006)$/.test(origin);

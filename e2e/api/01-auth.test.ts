@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { Actor, call, challengeOf, errCode, items, randomEmail, randomPhone, sendOtp, signIn, verifyOtp } from './lib/http';
-import { as, denied, fx, hooksAvailable, ok, resetClock, setClock, MIN } from './lib/flows';
+import { as, denied, fx, hooksAvailable, ok, resetClock, resetRateLimits, setClock, MIN } from './lib/flows';
 
 describe('1. Sign-in and accounts', () => {
   test('S01 new customer signs in with WhatsApp OTP', async () => {
@@ -66,16 +66,30 @@ describe('1. Sign-in and accounts', () => {
   test('S06 resend within 30 s refused; max 5 sends per hour per number', async () => {
     const phone = randomPhone();
     ok(await sendOtp(phone, 'whatsapp'));
-    const again = await sendOtp(phone, 'whatsapp');
+    const again = await call('POST', '/auth/otp/send', { body: { target: phone, channel: 'whatsapp' }, headers: { 'x-e2e-noreset': '1' } });
     expect(again.status, 'resend inside 30 s').toBe(429);
+    expect(errCode(again)).toBe('resend_too_soon');
   });
 
-  test('S06b sixth code from one IP within an hour is refused (per-IP limit)', async () => {
-    const ip = '10.250.250.' + (1 + Math.floor(Math.random() * 250));
+  test('S06c sixth code to one number within an hour is refused', async () => {
+    const phone = randomPhone();
     const codes: number[] = [];
-    for (let i = 0; i < 6; i++) codes.push((await call('POST', '/auth/otp/send', { body: { target: randomPhone(), channel: 'whatsapp' }, headers: { 'X-Forwarded-For': ip } })).status);
+    for (let i = 0; i < 6; i++) {
+      if (i) await setClock(new Date(Date.now() + i * 31_000)); // step past the 30 s resend window
+      codes.push((await call('POST', '/auth/otp/send', { body: { target: phone, channel: 'whatsapp' }, headers: { 'x-e2e-noreset': '1' } })).status);
+    }
+    await resetClock();
     expect(codes.slice(0, 5).every((c) => c === 200), codes.join(',')).toBe(true);
     expect(codes[5]).toBe(429);
+  });
+
+  test('S06b 31st code from one IP within an hour is refused (per-IP limit 30)', async () => {
+    await resetRateLimits();
+    const codes: number[] = [];
+    for (let i = 0; i < 31; i++) codes.push((await call('POST', '/auth/otp/send', { body: { target: randomPhone(), channel: 'whatsapp' }, headers: { 'x-e2e-noreset': '1' } })).status);
+    await resetRateLimits();
+    expect(codes.slice(0, 30).every((c) => c === 200), codes.join(',')).toBe(true);
+    expect(codes[30]).toBe(429);
   });
 
   test('S07 ⏱ code expires after 5 minutes', async (ctx) => {

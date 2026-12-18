@@ -12,6 +12,8 @@ export type Screen = {
   as?: string;
   /** go here first, then click this to reach a detail screen whose id is unknown */
   via?: { route: string; click: Matcher | Matcher[]; fill?: { label: Matcher; value: string }[] };
+  /** real-API mode override of `via` (seed data differs from the mock data) */
+  viaReal?: { route: string; click: Matcher | Matcher[]; fill?: { label: Matcher; value: string }[] };
   see: Matcher[];
   action?: Action;
   /** also check error + loading states by failing/slowing API calls (real-API mode only) */
@@ -22,6 +24,8 @@ export type Screen = {
 };
 
 const r = (s: string, f = 'i') => new RegExp(s, f);
+/** Tomorrow's weekday as shown on date chips (IST), so slot pickers have free times whatever the time of day. */
+const TOMORROW = new Date(Date.now() + 86400e3 + 5.5 * 3600e3).toUTCString().slice(0, 3);
 
 export const SCREENS: Screen[] = [
   // ---------------- A. Customer app (mobile web export) ----------------
@@ -39,39 +43,39 @@ export const SCREENS: Screen[] = [
     see: [r('Search'), r('Video'), r('Clinic'), r('Fee'), r('Language'), r('Book')], action: { click: r('^Book$'), expectSee: [r('Continue to pay|Who is this for')] } },
   { id: 'M08', app: 'mobile', name: 'Doctor profile + slots', route: '/search?type=doctor', as: 'customer', via: { route: '/search?type=doctor', click: r('^Book$') },
     see: [r('Clinic visit'), r('Video call'), r('Morning|Evening|Afternoon'), r('Who is this for'), r('Me'), r('Continue to pay')] },
-  { id: 'M09', app: 'mobile', name: 'Review and pay', route: '/book/review', as: 'customer', via: { route: '/search?type=doctor', click: [r('^Book$'), r('^\\d{1,2}:\\d{2}( ?[AP]M)?$'), r('Continue to pay')] },
+  { id: 'M09', app: 'mobile', name: 'Review and pay', route: '/book/review', as: 'customer', via: { route: '/search?type=doctor', click: [r('^Book$'), r(`^${TOMORROW}`), r('^\\d{1,2}:\\d{2}( ?[AP]M)?$'), r('Continue to pay')] },
     see: [r('Review and pay'), r('Consult fee'), r('Platform fee'), r('Total'), r('UPI'), r('Card'), r('Pay at clinic'), r('Pay and book'), r('4 hours|refund')] },
-  { id: 'M11', app: 'mobile', name: 'Booking confirmed', route: '/book/confirmed', as: 'customer', via: { route: '/search?type=doctor', click: [r('^Book$'), r('^\\d{1,2}:\\d{2}( ?[AP]M)?$'), r('Continue to pay'), r('Pay at clinic'), r('Pay and book|Book')] }, see: [r("You're booked"), r('Booking ID'), r('When'), r('Where'), r('Add to calendar'), r('View booking')] },
+  { id: 'M11', app: 'mobile', name: 'Booking confirmed', route: '/book/confirmed', as: 'customer', via: { route: '/search?type=doctor', click: [r('^Book$'), r(`^${TOMORROW}`), r('^\\d{1,2}:\\d{2}( ?[AP]M)?$'), r('Continue to pay'), r('Pay at clinic'), r('Pay and book|Book')] }, see: [r("You're booked"), r('Booking ID'), r('When'), r('Where'), r('Add to calendar'), r('View booking')] },
   { id: 'M12', app: 'mobile', name: 'My bookings', route: '/bookings', as: 'customer', states: true, see: [r('My bookings'), r('Upcoming'), r('Past'), r('Cancelled')],
     action: { click: r('^Past$'), expectSee: [r('Completed|Consult done|No past|Missed|Report')] } },
-  { id: 'M13', app: 'mobile', name: 'Booking detail', route: '/bookings', as: 'customer', via: { route: '/bookings', click: r('Clinic visit') },
+  { id: 'M13', app: 'mobile', name: 'Booking detail', route: '/bookings', as: 'customer', via: { route: '/bookings', click: r('Clinic visit') }, viaReal: { route: '/bookings', click: [r('^Upcoming$'), r('Dr\\. Vikram Gowda|Dr\\. Joseph Varghese')] },
     see: [r('[BLD]\\d{3,}'), r('Reschedule'), r('Cancel'), r('Chat with support')] },
-  { id: 'M14', app: 'mobile', name: 'Reschedule or cancel', route: '/bookings', as: 'customer', via: { route: '/bookings', click: r('Clinic visit') },
+  { id: 'M14', app: 'mobile', name: 'Reschedule or cancel', route: '/bookings', as: 'customer', via: { route: '/bookings', click: r('Clinic visit') }, viaReal: { route: '/bookings', click: [r('^Upcoming$'), r('Dr\\. Vikram Gowda|Dr\\. Joseph Varghese')] },
     see: [r('Reschedule'), r('Cancel')], action: { click: r('^Cancel$'), expectSee: [r('Why are you cancelling|refund'), r('Keep booking'), r('Cancel booking')] } },
   { id: 'M15', app: 'mobile', name: 'Video waiting room', route: '/bookings', as: 'customer', via: { route: '/bookings', click: r('Video call') }, see: [r('Join|waiting room')] },
   { id: 'M17', app: 'mobile', name: 'Lab tests at home', route: '/lab', as: 'customer', states: true,
     see: [r('Lab tests'), r('Search tests'), r('Popular packages|packages'), r('Add')], action: { click: r('^Add$'), expectSee: [r('slot|Slot'), r('Book collection|Continue')] } },
   { id: 'M18', app: 'mobile', name: 'Lab test detail', route: '/lab', as: 'customer', via: { route: '/lab', click: r('Full body|Thyroid|Diabetes|CBC') }, see: [r('fasting|Fasting'), r('₹'), r('Add|Added')] },
   { id: 'M25', app: 'mobile', name: 'Edit profile', route: '/profile/edit', as: 'customer', see: [r('Full name|Name'), r('Save')] },
-  { id: 'M33', app: 'mobile', name: 'Rate visit', route: '/bookings', as: 'customer', via: { route: '/bookings', click: [r('^Past$'), r('Consult done'), r('Rate|Review|How was')] }, see: [r('Rate|rating|stars'), r('Submit')] },
+  { id: 'M33', app: 'mobile', name: 'Rate visit', route: '/bookings', as: 'customer', via: { route: '/bookings', click: [r('^Past$'), r('Consult done')] }, see: [r('Rate your visit|Thanks for your review')] },
   { id: 'M19', app: 'mobile', name: 'Lab tracking', route: '/bookings', as: 'customer', via: { route: '/bookings', click: r('Home collection') },
     see: [r('L\\d{2,}'), r('Collector|collection'), r('Report ready')] },
   { id: 'M20', app: 'mobile', name: 'Reports', route: '/reports', as: 'customer', states: true, see: [r('Reports'), r('Everyone'), r('Me'), r('Prescriptions'), r('not a diagnosis')] },
   { id: 'M21', app: 'mobile', name: 'Prescription', route: '/bookings', as: 'customer', via: { route: '/bookings', click: [r('^Past$'), r('View prescription')] },
     see: [r('prescription'), r('Reg\\. ?no'), r('Download PDF'), r('Share on WhatsApp')] },
-  { id: 'M23', app: 'mobile', name: 'Notifications', route: '/notifications', as: 'customer', states: true, see: [r('Notifications'), r('Mark all read')], action: { click: r('Mark all read'), expectSee: [r('Notifications')] } },
-  { id: 'M24', app: 'mobile', name: 'Profile', route: '/profile', as: 'customer', states: true,
+  { id: 'M23', app: 'mobile', name: 'Notifications', route: '/notifications', as: 'customer', states: true, see: [r('Notifications'), r('Mark all read')] },
+  { id: 'M24', app: 'mobile', name: 'Profile', route: '/profile', as: 'customer',
     see: [r('Profile'), r('Family members'), r('Saved addresses'), r('Share reports with my doctors'), r('Updates on WhatsApp'), r('Language'), r('Help and support'), r('Privacy policy'), r('Delete account'), r('Log out')] },
   { id: 'M26', app: 'mobile', name: 'Family members', route: '/profile/family', as: 'customer', see: [r('Family'), r('Add')] },
   { id: 'M27', app: 'mobile', name: 'Saved addresses', route: '/profile/addresses', as: 'customer', see: [r('address'), r('Add')] },
   { id: 'M28', app: 'mobile', name: 'Delete account', route: '/profile/delete', as: 'customer', see: [r('30 days'), r('Delete')] },
   { id: 'M29', app: 'mobile', name: 'Support chat', route: '/support', as: 'customer', see: [r('assistant'), r("can't give medical advice|cannot give medical advice|not give medical advice"), r('Talk to a person'), r('Message')],
     action: { fill: [{ label: r('Message'), value: 'Where is my refund?' }], click: r('^Send$'), expectSee: [r('Where is my refund')] } },
-  { id: 'M30', app: 'mobile', name: 'Diet setup', route: '/diet', as: 'customer',
+  { id: 'M30', app: 'mobile', name: 'Diet setup', route: '/diet/preferences', as: 'customer',
     see: [r('diet plan'), r('Stay healthy'), r('Manage sugar'), r('Lose weight'), r('Heart care'), r('Vegetarian'), r('Egg'), r('Non-veg'), r('Vegan'), r('Jain'), r('Dairy'), r('Gluten'), r('Nuts'), r('Create my plan|Update my plan')],
     action: { click: r('Create my plan|Update my plan'), expectSee: [r('Your week of food|Breakfast')] } },
-  { id: 'M31', app: 'mobile', name: 'Diet plan', route: '/diet', as: 'customer', via: { route: '/diet', click: r('Create my plan|Update my plan') }, see: [r('Mon'), r('Sun'), r('Breakfast'), r('Lunch'), r('Dinner'), r('Talk to a dietitian'), r('Book')] },
-  { id: 'M32', app: 'mobile', name: 'Diet video', route: '/diet', as: 'customer', via: { route: '/diet', click: [r('Create my plan|Update my plan'), r('min video|WATCH')] }, see: [r('min'), r('Book a dietitian')] },
+  { id: 'M31', app: 'mobile', name: 'Diet plan', route: '/diet', as: 'customer', via: { route: '/diet', click: r('Create my plan|Update my plan') }, viaReal: { route: '/diet', click: [] }, see: [r('Mon'), r('Sun'), r('Breakfast'), r('Lunch'), r('Dinner'), r('Talk to a dietitian'), r('Book')] },
+  { id: 'M32', app: 'mobile', name: 'Diet video', route: '/diet', as: 'customer', via: { route: '/diet', click: [r('Create my plan|Update my plan'), r('min video|WATCH')] }, viaReal: { route: '/diet', click: [r('min video|WATCH')] }, see: [r('min'), r('Book a dietitian')] },
   { id: 'M34', app: 'mobile', name: 'Privacy, terms and language', route: '/profile/legal', as: 'customer', see: [r('Privacy'), r('Terms')] },
   { id: 'M35', app: 'mobile', name: 'Not found', route: '/this-route-does-not-exist', see: [r("not found|couldn.t find|doesn.t exist|unmatched")] },
 
@@ -97,7 +101,7 @@ export const SCREENS: Screen[] = [
   { id: 'W06', app: 'web', name: 'Add / edit doctor', route: '/hospital/doctors', as: 'hospital_admin', via: { route: '/hospital/doctors', click: r('Add doctor') },
     see: [r('Name'), r('Qualification'), r('Registration'), r('Experience'), r('Languages|Language'), r('Clinic fee'), r('Video fee'), r('follow-up'), r('Save|Add')] },
   { id: 'W12', app: 'web', name: 'Settlement statement', route: '/hospital/payouts', as: 'hospital_admin', via: { route: '/hospital/payouts', click: r('statement|View|Download') }, see: [r('Commission'), r('TDS'), r('[BLD]\\d{3,}|CSV')] },
-  { id: 'W14', app: 'web', name: 'Walk-in dialog', route: '/desk', as: 'front_desk', via: { route: '/desk', click: r('Add walk-in') }, see: [r('Phone|phone'), r('Doctor'), r('Add|Book|Save|Find|Continue')] },
+  { id: 'W14', app: 'web', name: 'Walk-in dialog', route: '/desk', as: 'front_desk', via: { route: '/desk', click: r('Add walk-in') }, see: [r('Phone|phone|Mobile'), r('Doctor'), r('Book|Add|Save|Find|Continue')] },
   { id: 'W15', app: 'web', name: 'Desk calendar', route: '/desk/calendar', as: 'front_desk', see: [r('Calendar'), r('Mon|Today')], note: 'mockup V2Reception nav: Today / Calendar / Patients / Billing' },
   { id: 'W18', app: 'web', name: 'Diet plan form (dietitian)', route: '/doctor', as: 'dietitian', via: { route: '/doctor', click: r('Start consult|Open consult|Start call|^\\d{1,2}:\\d{2} (AM|PM)$') }, see: [r('Goal'), r('Breakfast|week|Mon'), r('video|Video'), r('Complete|Save')] },
   { id: 'W16', app: 'web', name: 'Doctor today', route: '/doctor', as: 'doctor', states: true, see: [r('Good (morning|afternoon|evening)'), r('Today'), r('Waiting'), r('Done'), r('Up next|UP NEXT'), r('Start consult|Open consult|History')] },

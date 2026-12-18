@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, test } from 'vitest';
 import { call, items, newCustomer, pick } from './lib/http';
 import {
   myProviderId, as, book, bookAndPay, bookingOf, denied, findSlot, getBooking, hooksAvailable, hospital, HOUR, MIN, ok, ownProvider, pay, prescription,
-  resetClock, runJob, selfPatient, setClock, statusOf, type Ctx,
+  resetClock, resetRateLimits, runJob, selfPatient, setClock, statusOf, type Ctx,
 } from './lib/flows';
 
 let h1: Ctx;
@@ -81,9 +81,29 @@ describe('8. Jobs and payments', () => {
     try {
       await setClock(new Date(new Date(booking.startsAt).getTime() - 24 * HOUR + MIN));
       await runJob('reminders');
-      await runJob('outbox');
     } finally { await resetClock(); }
     expect(JSON.stringify(ok(await c.get('/notifications')))).toMatch(/remind|tomorrow|24/i);
+  });
+
+  test('S75 ⏱ follow-up due reminder', async (ctx) => {
+    if (!(await hooksAvailable())) ctx.skip();
+    const d = await as('h1_doctor');
+    const providerId = await myProviderId(d);
+    const c = await newCustomer();
+    const s1 = await findSlot(providerId, 'clinic', 30 * MIN, 7 * 24 * HOUR);
+    const { booking } = await bookAndPay(c, { mode: 'clinic', providerId, startsAt: s1.startsAt });
+    ok(await (await as('h1_desk')).post(`/desk/bookings/${booking.id}/check-in`, {}));
+    ok(await d.post(`/doctor/bookings/${booking.id}/start`));
+    ok(await prescription(d, booking.id, 3));
+    ok(await d.post(`/doctor/bookings/${booking.id}/complete`));
+    const before = items(ok(await c.get('/notifications'))).length;
+    try {
+      await setClock(new Date(new Date(booking.startsAt).getTime() + 2 * 24 * HOUR));
+      await runJob('follow-up-due');
+    } finally { await resetClock(); }
+    const after = ok(await c.get('/notifications'));
+    expect(items(after).length, 'a follow-up-due notification').toBeGreaterThan(before);
+    expect(JSON.stringify(after)).toMatch(/follow/i);
   });
 
   test('S76 ⏱ weekly settlement job builds drafts', async (ctx) => {
@@ -124,7 +144,8 @@ describe('9. Follow-up and concurrency', () => {
   test.each([1, 3])('S82 20 parallel bookings on a perSlot=%i slot → exactly perSlot succeed', async (perSlot) => {
     const p = await ownProvider(h1, { mode: 'clinic', perSlot });
     const slot = await findSlot(p.id, 'clinic', 10 * HOUR);
-    const customers = await Promise.all(Array.from({ length: 20 }, () => newCustomer()));
+    const customers = [];
+    for (let i = 0; i < 20; i++) { if (i % 10 === 0) await resetRateLimits(); customers.push(await newCustomer()); }
     const pids = await Promise.all(customers.map((c) => selfPatient(c)));
     const res = await Promise.all(customers.map((c, i) => book(c, { mode: 'clinic', providerId: p.id, startsAt: slot.startsAt, payMode: 'at_clinic', patientId: pids[i] })));
     const okN = res.filter((r) => r.status < 300).length;

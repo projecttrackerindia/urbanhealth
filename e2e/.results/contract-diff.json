@@ -1,45 +1,13 @@
 {
- "apiRoutes": 157,
+ "apiRoutes": 171,
  "apps": {
   "web": {
    "calls": 57,
-   "missing": [
-    {
-     "method": "GET",
-     "path": "/desk/calendar",
-     "file": "apps/web/src/api/endpoints.ts",
-     "key": "GET /desk/calendar"
-    },
-    {
-     "method": "GET",
-     "path": "/desk/patients/recent",
-     "file": "apps/web/src/api/endpoints.ts",
-     "key": "GET /desk/patients/recent"
-    },
-    {
-     "method": "GET",
-     "path": "/desk/billing",
-     "file": "apps/web/src/api/endpoints.ts",
-     "key": "GET /desk/billing"
-    }
-   ]
+   "missing": []
   },
   "admin": {
    "calls": 41,
-   "missing": [
-    {
-     "method": "POST",
-     "path": "/admin/support/threads/${id}/reply",
-     "file": "apps/admin/src/api/endpoints.ts",
-     "key": "POST /admin/support/threads/:p/reply"
-    },
-    {
-     "method": "POST",
-     "path": "/admin/partners/invite",
-     "file": "apps/admin/src/api/endpoints.ts",
-     "key": "POST /admin/partners/invite"
-    }
-   ]
+   "missing": []
   },
   "mobile": {
    "calls": 43,

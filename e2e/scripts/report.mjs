@@ -39,7 +39,8 @@ function uiResults(file) {
 const agg = (sts) => (!sts?.length ? 'notrun' : sts.some((s) => s === 'failed' || s === 'timedOut') ? 'failed' : sts.every((s) => s === 'skipped') ? 'skipped' : 'passed');
 
 // ---- api ----
-const api = read('.results/api.json');
+function apiResults(file) {
+const api = read(file);
 const scen = new Map();
 const apiFileErrors = [];
 if (api) {
@@ -61,9 +62,16 @@ if (api) {
     }
   }
 }
+return { api, scen, apiFileErrors };
+}
+const runs = [1, 2, 3].filter((n) => fs.existsSync(path.join(root, `.results/run${n}`)));
+const apiRuns = runs.map((n) => apiResults(`.results/run${n}/api.json`));
+const uiRuns = runs.map((n) => uiResults(`.results/run${n}/ui-real.json`));
+const { api, scen, apiFileErrors } = apiRuns.length ? apiRuns[apiRuns.length - 1] : apiResults('.results/api.json');
 
 const mock = uiResults('.results/ui-mock.json');
-const real = uiResults('.results/ui-real.json');
+const real = uiRuns.length ? uiRuns[uiRuns.length - 1] : uiResults('.results/ui-real.json');
+const perRun = (maps, id) => maps.map((m) => icon[agg(m.get(id)?.statuses)]).join(' / ');
 const status = read('.run/status.json') ?? {};
 
 const count = (rows, get) => rows.reduce((c, r) => { const s = get(r); c[s] = (c[s] ?? 0) + 1; return c; }, {});
@@ -80,6 +88,14 @@ md += `- Screens (mock mode): ${fmt(count(screenRows, (r) => agg(mock.get(r.id)?
 md += `- Screens (real API): ${fmt(count(screenRows, (r) => agg(real.get(r.id)?.statuses)))}\n`;
 md += `- Scenarios defined: **${scenRows.length}** (SCENARIOS.md) · API tests run: ${api?.numTotalTests ?? 0} (passed ${api?.numPassedTests ?? 0}, failed ${api?.numFailedTests ?? 0}, skipped ${(api?.numPendingTests ?? 0) + (api?.numTodoTests ?? 0)})\n`;
 md += `- Scenarios: ${fmt(count(scenRows, (r) => agg(scen.get(r.id)?.statuses)))}\n`;
+apiRuns.forEach((r, i) => { md += `- Pass ${i + 1} — API tests: ${r.api?.numPassedTests ?? 0} passed, ${r.api?.numFailedTests ?? 0} failed, ${(r.api?.numPendingTests ?? 0) + (r.api?.numTodoTests ?? 0)} skipped of ${r.api?.numTotalTests ?? 0}\n`; });
+uiRuns.forEach((m, i) => { const all = [...m.values()]; const c = (st) => all.filter((x) => agg(x.statuses) === st).length; md += `- Pass ${i + 1} — real-API UI (screens + journeys): ${c('passed')} passed, ${c('failed')} failed\n`; });
+if (runs.length > 1) {
+  const flakyS = scenRows.filter((r) => new Set(apiRuns.map((x) => agg(x.scen.get(r.id)?.statuses))).size > 1).map((r) => r.id);
+  const ids = new Set(uiRuns.flatMap((m) => [...m.keys()]));
+  const flakyU = [...ids].filter((id) => new Set(uiRuns.map((m) => agg(m.get(id)?.statuses))).size > 1);
+  md += `- Flaky (differ between passes): scenarios ${flakyS.join(', ') || 'none'}; UI ${flakyU.join(', ') || 'none'}\n`;
+}
 if (apiFileErrors.length) md += `\n**API suite errors:**\n${apiFileErrors.map((e) => `- ${e}`).join('\n')}\n`;
 
 const diff = read('.results/contract-diff.json');
@@ -93,22 +109,23 @@ if (findings) {
   md += `\nRequest-shape and other findings (\`e2e/findings.json\`):\n\n| App | Sev | Where | What |\n|---|---|---|---|\n`;
   for (const f of findings.items) md += `| ${f.app} | ${f.sev} | ${clean(f.where)} | ${clean(f.what)} |\n`;
 }
-md += `\n## Screens\n\nScreenshots: \`e2e/screenshots/<app>/<ID>.png\` (mock) and \`e2e/screenshots/real/<app>/<ID>.png\`.\n\n| ID | Screen | Route | Mock | Real API | First failure |\n|---|---|---|---|---|---|\n`;
+md += `\n## Screens\n\nScreenshots: \`e2e/screenshots/<app>/<ID>.png\` (mock) and \`e2e/screenshots/real/<app>/<ID>.png\`.\n\n| ID | Screen | Route | Mock | Real API (pass 1 / 2) | First failure |\n|---|---|---|---|---|---|\n`;
 for (const r of screenRows) {
   const m = mock.get(r.id); const x = real.get(r.id);
   const err = (x?.errors?.[0] ?? m?.errors?.[0] ?? '');
-  md += `| ${r.id} | ${clean(r.name)} | ${clean(r.route)} | ${icon[agg(m?.statuses)]} | ${icon[agg(x?.statuses)]} | ${err} |\n`;
+  md += `| ${r.id} | ${clean(r.name)} | ${clean(r.route)} | ${icon[agg(m?.statuses)]} | ${uiRuns.length ? perRun(uiRuns, r.id) : icon[agg(x?.statuses)]} | ${err} |\n`;
 }
 const flowIds = [...new Set([...mock.keys(), ...real.keys()].filter((k) => k.startsWith('F-')))].sort();
 md += `\n## Cross-screen journeys (ui/flows)\n\n| Journey | Mock | Real API | First failure |\n|---|---|---|---|\n`;
 for (const id of flowIds) {
   const m = mock.get(id); const x = real.get(id);
-  md += `| ${clean((m ?? x).title)} | ${icon[agg(m?.statuses)]} | ${icon[agg(x?.statuses)]} | ${x?.errors?.[0] ?? m?.errors?.[0] ?? ''} |\n`;
+  md += `| ${clean((m ?? x).title)} | ${icon[agg(m?.statuses)]} | ${uiRuns.length ? perRun(uiRuns, id) : icon[agg(x?.statuses)]} | ${x?.errors?.[0] ?? m?.errors?.[0] ?? ''} |\n`;
 }
-md += `\n## Scenarios\n\n| ID | Scenario | Result | Tests | First failure |\n|---|---|---|---|---|\n`;
+md += `\n## Scenarios\n\n| ID | Scenario | Result (pass 1 / 2) | Tests | First failure |\n|---|---|---|---|---|\n`;
 for (const r of scenRows) {
   const s = scen.get(r.id);
-  md += `| ${r.id} | ${clean(r.name)} | ${icon[agg(s?.statuses)]} | ${s?.tests ?? 0} | ${s?.errors?.[0] ?? ''} |\n`;
+  const res = apiRuns.length ? apiRuns.map((x) => icon[agg(x.scen.get(r.id)?.statuses)]).join(' / ') : icon[agg(s?.statuses)];
+  md += `| ${r.id} | ${clean(r.name)} | ${res} | ${s?.tests ?? 0} | ${s?.errors?.[0] ?? ''} |\n`;
 }
 const failures = [...scen.entries()].flatMap(([id, s]) => s.errors.map((e) => `- **${id}** ${e}`));
 if (failures.length) md += `\n## All scenario failures\n\n${failures.join('\n')}\n`;

@@ -7,5 +7,6 @@
  "admin (real)": "up at http://localhost:5274/",
  "site (real)": "up at http://localhost:4421/",
  "mobile (real)": "up at http://localhost:8181/",
- "ui real run": "exit 1 (log e2e/.run/ui-real.log)"
+ "ui real (pass 1)": "exit 1 (log e2e/.run/ui-real-1.log)",
+ "ui real (pass 2)": "exit 1 (log e2e/.run/ui-real-2.log)"
 }

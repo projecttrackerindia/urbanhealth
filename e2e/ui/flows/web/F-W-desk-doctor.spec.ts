@@ -20,11 +20,12 @@ test('F-W1 front desk checks in the next patient (pay-at-clinic collects payment
   await page.getByText(/Arriving next/i).first().waitFor({ timeout: 10000 }).catch(() => {});
   const before = await num(page, /Waiting now/i);
   await clickFirst(page, /^Check in$/i);
-  // pay-at-clinic bookings open a collect dialog
-  if (await visibleAny(page, /collect|amount|cash|UPI/i, 2500)) {
-    await clickFirst(page, /UPI|Cash/i).catch(() => {});
-    await clickFirst(page, /Check in|Confirm|Collect/i);
-  }
+  const dlg = page.getByRole('dialog');
+  await expect(dlg, 'check-in dialog').toBeVisible({ timeout: 8000 });
+  // pay-at-clinic: pick a method and confirm the money was received before the button enables
+  const got = dlg.getByLabel(/I have received/i);
+  if (await got.count()) { await dlg.getByText(/^UPI$/).first().click().catch(() => {}); await got.check(); }
+  await dlg.getByRole('button', { name: /Collected|Check in/i }).last().click();
   await page.waitForTimeout(800);
   await shot(page, 'F-W1-desk-after-checkin');
   expect(await visibleAny(page, /token|Checked in|checked in/i), 'token / checked-in feedback').toBe(true);
@@ -37,14 +38,23 @@ test('F-W2 doctor starts a consult, writes a prescription and completes', async 
   await page.goto(BASE.web + '/doctor');
   await clickFirst(page, /Start consult|Open consult/i);
   await page.waitForLoadState('networkidle').catch(() => {});
+  // A checked-in patient: the consult page itself has "Start consult" (checked_in → with_doctor) before writing.
+  if (await page.getByRole('button', { name: /^Start consult$/i }).isVisible({ timeout: 3000 }).catch(() => false)) {
+    await page.getByRole('button', { name: /^Start consult$/i }).click();
+    await visibleAny(page, /Consult started|With doctor/i, 8000);
+  }
   await fillField(page, /Diagnosis/i, 'Viral fever');
-  await fillField(page, /Medicine|Name/i, 'Paracetamol 500 mg').catch(() => {});
-  await fillField(page, /Dose/i, '1 tablet').catch(() => {});
-  await fillField(page, /Days/i, '3').catch(() => {});
+  await fillField(page, /Medicine 1 name|^Medicine$/i, 'Paracetamol 500 mg').catch(() => {});
+  await fillField(page, /Medicine 1 dose|^Dose$/i, '1 tablet').catch(() => {});
+  await fillField(page, /Medicine 1 days|^Days$/i, '3').catch(() => {});
   await shot(page, 'F-W2-consult');
-  await clickFirst(page, /Complete|Finish|Save and complete/i);
-  if (await visibleAny(page, /Are you sure|Confirm/i, 2000)) await clickFirst(page, /Complete|Confirm|Yes/i);
-  expect(await visibleAny(page, /Completed|Done|sent to the patient|prescription saved/i, 10000), 'completion feedback').toBe(true);
+  await clickFirst(page, /Sign and send|Save prescription/i);
+  expect(await visibleAny(page, /saved|sent|signed/i, 10000), 'prescription saved feedback').toBe(true);
+  await clickFirst(page, /^Complete consult$/i);
+  const dlg = page.getByRole('dialog');
+  await expect(dlg, 'confirm dialog').toBeVisible({ timeout: 8000 });
+  await dlg.getByRole('button', { name: /^Complete$/ }).click();
+  expect(await visibleAny(page, /Consult completed/i, 10000), 'completion toast').toBe(true);
   await shot(page, 'F-W2-after-complete');
 });
 

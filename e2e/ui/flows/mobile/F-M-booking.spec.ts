@@ -16,7 +16,7 @@ test('F-M1 new customer signs in, sets up profile, books pay-at-clinic, then can
   await step('01-after-otp');
   expect(await visibleAny(page, /Tell us about you/i), 'new customer should land on ProfileSetup (M05)').toBe(true);
   await fillField(page, /Full name/i, 'Flow Tester');
-  await fillField(page, /Date of birth/i, '12/04/1990').catch(() => {});
+  await fillField(page, /Date of birth/i, '12-04-1990').catch(() => {}); // DD-MM-YYYY
   await fillField(page, /City/i, 'Kochi').catch(() => {});
   await clickFirst(page, /^Female$/i).catch(() => {});
   await clickFirst(page, /^Continue$/i);
@@ -27,6 +27,8 @@ test('F-M1 new customer signs in, sets up profile, books pay-at-clinic, then can
   await clickFirst(page, /^Book$/i);
   expect(await visibleAny(page, /Who is this for/i), 'Doctor profile (M08)').toBe(true);
   await clickFirst(page, /^Clinic visit$/i).catch(() => {});
+  const tomorrow = new Date(Date.now() + 86400e3 + 5.5 * 3600e3).toUTCString().slice(0, 3);
+  await clickFirst(page, new RegExp(`^${tomorrow}`)).catch(() => {}); // a day with free slots whatever the time
   // first enabled time chip like 10:30 / 5:00 PM
   const slot = page.getByRole('button', { name: /^\d{1,2}:\d{2}( ?[AP]M)?$/i }).first();
   await expect(slot, 'at least one slot button').toBeVisible({ timeout: 10000 });
