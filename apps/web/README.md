@@ -38,7 +38,7 @@ To try a failed WhatsApp send, use `+91 98110 00005` with WhatsApp. Mock data is
 src/
   api/        http.ts (base URL, in-memory access token, refresh via httpOnly cookie, Idempotency-Key, mock switch)
               endpoints.ts (one typed function per CONTRACT §7 route) · types.ts
-  mock/       db.ts (seed: 4 hospitals, 14 providers, 25 lab tests, ~170 bookings in every state, settlements)
+  mock/       db.ts (seed: 4 hospitals, 14 providers, 25 lab tests, ~145 bookings across every state, settlements)
               server.ts (route handlers; every state change goes through the shared canTransition())
   components/ ui.tsx (Button, Chip/StatusChip, Field, Dialog, ConfirmDialog, skeletons, empty/error), DataTable (TanStack Table, sticky header, sort), toast, bookings widgets
   layout/     Shell (navy sidebar, mobile top bar), guards (RequireRole → /signin or 403)
