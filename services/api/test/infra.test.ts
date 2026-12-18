@@ -28,10 +28,12 @@ describe('non-functionals (§11)', () => {
   it('CORS preflight allows PATCH/PUT/DELETE with our headers from allowed origins', async () => {
     const app = await getApp();
     for (const method of ['PATCH', 'PUT', 'DELETE']) {
-      const r = await app.inject({ method: 'OPTIONS', url: '/v1/me', headers: { origin: 'http://localhost:5173', 'access-control-request-method': method, 'access-control-request-headers': 'content-type,authorization,idempotency-key' } });
+      for (const origin of ['http://localhost:5173', 'http://localhost:5174']) {
+      const r = await app.inject({ method: 'OPTIONS', url: '/v1/me', headers: { origin, 'access-control-request-method': method, 'access-control-request-headers': 'content-type,authorization,idempotency-key' } });
       expect(r.statusCode).toBe(204);
       expect(String(r.headers['access-control-allow-methods'])).toContain(method);
       expect(String(r.headers['access-control-allow-headers']).toLowerCase()).toContain('idempotency-key');
+      }
     }
     const bad = await app.inject({ method: 'OPTIONS', url: '/v1/me', headers: { origin: 'https://evil.example', 'access-control-request-method': 'DELETE' } });
     expect(bad.headers['access-control-allow-origin']).toBeUndefined();

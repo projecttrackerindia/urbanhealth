@@ -52,11 +52,11 @@ export function CardSkeleton({ lines = 4 }: { lines?: number }) {
   );
 }
 
-export function Empty({ title, body, action }: { title: string; body?: ReactNode; action?: ReactNode }) {
+export function Empty({ title, body, action, heading }: { title: string; body?: ReactNode; action?: ReactNode; heading?: 1 }) {
   return (
     <div className="state">
       <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="8" width="32" height="24" rx="8" fill="#E4ECFF" /><path d="M12 20h16" stroke="#2460FF" strokeWidth="3" strokeLinecap="round" /></svg>
-      <div className="title">{title}</div>
+      {heading === 1 ? <h1 className="title" style={{ fontSize: 20 }}>{title}</h1> : <div className="title">{title}</div>}
       {body && <div className="body">{body}</div>}
       {action}
     </div>

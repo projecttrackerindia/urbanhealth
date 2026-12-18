@@ -24,7 +24,7 @@ const Audit = lazy(() => named(import('@/pages/Audit'), 'Audit'));
 
 function Guard({ cap, children }: { cap: Capability; children: ReactNode }) {
   const { can } = useAuth();
-  if (!can(cap)) return <Card><Empty title={S.forbidden.title} body={S.forbidden.body} action={<Link className="btn sm" to="/">Go to live operations</Link>} /></Card>;
+  if (!can(cap)) return <Card><Empty heading={1} title={S.forbidden.title} body={S.forbidden.body} action={<Link className="btn sm" to="/">Go to live operations</Link>} /></Card>;
   return <Suspense fallback={<div className="col" role="status" aria-label="Loading"><Skeleton h={28} w="30%" /><Skeleton h={200} /></div>}>{children}</Suspense>;
 }
 
@@ -54,7 +54,7 @@ export function App() {
         <Route path="users" element={<Guard cap="users.manage"><Users /></Guard>} />
         <Route path="settings" element={<Guard cap="settings.view"><Settings /></Guard>} />
         <Route path="audit" element={<Guard cap="audit.view"><Audit /></Guard>} />
-        <Route path="*" element={<Card><Empty title={S.notFound.title} body={S.notFound.body} action={<Link className="btn sm" to="/">Go to live operations</Link>} /></Card>} />
+        <Route path="*" element={<Card><Empty heading={1} title={S.notFound.title} body={S.notFound.body} action={<Link className="btn sm" to="/">Go to live operations</Link>} /></Card>} />
       </Route>
     </Routes>
   );

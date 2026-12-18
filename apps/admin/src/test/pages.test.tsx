@@ -28,6 +28,7 @@ describe('every screen renders with data for a super admin', () => {
       // wait for data: no skeletons left, no error state
       await waitFor(() => expect(screen.queryAllByRole('status', { name: 'Loading' })).toHaveLength(0));
       expect(screen.queryByText(/Could not load this/)).not.toBeInTheDocument();
+      expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     });
   }
 
@@ -65,7 +66,8 @@ describe('role-based navigation', () => {
 
   it('a page outside the role shows a not-available message', async () => {
     renderApp('/settlements', 'support');
-    expect(await screen.findByText('Not available for your role')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Not available for your role' })).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
 
   it('ops cannot approve settlements or edit commission', async () => {

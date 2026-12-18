@@ -11,7 +11,7 @@ const Env = z.object({
   DATABASE_URL: z.string().min(1),
   REDIS_URL: z.string().optional(),
   PUBLIC_BASE_URL: z.string().default('http://localhost:4000'),
-  CORS_ORIGINS: z.string().default('http://localhost:5173,http://localhost:8081,http://localhost:19006,exp://'),
+  CORS_ORIGINS: z.string().default('http://localhost:5173,http://localhost:5174,http://localhost:4321,http://localhost:8081,http://localhost:19006,exp://'),
 
   JWT_SECRET: z.string().min(16).default('dev-only-secret-change-me-please'),
   OTP_PEPPER: z.string().default('dev-pepper'),
