@@ -4,19 +4,19 @@
  * every status, 20 diet videos and a settled week. Bookings go through the real services with a shifted clock, so
  * ledger, refunds, events and settlements are exactly what production would write.
  *
- * WARNING: wipes all app tables first. Refuses to run with NODE_ENV=production.
+ * WARNING: wipes all app tables first (except with --today, which only adds). Refuses to run with NODE_ENV=production.
  */
 import { loadConfig } from '../src/config.js';
 import { createDeps, setDeps } from '../src/deps.js';
 import { prisma } from '../src/db.js';
 import { clock } from '../src/lib/clock.js';
-import { addDays, istDate, istToUtc, istWeekday } from '../src/lib/time.js';
+import { addDays, istDate, istToUtc, istWeekday, istTimeLabel } from '../src/lib/time.js';
 import { withTx } from '../src/lib/effects.js';
 import type { Actor } from '../src/lib/auth.js';
 import { createBooking, onPaymentCaptured, reschedule } from '../src/services/bookings.js';
 import { transition } from '../src/services/transition.js';
 import { recordPaidAtClinic } from '../src/services/ledger.js';
-import { providerSlots, labSlots } from '../src/services/slots.js';
+import { providerSlots, labSlots, invalidateSlots } from '../src/services/slots.js';
 import { refreshHospitalSearch } from '../src/services/search.js';
 import { runSettlements, previousWeek, approveSettlement, paySettlement } from '../src/services/settlements.js';
 import { textPdf } from '../src/lib/pdf.js';
@@ -471,6 +471,145 @@ async function main() {
   console.log('\nNote: the 20 diet videos use PLACEHOLDxx YouTube ids (not real videos). Replace them in /admin/diet/videos.');
 }
 
-main()
+/**
+ * `npm run seed -- --today [--now=ISO]`: ADDITIVE (no wipe). Adds actionable work for later today for every role,
+ * relative to "now": --now, else SEED_NOW, else the API's test clock (SEED_API_URL, default http://localhost:4000), else
+ * the real time. If today's hours are already over, today's schedule / lab hours are extended so slots exist.
+ */
+async function resolveNow(): Promise<Date> {
+  const arg = process.argv.find((a) => a.startsWith('--now='))?.slice(6) ?? process.env.SEED_NOW;
+  if (arg) { const t = new Date(arg); if (!Number.isNaN(t.getTime())) return t; throw new Error(`Bad --now ${arg}`); }
+  try {
+    const r = await fetch(`${process.env.SEED_API_URL ?? 'http://localhost:4000'}/v1/test/clock`, { signal: AbortSignal.timeout(1500) });
+    if (r.ok) { const j = (await r.json()) as { now?: string }; if (j.now) return new Date(j.now); }
+  } catch { /* API not running or not in test mode */ }
+  return new Date();
+}
+
+async function todayMain() {
+  const now = await resolveNow();
+  const realOffset = now.getTime() - Date.now();
+  const at = (ms: number) => { clock.set(new Date(Date.now() + realOffset + ms)); };
+  at(0);
+  const today = istDate(now);
+  const wd = istWeekday(today);
+  const user = async (phone: string) => {
+    const u = await prisma.user.findUnique({ where: { phone } });
+    if (!u) throw new Error(`Base seed missing (${phone}). Run \`npm run seed\` first, then \`npm run seed -- --today\`.`);
+    return u;
+  };
+  const [kDoc, kDiet, bDoc, labS, coll, c0, c1, c2, c3, c4] = await Promise.all(['+919100000003', '+919100000004', '+919200000003', '+919300000002', '+919300000003', '+919876500001', '+919876500002', '+919876500003', '+919876500004', '+919876500005'].map(user));
+  const provOf = async (u: { id: string }) => prisma.provider.findUniqueOrThrow({ where: { userId: u.id } });
+  const [pK, pD, pB] = await Promise.all([provOf(kDoc), provOf(kDiet), provOf(bDoc)]);
+  const self = async (u: { id: string }) => prisma.patient.findFirstOrThrow({ where: { ownerUserId: u.id, relation: 'self', deletedAt: null } });
+  const addr = async (u: { id: string }) => prisma.address.findFirstOrThrow({ where: { userId: u.id, deletedAt: null } });
+  const lab = await prisma.hospital.findUniqueOrThrow({ where: { slug: 'malabar-diagnostics-kochi' }, include: { branches: true } });
+  const tests = await prisma.labTest.findMany({ where: { hospitalId: lab.id, homeCollection: true }, orderBy: { name: 'asc' }, take: 6 });
+  const startMin = (() => { const ist = new Date(now.getTime() + 330 * 60_000); return Math.min(ist.getUTCHours() * 60 + ist.getUTCMinutes() + 30, 23 * 60); })();
+  const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  const notes: string[] = [];
+
+  // Make sure each provider/mode has free slots later today; otherwise add today's extended hours.
+  const freeLater = async (providerId: string, mode: 'clinic' | 'video', need: number) => {
+    const free = (await providerSlots(providerId, today, mode, { fresh: true })).filter((s) => s.available && new Date(s.startsAt) > new Date(now.getTime() + 15 * 60_000));
+    if (free.length >= need) return free;
+    const existing = await prisma.schedule.findMany({ where: { providerId, weekday: wd } });
+    const latestEnd = Math.max(0, ...existing.map((x) => Number(x.end.slice(0, 2)) * 60 + Number(x.end.slice(3))));
+    const startAt = Math.max(Math.ceil(startMin / 15) * 15, latestEnd);
+    const end = Math.min(startAt + 180, 23 * 60 + 45);
+    if (end - startAt < 15) { notes.push(`no time left today for provider ${providerId} (${mode})`); return free; }
+    await prisma.schedule.create({ data: { providerId, weekday: wd, start: hhmm(startAt), end: hhmm(end), mode, slotMinutes: 15, perSlot: 1, branchId: mode === 'clinic' ? (await prisma.branch.findFirst({ where: { hospital: { providers: { some: { id: providerId } } } } }))?.id ?? null : null } });
+    await invalidateSlots({ providerId });
+    notes.push(`extended ${mode} hours today for provider ${providerId}`);
+    return (await providerSlots(providerId, today, mode, { fresh: true })).filter((s) => s.available && new Date(s.startsAt) > new Date(now.getTime() + 15 * 60_000));
+  };
+  const labFreeLater = async (mode: 'home' | 'lab_visit', need: number) => {
+    let free = (await labSlots(lab.id, today, mode, { fresh: true })).filter((s) => s.available && new Date(s.startsAt) > new Date(now.getTime() + 15 * 60_000));
+    if (free.length >= need) return free;
+    const br = await prisma.branch.findUniqueOrThrow({ where: { id: lab.branches[0]!.id } });
+    const oh = { ...((br.openHours ?? {}) as Record<string, [string, string][]>) };
+    const cur = oh[String(wd)] ?? [];
+    const latestEnd = Math.max(0, ...cur.map(([, e]) => Number(e.slice(0, 2)) * 60 + Number(e.slice(3))));
+    const startAt = Math.max(Math.ceil(startMin / 30) * 30, latestEnd);
+    const end = Math.min(startAt + 240, 23 * 60 + 30);
+    if (end - startAt < 30) { notes.push('no lab time left today'); return free; }
+    oh[String(wd)] = [...cur, [hhmm(startAt), hhmm(end)]];
+    await prisma.branch.update({ where: { id: br.id }, data: { openHours: oh } });
+    await invalidateSlots({ hospitalId: lab.id });
+    notes.push('extended lab hours today');
+    free = (await labSlots(lab.id, today, mode, { fresh: true })).filter((s) => s.available && new Date(s.startsAt) > new Date(now.getTime() + 15 * 60_000));
+    return free;
+  };
+
+  const made: { code: string; what: string; status: string; startsAt: Date }[] = [];
+  const create = async (cust: { id: string }, body: Parameters<typeof createBooking>[2], pay: boolean) => {
+    // Book "earlier": 30 min before now, or 2 h before the slot if the slot is already past (in-progress work).
+    at(Math.min(-30 * 60_000, new Date(body.startsAt).getTime() - (Date.now() + realOffset) - 2 * 3_600_000));
+    const { booking } = await createBooking(act(cust as any), cust.id, body);
+    await prisma.booking.update({ where: { id: booking.id }, data: { createdAt: clock.now() } });
+    if (pay && booking.status === 'pending_payment') {
+      const p = await prisma.payment.findFirstOrThrow({ where: { bookingId: booking.id } });
+      clock.set(new Date(clock.now().getTime() + 60_000));
+      await onPaymentCaptured({ orderId: p.orderId, paymentId: `pay_today_${booking.code}`, amountPaise: p.amountPaise, method: 'upi' });
+    }
+    return prisma.booking.findUniqueOrThrow({ where: { id: booking.id } });
+  };
+  const walk = async (id: string, steps: [BookingStatus, Actor][], patch: Record<string, unknown> = {}) => {
+    let t = -20 * 60_000;
+    for (const [to, a] of steps) {
+      at(t); t += 3 * 60_000;
+      await withTx((tx, fx) => transition(tx, fx, id, to, a, { patch: { ...(to === 'collector_assigned' ? { collectorUserId: coll.id, collectorEtaMin: 20 } : {}), ...patch } as any }));
+    }
+  };
+  const note = (b: { code: string; status: string; startsAt: Date }, what: string) => made.push({ code: b.code, what, status: b.status, startsAt: b.startsAt });
+  /** Any slot today with room (past ones too), for work that is already in progress. */
+  const labAnyToday = async (mode: 'home' | 'lab_visit') => {
+    const later = (await labSlots(lab.id, today, mode, { fresh: true })).filter((x) => x.available && new Date(x.startsAt) > new Date(now.getTime() + 15 * 60_000));
+    if (later.length) return later;
+    return (await labSlots(lab.id, today, mode, { fresh: true })).filter((x) => x.booked < x.capacity && new Date(x.startsAt) <= now).reverse();
+  };
+  /** Run a step; a step that cannot find a slot this late is skipped with a note instead of aborting. */
+  const tryStep = async (what: string, fn: () => Promise<unknown>) => {
+    try { await fn(); } catch (e) { notes.push(`skipped "${what}": ${(e as Error).message}`); }
+  };
+  const pick = <T,>(xs: T[], i: number) => { const x = xs[i]; if (!x) throw new Error('no free slot left today'); return x; };
+
+  // Clinic visits (Kochi doctor login, Kochi desk) + one at Bengaluru.
+  const kClinic = await freeLater(pK.id, 'clinic', 2);
+  await tryStep('Kochi clinic visit (online)', async () => note(await create(c0, { type: 'doctor', mode: 'clinic', providerId: pK.id, patientId: (await self(c0)).id, startsAt: pick(kClinic, 0).startsAt, payMode: 'online' }, true), 'clinic visit, paid online (Kochi desk: check in)'));
+  await tryStep('Kochi clinic visit (pay at clinic)', async () => note(await create(c1, { type: 'doctor', mode: 'clinic', providerId: pK.id, patientId: (await self(c1)).id, startsAt: pick(kClinic, 1).startsAt, payMode: 'at_clinic' }, false), 'clinic visit, pay at clinic (Kochi desk: collect + check in)'));
+  const bClinic = await freeLater(pB.id, 'clinic', 1);
+  await tryStep('Bengaluru clinic visit', async () => note(await create(c2, { type: 'doctor', mode: 'clinic', providerId: pB.id, patientId: (await self(c2)).id, startsAt: pick(bClinic, 0).startsAt, payMode: 'online' }, true), 'clinic visit (Bengaluru desk)'));
+  // Video consult with the Kochi doctor, and a dietitian video call.
+  const kVideo = await freeLater(pK.id, 'video', 1);
+  await tryStep('video consult', async () => note(await create(c3, { type: 'doctor', mode: 'video', providerId: pK.id, patientId: (await self(c3)).id, startsAt: pick(kVideo, 0).startsAt, payMode: 'online' }, true), 'video consult (doctor: start call)'));
+  const dVideo = await freeLater(pD.id, 'video', 1);
+  await tryStep('dietitian video call', async () => note(await create(c4, { type: 'diet', mode: 'video', providerId: pD.id, patientId: (await self(c4)).id, startsAt: pick(dVideo, 0).startsAt, payMode: 'online' }, true), 'dietitian video call'));
+  // Lab: two home collections awaiting assignment, one collector on the way, one sample to process.
+  const home = await labFreeLater('home', 3);
+  // Home slots hold 2 each: spread over distinct times so capacity is never exceeded by this run.
+  await tryStep('home collection 1', async () => note(await create(c0, { type: 'lab', mode: 'home', labTestIds: [tests[0]!.id], patientId: (await self(c0)).id, addressId: (await addr(c0)).id, startsAt: pick(home, 0).startsAt, payMode: 'online' }, true), 'home collection, awaiting collector (lab: assign)'));
+  await tryStep('home collection 2', async () => note(await create(c1, { type: 'lab', mode: 'home', labTestIds: [tests[1]!.id, tests[2]!.id], patientId: (await self(c1)).id, addressId: (await addr(c1)).id, startsAt: pick(home, 1).startsAt, payMode: 'online' }, true), 'home collection, awaiting collector (lab: assign)'));
+  await tryStep('collector on the way', async () => {
+    const slots = home.length > 2 ? home.slice(2) : await labAnyToday('home');
+    const onWay = await create(c4, { type: 'lab', mode: 'home', labTestIds: [tests[3]!.id], patientId: (await self(c4)).id, addressId: (await addr(c4)).id, startsAt: pick(slots, 0).startsAt, payMode: 'online' }, true);
+    await walk(onWay.id, [['collector_assigned', act(labS as any)], ['collector_on_way', act(coll as any)]]);
+    note(await prisma.booking.findUniqueOrThrow({ where: { id: onWay.id } }), 'collector on the way (collector: arrived / collected)');
+  });
+  const visit = await labFreeLater('lab_visit', 1);
+  await tryStep('sample to process', async () => {
+    const slots = visit.length ? visit : await labAnyToday('lab_visit');
+    const toProcess = await create(c2, { type: 'lab', mode: 'lab_visit', labTestIds: [tests[4]!.id], patientId: (await self(c2)).id, startsAt: pick(slots, 0).startsAt, payMode: 'online' }, true);
+    await walk(toProcess.id, [['checked_in', act(labS as any)], ['sample_collected', act(labS as any)]]);
+    note(await prisma.booking.findUniqueOrThrow({ where: { id: toProcess.id } }), 'sample collected (lab: processing → upload report)');
+  });
+  clock.reset();
+
+  console.log(`\nAdded work for today (${today}, now ${now.toISOString()}):`);
+  for (const m of made) console.log(`  ${m.code.padEnd(7)} ${m.status.padEnd(18)} ${istTimeLabel(m.startsAt).padStart(8)}  ${m.what}`);
+  for (const n of notes) console.log(`  note: ${n}`);
+}
+
+(process.argv.includes('--today') ? todayMain() : main())
   .then(async () => { await prisma.$disconnect(); await d.cache.close(); process.exit(0); })
   .catch(async (e) => { console.error(e); clock.reset(); await prisma.$disconnect(); await d.cache.close(); process.exit(1); });

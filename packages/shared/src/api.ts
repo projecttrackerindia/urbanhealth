@@ -88,6 +88,9 @@ export const BookingDTO = z.object({
   hospital: z.object({ id: z.string(), name: z.string(), area: z.string(), city: z.string() }).optional(),
   labTests: z.array(z.object({ id: z.string(), name: z.string(), priceP: z.number() })).optional(),
   nextActions: z.array(BookingStatusSchema).optional(),
+  prescriptionId: z.string().nullable().optional(),
+  dietPlanId: z.string().nullable().optional(),
+  labReportId: z.string().nullable().optional().describe('Set once the lab report is ready to view'),
 });
 export const PaymentInit = z.object({ razorpayOrderId: z.string(), keyId: z.string(), amountPaise: paise, currency: z.literal('INR'), mode: z.enum(['test', 'live']) });
 export const BookingCreateResponse = z.object({ booking: BookingDTO, payment: PaymentInit.nullable() });

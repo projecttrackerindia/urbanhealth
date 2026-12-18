@@ -56,7 +56,18 @@ export function generateProviderSlots(
       });
     }
   }
-  return out.sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  return dedupe(out);
+}
+
+/** Overlapping hours must not list a time twice (capacity is not additive): keep the largest capacity per start. */
+function dedupe(slots: Slot[]): Slot[] {
+  const by = new Map<string, Slot>();
+  for (const s of slots) {
+    const k = `${s.mode}|${s.startsAt}`;
+    const prev = by.get(k);
+    if (!prev || s.capacity > prev.capacity) by.set(k, s);
+  }
+  return [...by.values()].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 }
 
 type OpenHours = Record<string, [string, string][]>;
@@ -90,7 +101,7 @@ export function generateLabSlots(
       out.push({ startsAt: start.toISOString(), endsAt: end.toISOString(), mode, branchId: branch?.id ?? null, capacity: cap, booked, available: start > now && booked < cap });
     }
   }
-  return out;
+  return dedupe(out);
 }
 
 async function bookedCounts(db: Db, where: { providerId?: { in: string[] }; hospitalId?: string; type?: 'lab' }, from: Date, to: Date) {

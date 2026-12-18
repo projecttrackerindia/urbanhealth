@@ -35,3 +35,34 @@ describe('seed', () => {
     expect((await prisma.dietVideo.findMany()).every((v) => v.youtubeId.startsWith('PLACEHOLD') && v.steps[0]!.includes('PLACEHOLDER'))).toBe(true);
   }, 180_000);
 });
+
+describe('seed --today', () => {
+  it('adds actionable work later today for every role, relative to --now, without wiping', async () => {
+    execSync('npx tsx prisma/seed.ts', { env: { ...process.env }, stdio: 'pipe', timeout: 120_000 });
+    const beforeIds = (await prisma.booking.findMany({ select: { id: true } })).map((b) => b.id);
+    const istToday = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+    const now = new Date(`${istToday}T06:00:00+05:30`);
+    const out = execSync(`npx tsx prisma/seed.ts --today --now=${now.toISOString()}`, { env: { ...process.env }, timeout: 120_000 }).toString();
+    expect(out).not.toContain('skipped');
+    const added = await prisma.booking.findMany({ where: { id: { notIn: beforeIds } }, include: { provider: { include: { user: true } } } });
+    expect(added.length).toBeGreaterThanOrEqual(9);
+    expect(await prisma.booking.count({ where: { id: { in: beforeIds } } })).toBe(beforeIds.length); // nothing wiped
+    const later = (b: { startsAt: Date }) => b.startsAt > now && new Date(b.startsAt.getTime() + 330 * 60_000).toISOString().slice(0, 10) === istToday;
+    const has = (f: (b: (typeof added)[number]) => boolean) => added.some(f);
+    expect(has((b) => b.mode === 'clinic' && b.status === 'confirmed' && later(b) && b.provider?.user?.phone === '+919100000003')).toBe(true); // Kochi desk + doctor
+    expect(has((b) => b.mode === 'clinic' && b.payMode === 'at_clinic' && later(b))).toBe(true);
+    expect(has((b) => b.mode === 'clinic' && later(b) && b.provider?.user?.phone === '+919200000003')).toBe(true); // Bengaluru desk
+    expect(has((b) => b.type === 'doctor' && b.mode === 'video' && b.status === 'confirmed' && later(b))).toBe(true);
+    expect(has((b) => b.type === 'diet' && b.mode === 'video' && later(b))).toBe(true);
+    expect(added.filter((b) => b.type === 'lab' && b.mode === 'home' && b.status === 'confirmed' && later(b))).toHaveLength(2);
+    expect(has((b) => b.status === 'collector_on_way' && b.collectorUserId !== null)).toBe(true);
+    expect(has((b) => b.status === 'sample_collected')).toBe(true);
+    // Each new booking's history starts at its creation and is in order.
+    for (const b of added) {
+      const ev = await prisma.bookingEvent.findMany({ where: { bookingId: b.id }, orderBy: { at: 'asc' } });
+      expect(ev[0]!.from).toBeNull();
+      expect(ev[0]!.at.getTime()).toBeGreaterThanOrEqual(b.createdAt.getTime() - 1000);
+      for (let i = 1; i < ev.length; i++) expect(ev[i]!.from).toBe(ev[i - 1]!.to);
+    }
+  }, 240_000);
+});

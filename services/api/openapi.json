@@ -2985,6 +2985,19 @@
                               "rescheduled"
                             ]
                           }
+                        },
+                        "prescriptionId": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "dietPlanId": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "labReportId": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Set once the lab report is ready to view"
                         }
                       },
                       "required": [
@@ -3413,6 +3426,19 @@
                                 "rescheduled"
                               ]
                             }
+                          },
+                          "prescriptionId": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "dietPlanId": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "labReportId": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Set once the lab report is ready to view"
                           }
                         },
                         "required": [
@@ -3915,6 +3941,19 @@
                                   "rescheduled"
                                 ]
                               }
+                            },
+                            "prescriptionId": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "dietPlanId": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "labReportId": {
+                              "type": "string",
+                              "nullable": true,
+                              "description": "Set once the lab report is ready to view"
                             }
                           },
                           "required": [
@@ -4299,6 +4338,19 @@
                               "rescheduled"
                             ]
                           }
+                        },
+                        "prescriptionId": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "dietPlanId": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "labReportId": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Set once the lab report is ready to view"
                         }
                       },
                       "required": [

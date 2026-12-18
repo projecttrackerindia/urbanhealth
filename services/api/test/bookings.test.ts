@@ -299,3 +299,28 @@ describe('notifications', () => {
 });
 
 export { bookVia };
+
+describe('list: record links for past bookings', () => {
+  it('prescriptionId, dietPlanId and labReportId (null when none; lab report only once ready)', async () => {
+    const d = await doctorBooking(w);
+    await api(w.sA.desk).post(`/v1/desk/bookings/${d.id}/check-in`, {});
+    await api(w.docA.u).post(`/v1/doctor/bookings/${d.id}/start`);
+    const rx = await api(w.docA.u).post(`/v1/doctor/bookings/${d.id}/prescription`, { diagnosis: 'Flu', medicines: [] });
+    const t = await doctorBooking(w, { provider: w.dietA.p, mode: 'video' });
+    await api(w.dietA.u).post(`/v1/doctor/bookings/${t.id}/start`);
+    const plan = await api(w.dietA.u).post(`/v1/doctor/bookings/${t.id}/diet-plan`, { goals: 'x', weekPlan: {} });
+    const l = await labBooking(w, { mode: 'lab_visit', time: '10:00' });
+    await api(w.sL.lab).post(`/v1/desk/bookings/${l.id}/check-in`, {});
+    await api(w.sL.lab).post(`/v1/lab/bookings/${l.id}/status`, { to: 'sample_collected' });
+    const plain = await doctorBooking(w, { time: '12:00' });
+    const by = async () => new Map((await api(w.c1.u).get('/v1/bookings')).body.items.map((x: any) => [x.id, x]));
+    let m = await by();
+    expect(m.get(d.id)).toMatchObject({ prescriptionId: rx.body.id, dietPlanId: null, labReportId: null });
+    expect(m.get(t.id)).toMatchObject({ prescriptionId: null, dietPlanId: plan.body.id });
+    expect(m.get(l.id)).toMatchObject({ labReportId: null }); // processing: not viewable yet
+    expect(m.get(plain.id)).toMatchObject({ prescriptionId: null, dietPlanId: null, labReportId: null });
+    const rep = await api(w.sL.lab).post(`/v1/lab/bookings/${l.id}/report`, { fileBase64: Buffer.from('x').toString('base64'), summary: { inRange: 1, flagged: 0 } });
+    m = await by();
+    expect(m.get(l.id)).toMatchObject({ labReportId: rep.body.report.id });
+  });
+});

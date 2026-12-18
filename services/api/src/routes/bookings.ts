@@ -72,12 +72,20 @@ export const bookingRoutes: FastifyPluginAsyncZod = async (app) => {
       ...(q.status === 'past' ? { OR: [{ status: { notIn: UPCOMING } }, { endsAt: { lt: new Date(now.getTime() - 6 * 3_600_000) }, status: { notIn: UNDER_WAY } }] } : {}),
     };
     const rows = await prisma.booking.findMany({
-      where, include: bookingInclude,
+      where, include: { ...bookingInclude, prescription: { select: { id: true } }, dietPlan: { select: { id: true } }, labReport: { select: { id: true, status: true } } },
       orderBy: q.status === 'upcoming' ? [{ startsAt: 'asc' }, { id: 'asc' }] : [{ startsAt: 'desc' }, { id: 'desc' }],
       ...cursorArgs(q.cursor, q.limit),
     });
     const page = paginate(rows, q.limit);
-    return { items: page.items.map((b) => bookingDTO(b, { role: 'customer' })), nextCursor: page.nextCursor };
+    return {
+      items: page.items.map((b) => ({
+        ...bookingDTO(b, { role: 'customer' }),
+        prescriptionId: b.prescription?.id ?? null,
+        dietPlanId: b.dietPlan?.id ?? null,
+        labReportId: b.labReport && b.labReport.status === 'ready' ? b.labReport.id : null,
+      })),
+      nextCursor: page.nextCursor,
+    };
   });
 
   app.get('/bookings/:id', { onRequest: customer, schema: { tags: ['bookings'], params: IdParam } }, async (req) => {

@@ -16,6 +16,7 @@ cp .env.example .env              # defaults work locally: OTP_MODE=test, PAYMEN
 npm install                       # also runs prisma generate
 npm run migrate                   # prisma migrate deploy
 npm run seed                      # WIPES app tables, then loads the demo data set and prints logins
+npm run seed -- --today           # ADDS work for later today for every role (no wipe); --now=ISO or the API test clock
 npm run dev                       # http://localhost:4000, OpenAPI UI at /docs
 npm run worker                    # BullMQ jobs (or set RUN_JOBS_IN_API=true)
 ```
