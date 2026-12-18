@@ -6,6 +6,7 @@ import {
   ProviderBody, ScheduleBody, LeaveBody, ApplyQuery, LabTestBody, StaffInviteBody, HospitalBookingsQuery, ReasonBody, PageQuery, AddressBody,
 } from '@uh/shared';
 import { prisma } from '../db.js';
+import { OFF_BOARD } from '../lib/statuses.js';
 import { actor, requireRoles, requireHospitalId, assertHospital } from '../lib/auth.js';
 import { AppError, badRequest, conflict, forbidden, notFound, unprocessable } from '../lib/errors.js';
 import { IdParam, paginate, cursorArgs } from '../lib/http.js';
@@ -180,7 +181,7 @@ export const hospitalRoutes: FastifyPluginAsyncZod = async (app) => {
     const { from, to } = istDayBounds(istDate(now));
     const weekFrom = istWeekStart(now);
     const [today, byStatus, weekFees, pending, lastSettlement, h] = await Promise.all([
-      prisma.booking.count({ where: { hospitalId: hid, startsAt: { gte: from, lt: to }, status: { notIn: ['payment_failed', 'rescheduled', 'pending_payment'] } } }),
+      prisma.booking.count({ where: { hospitalId: hid, startsAt: { gte: from, lt: to }, status: { notIn: OFF_BOARD } } }),
       prisma.booking.groupBy({ by: ['status'], where: { hospitalId: hid, startsAt: { gte: from, lt: to } }, _count: { _all: true } }),
       prisma.ledgerEntry.aggregate({ where: { hospitalId: hid, account: 'partner', kind: 'fee', at: { gte: weekFrom } }, _sum: { amountPaise: true } }),
       prisma.ledgerEntry.aggregate({ where: { hospitalId: hid, account: 'partner', settlementId: null }, _sum: { amountPaise: true } }),

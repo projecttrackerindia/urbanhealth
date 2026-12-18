@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { Prisma } from '@prisma/client';
 import { QueueQuery, PrescriptionBody, DietPlanBody, LeaveBody, ApplyQuery, ReasonBody } from '@uh/shared';
 import { prisma } from '../db.js';
+import { OFF_BOARD } from '../lib/statuses.js';
 import { deps } from '../deps.js';
 import { actor, requireRoles } from '../lib/auth.js';
 import { conflict, forbidden, notFound, unprocessable } from '../lib/errors.js';
@@ -40,7 +41,7 @@ export const doctorRoutes: FastifyPluginAsyncZod = async (app) => {
     const date = req.query.date ?? istDate(clock.now());
     const { from, to } = istDayBounds(date);
     const rows = await prisma.booking.findMany({
-      where: { providerId: p.id, startsAt: { gte: from, lt: to }, status: { notIn: ['payment_failed', 'rescheduled', 'pending_payment'] } },
+      where: { providerId: p.id, startsAt: { gte: from, lt: to }, status: { notIn: OFF_BOARD } },
       include: { ...bookingInclude, patient: { select: { id: true, name: true, relation: true, gender: true, dob: true } } }, orderBy: [{ startsAt: 'asc' }],
     });
     const grants = new Set((await prisma.shareGrant.findMany({ where: { providerId: p.id, patientId: { in: rows.map((r) => r.patientId) }, OR: [{ expiresAt: null }, { expiresAt: { gt: clock.now() } }] } })).map((g) => g.patientId));

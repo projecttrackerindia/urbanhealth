@@ -9,6 +9,7 @@ import { cancelPreview } from './bookings.js';
 import { transition } from './transition.js';
 import { refundCapFor } from './refunds.js';
 import { AppError } from '../lib/errors.js';
+import { customerMayCancel } from '../lib/statuses.js';
 
 export const SUPPORT_TOOLS: AgentTool[] = [
   { name: 'get_booking', description: 'Look up one of the customer\'s bookings by code (e.g. B4502) or id.', input_schema: { type: 'object', properties: { booking: { type: 'string' } }, required: ['booking'] } },
@@ -42,11 +43,11 @@ export async function runBot(thread: SupportThread) {
       return { code: b.code, refunds: refunds.map((r) => ({ amountPaise: r.amountPaise, status: r.status, utr: r.utr, createdAt: r.createdAt.toISOString() })) };
     }
     if (name === 'cancel_booking_preview') {
-      if (!['pending_payment', 'confirmed', 'collector_assigned'].includes(b.status)) return { error: `booking is ${STATUS_LABEL[b.status as BookingStatus]} and cannot be cancelled` };
+      if (!customerMayCancel(b.type, b.mode, b.status as BookingStatus)) return { error: `booking is ${STATUS_LABEL[b.status as BookingStatus]} and cannot be cancelled` };
       return { code: b.code, ...(await cancelPreview(b, 'patient')) };
     }
     if (name === 'refund_by_policy') {
-      if (!['pending_payment', 'confirmed', 'collector_assigned'].includes(b.status)) return { error: 'booking cannot be cancelled now' };
+      if (!customerMayCancel(b.type, b.mode, b.status as BookingStatus)) return { error: 'booking cannot be cancelled now' };
       const cap = (await refundCapFor('bot'))!;
       const p = await cancelPreview(b, 'patient');
       if (p.refundPaise > cap) { handoffReason = `refund ${p.refundPaise} above bot cap`; return { handoff: true, reason: 'refund above the bot limit' }; }

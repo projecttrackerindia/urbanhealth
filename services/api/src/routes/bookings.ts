@@ -8,12 +8,13 @@ import { AppError, notFound, conflict, unprocessable, forbidden } from '../lib/e
 import { IdParam, paginate, cursorArgs } from '../lib/http.js';
 import { bookingDTO, bookingInclude } from '../lib/dto.js';
 import { withTx } from '../lib/effects.js';
+import { ACTIVE, UNDER_WAY } from '../lib/statuses.js';
 import { clock } from '../lib/clock.js';
 import { quoteBooking, createBooking, cancelPreview, reschedule, assertCustomerOwns } from '../services/bookings.js';
 import { transition } from '../services/transition.js';
 
 const customer = requireRoles('customer');
-const UPCOMING: BookingStatus[] = ['pending_payment', 'confirmed', 'checked_in', 'with_doctor', 'waiting_room', 'in_call', 'collector_assigned', 'collector_on_way', 'collector_arrived', 'sample_collected', 'processing'];
+const UPCOMING: BookingStatus[] = ACTIVE;
 
 export async function bookingDetail(id: string, role: import('@uh/shared').Role) {
   const b = await prisma.booking.findUnique({
@@ -66,8 +67,9 @@ export const bookingRoutes: FastifyPluginAsyncZod = async (app) => {
     const where = {
       customerId: a.userId!,
       ...(q.patientId ? { patientId: q.patientId } : {}),
-      ...(q.status === 'upcoming' ? { status: { in: UPCOMING }, endsAt: { gte: new Date(now.getTime() - 6 * 3_600_000) } } : {}),
-      ...(q.status === 'past' ? { OR: [{ status: { notIn: UPCOMING } }, { endsAt: { lt: new Date(now.getTime() - 6 * 3_600_000) } }] } : {}),
+      // Upcoming = active and either not long past its slot, or already under way (a lab sample in processing stays current).
+      ...(q.status === 'upcoming' ? { status: { in: UPCOMING }, OR: [{ endsAt: { gte: new Date(now.getTime() - 6 * 3_600_000) } }, { status: { in: UNDER_WAY } }] } : {}),
+      ...(q.status === 'past' ? { OR: [{ status: { notIn: UPCOMING } }, { endsAt: { lt: new Date(now.getTime() - 6 * 3_600_000) }, status: { notIn: UNDER_WAY } }] } : {}),
     };
     const rows = await prisma.booking.findMany({
       where, include: bookingInclude,

@@ -2,6 +2,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import type { Prisma } from '@prisma/client';
 import { LabBookingsQuery, AssignBody, LabStatusBody, LabReportBody } from '@uh/shared';
 import { prisma } from '../db.js';
+import { COLLECTOR_VISIBLE } from '../lib/statuses.js';
 import { deps } from '../deps.js';
 import { actor, requireRoles, requireHospitalId, assertHospital } from '../lib/auth.js';
 import { badRequest, forbidden, notFound, unprocessable } from '../lib/errors.js';
@@ -31,7 +32,7 @@ export const labRoutes: FastifyPluginAsyncZod = async (app) => {
     const q = req.query;
     const where: Prisma.BookingWhereInput = {
       hospitalId: hid, type: 'lab',
-      ...(q.status ? { status: q.status } : { status: { notIn: ['payment_failed', 'rescheduled'] } }),
+      ...(q.status ? { status: q.status } : { status: { notIn: ['payment_failed', 'rescheduled'] as const } }),
       ...(q.date ? { startsAt: { gte: istDayBounds(q.date).from, lt: istDayBounds(q.date).to } } : {}),
     };
     const rows = await prisma.booking.findMany({ where, include: { ...bookingInclude, address: true, collector: { select: { id: true, name: true } } }, orderBy: [{ startsAt: 'asc' }, { id: 'asc' }], ...cursorArgs(q.cursor, q.limit) });
@@ -118,7 +119,7 @@ export const labRoutes: FastifyPluginAsyncZod = async (app) => {
     const a = actor(req);
     const { from, to } = istDayBounds(istDate(clock.now()));
     const rows = await prisma.booking.findMany({
-      where: { collectorUserId: a.userId!, startsAt: { gte: from, lt: to }, status: { in: ['collector_assigned', 'collector_on_way', 'collector_arrived', 'sample_collected'] } },
+      where: { collectorUserId: a.userId!, startsAt: { gte: from, lt: to }, status: { in: COLLECTOR_VISIBLE } },
       include: { ...bookingInclude, address: true, customer: { select: { phone: true } } }, orderBy: { startsAt: 'asc' },
     });
     const tests = new Map((await prisma.labTest.findMany({ where: { id: { in: rows.flatMap((b) => b.labTestIds) } } })).map((t) => [t.id, t]));

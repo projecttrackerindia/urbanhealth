@@ -7707,7 +7707,107 @@
         ],
         "responses": {
           "200": {
-            "description": "Default Response"
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "city": {
+                            "type": "string"
+                          },
+                          "area": {
+                            "type": "string"
+                          },
+                          "commissionBps": {
+                            "type": "number"
+                          },
+                          "reviewFlag": {
+                            "type": "boolean"
+                          },
+                          "bankLinked": {
+                            "type": "boolean",
+                            "description": "A Razorpay Route linked account is set"
+                          },
+                          "bankName": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "bankLast4": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Last 4 digits of the payout account"
+                          },
+                          "providers": {
+                            "type": "number"
+                          },
+                          "labTests": {
+                            "type": "number"
+                          },
+                          "documents": {
+                            "type": "number"
+                          },
+                          "updatedAt": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "type",
+                          "status",
+                          "city",
+                          "area",
+                          "commissionBps",
+                          "reviewFlag",
+                          "bankLinked",
+                          "bankName",
+                          "bankLast4",
+                          "providers",
+                          "labTests",
+                          "documents",
+                          "updatedAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "counts": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "number"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "counts",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
           }
         }
       }

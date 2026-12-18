@@ -13,6 +13,7 @@ import { bookingDTO, bookingInclude } from '../lib/dto.js';
 import { search } from '../services/search.js';
 import { providerSlots, labSlots, nextSlots } from '../services/slots.js';
 import { clock } from '../lib/clock.js';
+import { ACTIVE, UNDER_WAY } from '../lib/statuses.js';
 import { audit } from '../lib/audit.js';
 
 const customer = requireRoles('customer');
@@ -98,7 +99,8 @@ export const customerRoutes: FastifyPluginAsyncZod = async (app) => {
     const [user, upcoming, specialties, pref, unread] = await Promise.all([
       prisma.user.findUniqueOrThrow({ where: { id: a.userId! } }),
       prisma.booking.findFirst({
-        where: { customerId: a.userId!, endsAt: { gte: clock.now() }, status: { in: ['pending_payment', 'confirmed', 'checked_in', 'with_doctor', 'waiting_room', 'in_call', 'collector_assigned', 'collector_on_way', 'collector_arrived'] } },
+        // Active per the shared state machine; past its slot only while already under way (e.g. collector arrived late, sample processing).
+        where: { customerId: a.userId!, status: { in: ACTIVE }, OR: [{ endsAt: { gte: clock.now() } }, { status: { in: UNDER_WAY } }] },
         orderBy: { startsAt: 'asc' }, include: bookingInclude,
       }),
       prisma.specialty.findMany({ orderBy: { name: 'asc' }, take: 8 }),

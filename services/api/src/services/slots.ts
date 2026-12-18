@@ -1,5 +1,6 @@
 import type { Schedule, Leave, Hospital, Branch } from '@prisma/client';
 import { prisma, type Db } from '../db.js';
+import { HOLDS_SLOT } from '../lib/statuses.js';
 import { deps } from '../deps.js';
 import { clock } from '../lib/clock.js';
 import { addDays, hhmmToMin, istDate, istDayBounds, istToUtc, istWeekday } from '../lib/time.js';
@@ -7,10 +8,8 @@ import { addDays, hhmmToMin, istDate, istDayBounds, istToUtc, istWeekday } from 
 /**
  * Slots are never stored (CONTRACT §4): Schedule − Leave − booked capacity, cached in Redis for 60 s.
  */
-export const LIVE_STATUSES = [
-  'pending_payment', 'confirmed', 'checked_in', 'with_doctor', 'waiting_room', 'in_call', 'completed',
-  'collector_assigned', 'collector_on_way', 'collector_arrived', 'sample_collected', 'processing', 'report_ready', 'sample_rejected', 'no_show',
-] as const;
+/** Bookings that hold their slot; derived from the shared state machine. */
+export const LIVE_STATUSES = HOLDS_SLOT;
 
 export type Slot = {
   startsAt: string;

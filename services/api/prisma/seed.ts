@@ -113,17 +113,17 @@ async function base() {
   // ---------- Partners ----------
   const kochi = await prisma.hospital.create({ data: {
     name: 'Periyar Health Hospital', slug: 'periyar-health-kochi', type: 'hospital', status: 'live', city: 'Kochi', area: 'Kadavanthra', lat: 9.9663, lng: 76.2989,
-    gstin: '32AABCP1234F1Z5', pan: 'AABCP1234F', bankAccountRef: 'acc_PeriyarDemo01', commissionBps: 1000, phone: '+914842200100', email: 'desk@periyarhealth.example',
+    gstin: '32AABCP1234F1Z5', pan: 'AABCP1234F', bankAccountRef: 'acc_PeriyarDemo01', bankName: 'Federal Bank', bankLast4: '4417', bankLinkedAt: new Date(), commissionBps: 1000, phone: '+914842200100', email: 'desk@periyarhealth.example',
     about: 'A 120-bed multi-speciality hospital in Kadavanthra with outpatient clinics six days a week.', agreementAcceptedAt: new Date(), onboarding: { 1: true, 2: true, 3: true, 4: true, 5: true, 6: { signatoryName: 'Dr. Mathew Chacko' } },
   } });
   const blr = await prisma.hospital.create({ data: {
     name: 'Jayanagar Family Clinic', slug: 'jayanagar-family-clinic', type: 'clinic', status: 'live', city: 'Bengaluru', area: 'Jayanagar', lat: 12.925, lng: 77.5938,
-    gstin: '29AAFCJ5678K1Z2', pan: 'AAFCJ5678K', bankAccountRef: 'acc_JayanagarDemo1', commissionBps: 1200, phone: '+918041100200', email: 'hello@jayanagarclinic.example',
+    gstin: '29AAFCJ5678K1Z2', pan: 'AAFCJ5678K', bankAccountRef: 'acc_JayanagarDemo1', bankName: 'Canara Bank', bankLast4: '0932', bankLinkedAt: new Date(), commissionBps: 1200, phone: '+918041100200', email: 'hello@jayanagarclinic.example',
     about: 'Family clinic for children and adults, with a nutrition desk.', agreementAcceptedAt: new Date(), onboarding: { 1: true, 2: true, 3: true, 4: true, 5: true, 6: { signatoryName: 'Dr. Ramesh Bhat' } },
   } });
   const lab = await prisma.hospital.create({ data: {
     name: 'Malabar Diagnostics', slug: 'malabar-diagnostics-kochi', type: 'lab', status: 'live', city: 'Kochi', area: 'Edappally', lat: 10.0261, lng: 76.3125,
-    gstin: '32AAGCM9012L1Z8', pan: 'AAGCM9012L', bankAccountRef: 'acc_MalabarDemo001', commissionBps: 1500, labSlotMinutes: 30, labPerSlot: 4, homePerSlot: 2,
+    gstin: '32AAGCM9012L1Z8', pan: 'AAGCM9012L', bankAccountRef: 'acc_MalabarDemo001', bankName: 'South Indian Bank', bankLast4: '2268', bankLinkedAt: new Date(), commissionBps: 1500, labSlotMinutes: 30, labPerSlot: 4, homePerSlot: 2,
     homePincodes: ['682024', '682020', '682036', '682030', '682017', '682019', '682021'], agreementAcceptedAt: new Date(), onboarding: { 1: true, 2: true, 3: true, 4: { offersLab: true, homeCollection: true }, 5: true, 6: { signatoryName: 'Anil Kumar' } },
   } });
   await prisma.hospital.create({ data: { name: 'Marine Drive Skin Clinic', slug: 'marine-drive-skin', type: 'clinic', status: 'in_review', city: 'Kochi', area: 'Marine Drive', gstin: '32AAHCM1111A1Z1', pan: 'AAHCM1111A', agreementAcceptedAt: new Date(), onboarding: { 1: true, 2: true, 5: true, 6: { signatoryName: 'Dr. Leena Paul' } } } });

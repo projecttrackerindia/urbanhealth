@@ -1,5 +1,5 @@
-import type { Role } from '@uh/shared';
-import { canTransition } from '@uh/shared';
+import type { BookingStatus } from '@uh/shared';
+import { ACTIVE, BEFORE_VISIT, systemMay } from '../lib/statuses.js';
 import { prisma } from '../db.js';
 import { deps } from '../deps.js';
 import { clock } from '../lib/clock.js';
@@ -33,7 +33,7 @@ async function safeMove(id: string, to: Parameters<typeof transition>[3], reason
 /** WhatsApp/push reminders 24h and 1h before, and "join video" 10 min before. */
 export async function reminders(now = clock.now()) {
   const rows = await prisma.booking.findMany({
-    where: { status: { in: ['confirmed', 'collector_assigned', 'waiting_room'] }, startsAt: { gt: new Date(now.getTime() - 5 * MIN), lte: new Date(now.getTime() + 24 * 60 * MIN) } },
+    where: { status: { in: BEFORE_VISIT }, startsAt: { gt: new Date(now.getTime() - 5 * MIN), lte: new Date(now.getTime() + 24 * 60 * MIN) } },
   });
   let sent = 0;
   for (const b of rows) {
@@ -57,10 +57,13 @@ export async function reminders(now = clock.now()) {
 /** Confirmed but never checked in, 30 min after the end → no_show. */
 export async function noShowSweep(now = clock.now()) {
   const after = await getSetting('no_show_after_minutes');
-  const rows = await prisma.booking.findMany({ where: { status: 'confirmed', endsAt: { lt: new Date(now.getTime() - after * MIN) } }, select: { id: true, type: true, mode: true } });
+  // Any active booking whose flow lets the system mark a no-show from its current status (e.g. confirmed, lab visit not checked in).
+  const rows = await prisma.booking.findMany({ where: { status: { in: ACTIVE }, endsAt: { lt: new Date(now.getTime() - after * MIN) } }, select: { id: true, type: true, mode: true, status: true } });
   let moved = 0;
   for (const b of rows) {
-    if (!canTransition(b.type, b.mode, 'confirmed', 'no_show', 'system' as Role).ok) continue;
+    if (!systemMay(b.type, b.mode, b.status as BookingStatus, 'no_show')) continue;
+    // A video patient waiting for a late doctor is the clinic's fault: video-doctor-late handles it.
+    if (b.status === 'waiting_room') continue;
     if (await safeMove(b.id, 'no_show', 'not checked in')) moved++;
   }
   return { checked: rows.length, moved };

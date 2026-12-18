@@ -134,7 +134,7 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
   });
 
   // ---------- Partners ----------
-  app.get('/admin/partners', { onRequest: anyUh, schema: { tags: ['admin'], querystring: PartnersQuery } }, async (req) => {
+  app.get('/admin/partners', { onRequest: anyUh, schema: { tags: ['admin'], querystring: PartnersQuery, response: { 200: PartnerListResponse } } }, async (req) => {
     const q = req.query;
     const rows = await prisma.hospital.findMany({
       where: {
@@ -147,7 +147,7 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
     const byStatus = await prisma.hospital.groupBy({ by: ['status'], _count: { _all: true } });
     const counts: Record<string, number> = Object.fromEntries(byStatus.map((x) => [x.status, x._count._all]));
     counts.review = await prisma.hospital.count({ where: { reviewFlag: true } });
-    return { items: p.items.map((h) => ({ id: h.id, name: h.name, type: h.type, status: h.status, city: h.city, area: h.area, commissionBps: h.commissionBps, reviewFlag: h.reviewFlag, bankLinked: !!h.bankAccountRef, bankLast4: h.bankLast4, providers: h._count.providers, labTests: h._count.labTests, documents: h._count.documents, updatedAt: h.updatedAt.toISOString() })), counts, nextCursor: p.nextCursor };
+    return { items: p.items.map((h) => ({ id: h.id, name: h.name, type: h.type, status: h.status, city: h.city, area: h.area, commissionBps: h.commissionBps, reviewFlag: h.reviewFlag, bankLinked: !!h.bankAccountRef, bankName: h.bankName, bankLast4: h.bankLast4, providers: h._count.providers, labTests: h._count.labTests, documents: h._count.documents, updatedAt: h.updatedAt.toISOString() })), counts, nextCursor: p.nextCursor };
   });
   app.get('/admin/partners/:id', { onRequest: anyUh, schema: { tags: ['admin'], params: IdParam } }, async (req) => partnerDetail(req.params.id));
   app.patch('/admin/partners/:id', { onRequest: requireRoles('uh_ops', 'uh_finance', 'uh_super'), schema: { tags: ['admin'], params: IdParam, body: PartnerPatch } }, async (req) => {
@@ -497,3 +497,10 @@ function phoneFor(role: Role, phone: string | null) {
   if (!phone) return null;
   return role === 'uh_ops' || role === 'uh_support' || role === 'uh_super' ? phone : maskTarget(phone);
 }
+
+const PartnerRow = z.object({
+  id: z.string(), name: z.string(), type: z.string(), status: z.string(), city: z.string(), area: z.string(), commissionBps: z.number(), reviewFlag: z.boolean(),
+  bankLinked: z.boolean().describe('A Razorpay Route linked account is set'), bankName: z.string().nullable(), bankLast4: z.string().nullable().describe('Last 4 digits of the payout account'),
+  providers: z.number(), labTests: z.number(), documents: z.number(), updatedAt: z.string(),
+});
+const PartnerListResponse = z.object({ items: z.array(PartnerRow), counts: z.record(z.string(), z.number()), nextCursor: z.string().nullable() });

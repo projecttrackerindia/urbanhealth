@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { sendOtp, verifyOtp } from '../services/otp.js';
 import { audit } from '../lib/audit.js';
 import { prisma } from '../db.js';
+import { OFF_BOARD } from '../lib/statuses.js';
 import { bookingDetail } from './bookings.js';
 import { actor, requireRoles, requireHospitalId, assertHospital } from '../lib/auth.js';
 import { AppError, conflict, forbidden, notFound, unprocessable } from '../lib/errors.js';
@@ -36,7 +37,7 @@ export const deskRoutes: FastifyPluginAsyncZod = async (app) => {
     const { from, to } = istDayBounds(date);
     const where: Prisma.BookingWhereInput = {
       hospitalId: hid, startsAt: { gte: from, lt: to }, providerId: req.query.providerId ?? { not: null },
-      status: { notIn: ['payment_failed', 'rescheduled', 'pending_payment'] },
+      status: { notIn: OFF_BOARD },
     };
     const rows = await prisma.booking.findMany({ where, include: { ...bookingInclude, customer: { select: { phone: true } } }, orderBy: [{ startsAt: 'asc' }, { tokenNo: 'asc' }] });
     const counts = rows.reduce<Record<string, number>>((m, b) => ((m[b.status] = (m[b.status] ?? 0) + 1), m), {});

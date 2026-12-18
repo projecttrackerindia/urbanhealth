@@ -12,10 +12,10 @@ import { capturedPayment, createRefund } from './refunds.js';
 import { invalidateSlots, nextFreeProviderSlot } from './slots.js';
 import { getSetting, refundWindows } from './settings.js';
 import { audit } from '../lib/audit.js';
+import { RELEASES_MONEY, FREES_SLOT } from '../lib/statuses.js';
 
 /** Statuses after which the hold on the hospital's transfer is released into settlement. */
-const RELEASE_ON: BookingStatus[] = ['completed', 'report_ready', 'no_show', 'cancelled_by_patient', 'cancelled_by_clinic', 'sample_rejected'];
-const FREES_SLOT: BookingStatus[] = ['cancelled_by_patient', 'cancelled_by_clinic', 'payment_failed', 'rescheduled'];
+const RELEASE_ON = RELEASES_MONEY;
 
 export type TransitionOpts = {
   reason?: string;
