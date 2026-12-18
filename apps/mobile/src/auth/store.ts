@@ -33,14 +33,14 @@ export const useAuth = create<AuthState>((set, get) => ({
     try {
       const [access, refresh, userJson] = await Promise.all([secureStorage.get(K_ACCESS), secureStorage.get(K_REFRESH), secureStorage.get(K_USER)]);
       const user = userJson ? (JSON.parse(userJson) as User) : null;
-      if (refresh) set({ status: 'signedIn', access, refresh, user, needsProfile: !!user && !user.name });
+      if (refresh) set({ status: 'signedIn', access, refresh, user, needsProfile: !!user && !user.profileComplete });
       else set({ status: 'signedOut' });
     } catch {
       set({ status: 'signedOut' });
     }
   },
   async signIn({ access, refresh, user, isNew }) {
-    set({ status: 'signedIn', access, refresh, user, needsProfile: isNew || !user.name });
+    set({ status: 'signedIn', access, refresh, user, needsProfile: isNew || !user.profileComplete });
     await Promise.all([secureStorage.set(K_ACCESS, access), secureStorage.set(K_REFRESH, refresh), secureStorage.set(K_USER, JSON.stringify(user))]);
   },
   async setTokens({ access, refresh }) {

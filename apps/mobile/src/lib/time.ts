@@ -84,7 +84,8 @@ export function minutesUntil(d: Date | string | number, now: Date = new Date()) 
   return Math.round((toDate(d).getTime() - now.getTime()) / 60_000);
 }
 
-export function ageFromDob(dob: string, now: Date = new Date()) {
+export function ageFromDob(dob: string | null | undefined, now: Date = new Date()): number | null {
+  if (!dob) return null;
   const [y, m, d] = dob.split('-').map(Number);
   const p = istParts(now);
   let age = p.y - y;

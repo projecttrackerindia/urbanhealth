@@ -7,8 +7,8 @@ describe('search filters → GET /search params', () => {
     expect(toSearchParams(defaultFilters())).toEqual({ type: 'doctor' });
   });
   it('maps every filter and trims the query', () => {
-    const f = defaultFilters({ q: '  anil ', specialty: 'heart', mode: 'video', gender: 'female', language: 'Malayalam', feeMax: 50000, availableToday: true, sort: 'fee_low' });
-    expect(toSearchParams(f)).toEqual({ type: 'doctor', q: 'anil', specialty: 'heart', mode: 'video', gender: 'female', language: 'Malayalam', feeMax: 50000, availableToday: true, sort: 'fee_low' });
+    const f = defaultFilters({ q: '  anil ', specialty: 'heart', mode: 'video', gender: 'female', language: 'Malayalam', feeMax: 50000, availableToday: true, sort: 'fee' });
+    expect(toSearchParams(f)).toEqual({ type: 'doctor', q: 'anil', specialty: 'heart', mode: 'video', gender: 'female', language: 'Malayalam', feeMax: 50000, availableToday: true, sort: 'fee' });
   });
   it('clinic and video are mutually exclusive and toggle off', () => {
     let f = toggleMode(defaultFilters(), 'video');

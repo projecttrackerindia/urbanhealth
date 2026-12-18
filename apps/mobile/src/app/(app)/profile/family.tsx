@@ -32,7 +32,7 @@ export default function Family() {
               <Avatar name={p.name} size={44} tone={p.relation === 'self' ? 'blue' : 'orange'} />
               <View style={{ flex: 1 }}>
                 <Txt v="body" w={800}>{p.name}</Txt>
-                <Txt v="caption" c={colors.mutedSoft}>{t.relations[p.relation]} · {ageFromDob(p.dob)} years · {t.genders[p.gender]}{p.bloodGroup ? ` · ${p.bloodGroup}` : ''}</Txt>
+                <Txt v="caption" c={colors.mutedSoft}>{[t.relations[p.relation], ageFromDob(p.dob) !== null ? `${ageFromDob(p.dob)} years` : null, p.gender ? t.genders[p.gender] : null].filter(Boolean).join(' · ')}{p.bloodGroup ? ` · ${p.bloodGroup}` : ''}</Txt>
               </View>
               <IconButton icon="edit" label={`${t.common.edit} ${p.name}`} variant="muted" onPress={() => router.push({ pathname: '/profile/family-edit', params: { id: p.id } })} />
               {p.relation !== 'self' ? <IconButton icon="trash" label={`${t.common.remove} ${p.name}`} variant="muted" color={colors.red} onPress={() => setToRemove(p)} testID={`remove-${p.id}`} /> : null}

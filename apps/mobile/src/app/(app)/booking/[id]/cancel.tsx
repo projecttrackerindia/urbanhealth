@@ -85,7 +85,6 @@ function Body({ b, initialTab, close }: { b: Booking; initialTab: 'reschedule' |
             <Row wrap gap={8}>{t.cancel.reasons.map((r) => <Chip key={r} tone="navy" label={r} selected={reason === r} onPress={() => setReason(r)} />)}</Row>
           </View>
           <RefundPreview booking={b} now={now} />
-          {serverPreview.data && !serverPreview.data.canCancel ? <Txt v="small" c={colors.red}>{t.cancel.cantCancel}</Txt> : null}
           <Txt v="caption" c={colors.muted} align="center">{refundRuleText()}</Txt>
         </>
       ) : null}

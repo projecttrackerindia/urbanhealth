@@ -23,7 +23,7 @@ export default function Notifications() {
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
   const markAll = useMutation({
-    mutationFn: () => api.notifications.read({}),
+    mutationFn: () => api.notifications.read({ all: true }),
     onMutate: () => qc.setQueryData(qk.notifications, (old: { items: AppNotification[] } | undefined) => old && { ...old, items: old.items.map((n) => ({ ...n, readAt: n.readAt ?? new Date().toISOString() })) }),
     onSettled: () => { qc.invalidateQueries({ queryKey: qk.notifications }); qc.invalidateQueries({ queryKey: qk.home }); },
   });

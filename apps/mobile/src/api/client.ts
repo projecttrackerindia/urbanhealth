@@ -58,8 +58,10 @@ export function buildQueryString(q?: Query) {
 function toApiError(status: number, body: unknown): ApiError {
   const e = (body as ApiErrorBody | undefined)?.error;
   if (e && typeof e.code === 'string') {
-    const { code, message, field, ...rest } = e;
-    return new ApiError(code, message ?? code, status, field, rest);
+    // The API puts extra data under error.details (ErrorBody in @uh/shared); flatten it for callers.
+    const { code, message, field, details, ...rest } = e as typeof e & { details?: unknown };
+    const extra = details && typeof details === 'object' && !Array.isArray(details) ? (details as Record<string, unknown>) : details !== undefined ? { details } : {};
+    return new ApiError(code, message ?? code, status, field, { ...rest, ...extra });
   }
   return new ApiError(status >= 500 ? 'server_error' : 'http_error', `Request failed (${status})`, status);
 }

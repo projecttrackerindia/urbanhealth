@@ -35,7 +35,7 @@ export function useOtpFlow(opts: { challengeId?: string; target: string; channel
       await signIn(res);
     } catch (e) {
       const err = e instanceof ApiError ? e : null;
-      if (err?.code === 'too_many_attempts' || err?.code === 'otp_expired' || err?.code === 'challenge_not_found') setLocked(true);
+      if (err?.code === 'too_many_attempts' || err?.code === 'otp_expired' || err?.code === 'otp_invalid' || err?.code === 'challenge_not_found') setLocked(true);
       setError(err?.message ?? 'Could not verify. Try again.');
       setCode('');
     } finally {

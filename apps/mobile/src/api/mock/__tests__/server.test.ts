@@ -75,10 +75,12 @@ describe('mock backend: booking state machine (CONTRACT §5, §6)', () => {
     expect(booking.status).toBe('pending_payment');
     expect(booking.code).toMatch(/^B\d+$/);
     expect(payment?.amountPaise).toBe(51900);
-    const paid = await api.payments.testComplete({ bookingId: booking.id, razorpayOrderId: payment!.razorpayOrderId });
+    expect(payment).toMatchObject({ testMode: true, razorpayOrderId: expect.stringMatching(/^order_/) });
+    const paid = await api.payments.testComplete({ bookingId: booking.id });
     expect(paid.booking.status).toBe('confirmed');
     expect(paid.booking.events.map((e) => e.to)).toEqual(['pending_payment', 'confirmed']);
-    await expect(api.payments.testComplete({ bookingId: booking.id, razorpayOrderId: payment!.razorpayOrderId })).rejects.toMatchObject({ code: 'invalid_transition' });
+    // A repeated webhook leaves the booking alone (idempotent), like the API.
+    expect((await api.payments.testComplete({ bookingId: booking.id })).booking.status).toBe('confirmed');
   });
 
   it('pay at clinic skips pending_payment; a taken slot is refused', async () => {
@@ -87,7 +89,7 @@ describe('mock backend: booking state machine (CONTRACT §5, §6)', () => {
     const req = { type: 'doctor' as const, mode: 'clinic' as const, providerId: 'pr_anil', patientId: 'pt_priya', startsAt: slot.startsAt, payMode: 'at_clinic' as const };
     const { booking, payment } = await api.bookings.create(req);
     expect(booking.status).toBe('confirmed');
-    expect(booking.platformFeePaise).toBe(0);
+    expect((await api.bookings.get(booking.id)).platformFeePaise).toBe(0);
     expect(payment).toBeNull();
     await expect(api.bookings.create({ ...req, patientId: 'pt_lakshmi' })).rejects.toMatchObject({ code: 'slot_taken', status: 409 });
   });
@@ -104,11 +106,12 @@ describe('mock backend: booking state machine (CONTRACT §5, §6)', () => {
   it('cancel: preview and refund follow refundFor (≥4 h → fee back, platform fee kept)', async () => {
     const { api } = await signedIn();
     const preview = await api.bookings.cancelPreview('bk_4502'); // tomorrow, ~26 h away
-    expect(preview).toMatchObject({ canCancel: true, refund: { refundPaise: 50000, percent: 100, includesPlatformFee: false } });
+    expect(preview).toMatchObject({ refund: { refundPaise: 50000, percent: 100, includesPlatformFee: false, paidPaise: 51900 } });
     const res = await api.bookings.cancel('bk_4502', { reason: 'Feeling better' });
     expect(res.booking.status).toBe('cancelled_by_patient');
     expect(STATUS_LABEL[res.booking.status]).toBe('Cancelled');
-    expect(res.booking.refund).toMatchObject({ amountPaise: 50000, status: 'pending' });
+    expect(res.refundPaise).toBe(50000);
+    expect((await api.bookings.get('bk_4502')).refund).toMatchObject({ amountPaise: 50000, status: 'pending' });
     await expect(api.bookings.cancel('bk_4502', { reason: 'again' })).rejects.toMatchObject({ code: 'invalid_transition' });
   });
 
@@ -121,7 +124,6 @@ describe('mock backend: booking state machine (CONTRACT §5, §6)', () => {
 
   it('completed or in-progress bookings cannot be cancelled by the patient', async () => {
     const { api } = await signedIn();
-    expect((await api.bookings.cancelPreview('bk_4410')).canCancel).toBe(false);
     await expect(api.bookings.cancel('bk_l210', { reason: 'x' })).rejects.toMatchObject({ code: 'invalid_transition' }); // collector on the way
   });
 
@@ -129,7 +131,8 @@ describe('mock backend: booking state machine (CONTRACT §5, §6)', () => {
     const { api } = await signedIn();
     const slot = await firstSlot(api, 'pr_neha', 'video', 2);
     const r = await api.bookings.reschedule('bk_d088', { startsAt: slot.startsAt });
-    expect(r.booking).toMatchObject({ status: 'confirmed', rescheduledFromId: 'bk_d088', rescheduleCount: 1 });
+    expect(r.booking.status).toBe('confirmed');
+    expect(await api.bookings.get(r.booking.id)).toMatchObject({ rescheduledFromId: 'bk_d088', rescheduleCount: 1 });
     expect((await api.bookings.get('bk_d088')).status).toBe('rescheduled');
     const again = await firstSlot(api, 'pr_neha', 'video', 3);
     await expect(api.bookings.reschedule(r.booking.id, { startsAt: again.startsAt })).rejects.toMatchObject({ code: 'reschedule_limit' });
@@ -146,7 +149,7 @@ describe('mock backend: booking state machine (CONTRACT §5, §6)', () => {
     const tok = await api.bookings.videoToken('bk_4519'); // starts in 8 min
     expect(tok.provider).toBe('test');
     expect((await api.bookings.get('bk_4519')).status).toBe('waiting_room');
-    await expect(api.bookings.videoToken('bk_d088')).rejects.toMatchObject({ code: 'room_not_open' });
+    await expect(api.bookings.videoToken('bk_d088')).rejects.toMatchObject({ code: 'too_early', status: 425, details: { opensAt: expect.any(String) } });
   });
 
   it('lab home collection follows the lab flow with the right actors', async () => {
@@ -168,9 +171,10 @@ describe('mock backend: booking state machine (CONTRACT §5, §6)', () => {
     const slots = await api.labs.slots('lt_dm', date, 'home', '682019');
     const s = slots.slots.find((x) => x.available)!;
     const base = { type: 'lab' as const, mode: 'home' as const, labTestIds: ['lt_dm', 'lt_thy'], patientId: 'pt_lakshmi', startsAt: s.startsAt, payMode: 'online' as const };
-    await expect(api.bookings.create(base)).rejects.toMatchObject({ code: 'validation', field: 'addressId' });
+    await expect(api.bookings.create(base)).rejects.toMatchObject({ code: 'validation_error', field: 'addressId' });
     const { booking } = await api.bookings.create({ ...base, addressId: 'ad_parents' });
-    expect(booking).toMatchObject({ code: expect.stringMatching(/^L\d+$/), feePaise: 69900 + 49900, totalPaise: 69900 + 49900 + 1900 });
+    expect(booking.code).toMatch(/^L\d+$/);
+    expect(await api.bookings.get(booking.id)).toMatchObject({ feePaise: 69900 + 49900, totalPaise: 69900 + 49900 + 1900, fastingHours: 8 });
   });
 
   it('free follow-up within the provider window costs nothing', async () => {
@@ -181,7 +185,8 @@ describe('mock backend: booking state machine (CONTRACT §5, §6)', () => {
     expect(await api.bookings.quote(req)).toMatchObject({ freeFollowUp: true, totalPaise: 0 });
     const { booking, payment } = await api.bookings.create(req);
     expect(payment).toBeNull();
-    expect(booking).toMatchObject({ status: 'confirmed', followUpOfId: 'bk_4488', totalPaise: 0 });
+    expect(booking.status).toBe('confirmed');
+    expect(await api.bookings.get(booking.id)).toMatchObject({ followUpOfId: 'bk_4488', totalPaise: 0 });
     // Priya has no recent visit with Dr. Fathima, so she pays.
     expect((await api.bookings.quote({ ...req, patientId: 'pt_priya' })).freeFollowUp).toBe(false);
   });
@@ -205,23 +210,43 @@ describe('mock backend: other routes', () => {
     const kid = await api.patients.create({ name: 'Aarav Menon', relation: 'child', gender: 'male', dob: '2019-05-10' });
     expect((await api.patients.list()).items.map((p) => p.id)).toContain(kid.id);
     await api.patients.remove(kid.id);
-    await expect(api.patients.remove('pt_priya')).rejects.toMatchObject({ code: 'cannot_delete_self' });
+    await expect(api.patients.remove('pt_priya')).rejects.toMatchObject({ code: 'self_profile' });
     const mother = await api.reports.list('pt_lakshmi');
-    expect(mother.items.every((r) => r.patient.id === 'pt_lakshmi')).toBe(true);
+    expect(mother.items.every((r) => r.patientId === 'pt_lakshmi')).toBe(true);
     expect(mother.items.some((r) => r.kind === 'lab')).toBe(true);
   });
   it('support bot hands off to a person', async () => {
     const { api } = await signedIn();
-    const th = await api.support.create({});
-    const r1 = await api.support.send(th.id, { body: 'Where is my refund?' });
-    expect(r1.messages.some((m) => m.meta?.card?.kind === 'refund')).toBe(true);
-    const r2 = await api.support.send(th.id, { body: 'Talk to a person', intent: 'human' });
+    const th = await api.support.create({ message: 'Where is my refund?' });
+    expect(th.messages.map((m) => m.from)).toEqual(['user', 'bot']);
+    expect(th.messages[1].body).toMatch(/₹519.*B4471/);
+    const r2 = await api.support.send(th.id, { body: 'Talk to a person' });
     expect(r2.status).toBe('waiting_human');
+    expect(r2.messages.some((m) => m.from === 'system')).toBe(false); // system notes are not shown to customers
+  });
+  it('hospital access: list and revoke', async () => {
+    const { api } = await signedIn();
+    const list = await api.me.hospitalAccess();
+    expect(list.items.map((g) => g.hospital.name)).toEqual(['Periyar Health Hospital', 'Malabar Family Clinic']);
+    expect(list.items[0].expiresAt).not.toBeNull();
+    await api.me.revokeHospitalAccess(list.items[0].id);
+    expect((await api.me.hospitalAccess()).items).toHaveLength(1);
+    await expect(api.me.revokeHospitalAccess('nope')).rejects.toMatchObject({ status: 404 });
+  });
+  it('lab bookings in lists get test names and fasting from /labs/tests (the list DTO only has ids)', async () => {
+    const { api } = await signedIn();
+    const up = await api.bookings.list('upcoming');
+    expect(up.items.find((b) => b.id === 'bk_l210')).toMatchObject({ title: 'Full body checkup', fastingHours: 10 });
+  });
+  it('lab booking detail carries fasting hours from the test', async () => {
+    const { api } = await signedIn();
+    const b = await api.bookings.get('bk_l210');
+    expect(b).toMatchObject({ title: 'Full body checkup', fastingHours: 10, collector: { etaMin: expect.any(Number) } });
   });
   it('notifications: mark all read', async () => {
     const { api } = await signedIn();
     expect((await api.notifications.list()).items.some((n) => !n.readAt)).toBe(true);
-    await api.notifications.read({});
+    await api.notifications.read({ all: true });
     expect((await api.notifications.list()).items.every((n) => n.readAt)).toBe(true);
   });
 });

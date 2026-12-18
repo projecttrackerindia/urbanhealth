@@ -6,6 +6,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold } from '@expo-google-fonts/plus-jakarta-sans';
 import { useAuth } from '@/auth/store';
+import { ToastHost } from '@/components/Toast';
 import { queryClient } from '@/lib/queryClient';
 import { wireOnlineManager } from '@/lib/net';
 import { useNotificationRouting } from '@/lib/notifications';
@@ -45,6 +46,7 @@ export default function RootLayout() {
             <Stack.Screen name="(app)" />
           </Stack.Protected>
         </Stack>
+        <ToastHost />
       </QueryClientProvider>
     </SafeAreaProvider>
   );

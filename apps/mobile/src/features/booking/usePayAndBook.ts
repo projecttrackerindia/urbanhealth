@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { router } from 'expo-router';
 import { api, ApiError } from '@/api';
 import { useInvalidateBookings } from '@/api/hooks';
-import type { Booking, CreateBookingReq, PaymentOrder } from '@/api/types';
+import type { BookingSummary, CreateBookingReq, PaymentOrder } from '@/api/types';
 import { useAuth } from '@/auth/store';
 import { makeIdempotencyKey } from '@/api/client';
 import { getPaymentGateway } from '@/lib/payments';
@@ -14,13 +14,13 @@ import { t } from '@/strings';
  */
 export function usePayAndBook() {
   const key = useRef(makeIdempotencyKey());
-  const [pending, setPending] = useState<{ booking: Booking; order: PaymentOrder } | null>(null);
+  const [pending, setPending] = useState<{ booking: BookingSummary; order: PaymentOrder } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ code: string; message: string } | null>(null);
   const invalidate = useInvalidateBookings();
   const user = useAuth((s) => s.user);
 
-  async function pay(booking: Booking, order: PaymentOrder, method?: 'upi' | 'card') {
+  async function pay(booking: BookingSummary, order: PaymentOrder, method?: 'upi' | 'card') {
     const gw = getPaymentGateway(order);
     const res = await gw.pay({ booking, order, user, method });
     if (res.status === 'success') {

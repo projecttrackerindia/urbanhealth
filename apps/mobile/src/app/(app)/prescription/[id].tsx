@@ -34,7 +34,7 @@ export default function PrescriptionScreen() {
     <GradientHeader gradient="navy" style={{ gap: 10 }}>
       <Row justify="space-between">
         <BackButton fallback="/bookings" label="Back to bookings" />
-        {rx ? <Txt v="caption" w={700} c={colors.onDarkMuted}>{fmtShort(rx.signedAt)} · {rx.mode === 'video' ? 'Video call' : 'Clinic visit'}</Txt> : null}
+        {rx ? <Txt v="caption" w={700} c={colors.onDarkMuted}>{fmtShort(rx.signedAt)} · {rx.bookingCode}</Txt> : null}
       </Row>
       <Txt v="h3" size={24} c="#FFFFFF" accessibilityRole="header">{t.rx.title}</Txt>
       {rx ? <Txt v="small" c={colors.onDarkMuted}>{rx.provider.name} · {t.provider.reg} {rx.provider.registrationNo} · {rx.hospital.name}</Txt> : null}
@@ -52,7 +52,7 @@ export default function PrescriptionScreen() {
           <Card style={{ gap: 4 }}>
             <Txt v="overline" c={colors.mutedSoft} style={{ letterSpacing: 1.2 }}>{t.rx.note.toUpperCase()}</Txt>
             <Txt v="bodyRegular">{rx.diagnosis}</Txt>
-            {rx.patient.relation !== 'self' ? <Txt v="caption" c={colors.mutedSoft}>For {rx.patient.name}</Txt> : null}
+            <Txt v="caption" c={colors.mutedSoft}>For {rx.patient.name}</Txt>
           </Card>
           <Card elevated style={{ paddingVertical: 6 }}>
             {rx.medicines.map((m, i) => (

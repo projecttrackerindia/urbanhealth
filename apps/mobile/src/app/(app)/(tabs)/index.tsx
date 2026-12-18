@@ -1,6 +1,6 @@
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
-import { useHome } from '@/api/hooks';
+import { useHome, useNearbyHospitals } from '@/api/hooks';
 import type { BookingSummary } from '@/api/types';
 import { Gradient } from '@/components/Gradient';
 import { Icon, TileIcon } from '@/components/Icon';
@@ -20,8 +20,9 @@ function greeting() {
 
 export default function Home() {
   const home = useHome();
+  const hospitals = useNearbyHospitals();
   const d = home.data;
-  const first = d?.user.name?.split(' ')[0] ?? '';
+  const first = d?.greetingName?.split(' ')[0] ?? '';
 
   const header = (
     <GradientHeader rings style={{ paddingBottom: 20, gap: 14 }}>
@@ -85,31 +86,29 @@ export default function Home() {
             </Row>
           </View>
 
-          {d.dietCard ? (
-            <Card elevated onPress={() => router.push('/diet')} accessibilityLabel={`${d.dietCard.title}. ${d.dietCard.subtitle}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <TileIcon kind="diet" />
-              <View style={{ flex: 1 }}>
-                <Txt v="cardTitle">{d.dietCard.title}</Txt>
-                <Txt v="caption" c={colors.mutedSoft}>{d.dietCard.subtitle}</Txt>
-              </View>
-              <Icon name="chevron" color={colors.mutedSoft} size={18} />
-            </Card>
-          ) : null}
+          <Card elevated onPress={() => router.push('/diet')} accessibilityLabel={`${t.home.dietTitle}. ${d.dietCard.hasPreferences ? t.home.dietHas : t.home.dietNew}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <TileIcon kind="diet" />
+            <View style={{ flex: 1 }}>
+              <Txt v="cardTitle">{t.home.dietTitle}</Txt>
+              <Txt v="caption" c={colors.mutedSoft}>{d.dietCard.hasPreferences ? t.home.dietHas : t.home.dietNew}</Txt>
+            </View>
+            <Icon name="chevron" color={colors.mutedSoft} size={18} />
+          </Card>
 
-          <View style={{ gap: 8 }}>
+          {hospitals.data?.length ? <View style={{ gap: 8 }}>
             <Overline>{t.home.hospitals}</Overline>
             <Row gap={10} wrap align="stretch">
-              {d.hospitals.map((h) => (
+              {hospitals.data.map((h) => (
                 <Card key={h.id} onPress={() => router.push({ pathname: '/search', params: { q: h.name, type: h.type === 'lab' ? 'lab' : 'doctor' } })} accessibilityLabel={h.name}
                   style={[{ width: '48.5%', borderRadius: radius.xl, padding: 12, gap: 4 }, shadows.tile]}>
                   <Txt v="bodyRegular" w={800} numberOfLines={2}>{h.name}</Txt>
                   <Txt v="caption" c={colors.mutedSoft}>
-                    {h.distanceKm ? `${h.distanceKm} km · ` : ''}{h.type === 'lab' ? 'Lab' : `${h.doctorCount} doctors`}{h.hasLab && h.type !== 'lab' ? ' · lab on site' : ''}
+                    {[h.distanceKm ? `${h.distanceKm} km` : null, h.type === 'lab' ? 'Lab' : `${h.doctorCount} doctors`, h.hasLab && h.type !== 'lab' ? 'lab on site' : null].filter(Boolean).join(' · ')}
                   </Txt>
                 </Card>
               ))}
             </Row>
-          </View>
+          </View> : null}
         </>
       )}
     </Screen>

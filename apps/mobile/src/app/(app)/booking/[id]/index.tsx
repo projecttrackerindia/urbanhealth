@@ -222,10 +222,10 @@ function LabTracking({ b, refetch, refreshing }: { b: Booking; refetch: () => vo
         <Card elevated style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: colors.greenTint, alignItems: 'center', justifyContent: 'center' }}><Icon name="user" color={colors.green} /></View>
           <View style={{ flex: 1 }}>
-            <Txt v="body" w={800}>{b.collector.name}</Txt>
+            <Txt v="body" w={800}>{b.collector.name ?? 'Your sample collector'}</Txt>
             <Row gap={6}><Icon name="shield" size={14} color={colors.greenInk} /><Txt v="caption" w={700} c={colors.greenInk}>{t.track.verified} · {b.hospital.name}</Txt></Row>
           </View>
-          <IconButton icon="phone" label={t.track.call} variant="green" onPress={() => callPhone(b.collector!.phone)} />
+          {b.collector.phone ? <IconButton icon="phone" label={t.track.call} variant="green" onPress={() => callPhone(b.collector!.phone!)} /> : null}
         </Card>
       ) : null}
       {fasting > 0 && !['sample_collected', 'processing', 'report_ready'].includes(b.status) && !isTerminal(b.status) ? (

@@ -72,7 +72,7 @@ export default function VideoConsult() {
       qc.invalidateQueries({ queryKey: qk.booking(b.id) });
     } catch (e) {
       setState('idle');
-      setJoinError(e instanceof ApiError && e.code === 'room_not_open' ? t.video.notOpen(fmtTime(String(e.details.opensAt ?? b.startsAt))) : errorMessage(e));
+      setJoinError(e instanceof ApiError && e.code === 'too_early' ? t.video.notOpen(fmtTime(String(e.details.opensAt ?? b.startsAt))) : errorMessage(e));
     }
   };
   const end = async () => { await room.current?.leave(); setState('ended'); qc.invalidateQueries({ queryKey: ['bookings'] }); };

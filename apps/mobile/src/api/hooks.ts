@@ -2,7 +2,7 @@
 import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { TERMINAL } from '@uh/shared';
 import { api } from './index';
-import type { QuoteReq, SearchParams } from './types';
+import type { HospitalSummary, QuoteReq, SearchParams } from './types';
 
 export const qk = {
   home: ['home'] as const,
@@ -92,3 +92,25 @@ export function useInvalidateBookings() {
     if (id) qc.invalidateQueries({ queryKey: qk.booking(id) });
   };
 }
+
+/** "Partner hospitals near you": /home has no hospital list, so it is derived from search results. */
+export function useNearbyHospitals() {
+  return useQuery({
+    queryKey: ['nearbyHospitals'],
+    staleTime: 10 * 60_000,
+    queryFn: async () => {
+      const r = await api.search({ type: 'all', limit: 50 });
+      const map = new Map<string, HospitalSummary>();
+      for (const it of r.items) {
+        const h = it.kind === 'provider' ? it.provider.hospital : it.kind === 'lab_test' ? { id: it.test.hospitalId, name: it.test.labName, area: '', city: '', distanceKm: null, type: 'lab' as const } : it.hospital;
+        const cur = map.get(h.id) ?? { ...h, doctorCount: 0, hasLab: false, type: it.kind === 'lab_test' ? ('lab' as const) : ('hospital' as const) };
+        if (it.kind === 'provider') { cur.doctorCount = (cur.doctorCount ?? 0) + 1; cur.type = 'hospital'; if (!cur.area) Object.assign(cur, { area: h.area, city: h.city }); }
+        if (it.kind === 'lab_test') cur.hasLab = true;
+        map.set(h.id, cur);
+      }
+      return [...map.values()].sort((a, b) => (a.distanceKm ?? 99) - (b.distanceKm ?? 99) || (b.doctorCount ?? 0) - (a.doctorCount ?? 0)).slice(0, 4);
+    },
+  });
+}
+export const useHospitalAccess = () => useQuery({ queryKey: ['hospitalAccess'], queryFn: api.me.hospitalAccess, select: (d) => d.items });
+export const useLabTest = (id: string | undefined) => useQuery({ queryKey: ['labTest', id], queryFn: () => api.labs.test(id!), enabled: !!id, staleTime: 3_600_000 });

@@ -48,7 +48,7 @@ export const t = {
     upcoming: 'Upcoming', specialities: 'Specialities', hospitals: 'Partner hospitals near you',
     arriveEarly: 'Arrive 10 min early and show your check-in code', joinVideo: 'Join from the booking 10 min before', fastHint: (h: number) => `Fast for ${h} hours before`,
     noUpcoming: 'No upcoming bookings', noUpcomingSub: 'Book a doctor, a lab test or a dietitian in a minute.',
-    dietCta: 'Open diet plan', notifications: 'Notifications',
+    dietCta: 'Open diet plan', notifications: 'Notifications', dietTitle: 'Your diet plan', dietHas: 'See this week', dietNew: 'Build one in 1 minute',
   },
   search: {
     placeholder: 'Search doctors, specialities, hospitals', dietPlaceholder: 'Search dietitians',
@@ -57,7 +57,7 @@ export const t = {
     emptyTitle: 'No doctors match', emptyBody: 'Try removing a filter or searching another name.',
     book: 'Book', next: (s: string) => `Next: ${s}`, clinicVideo: 'Clinic + video', videoOnly: 'Video only', clinicOnly: 'Clinic only',
     feeUpTo: (r: string) => `Up to ${r}`, anyFee: 'Any fee', any: 'Any',
-    sorts: { relevance: 'Best match', next_available: 'Next available', distance: 'Nearest', fee_low: 'Fee: low to high', fee_high: 'Fee: high to low', rating: 'Top rated' },
+    sorts: { relevance: 'Best match', next_slot: 'Next available', distance: 'Nearest', fee: 'Lowest fee', rating: 'Top rated' },
     years: (n: number) => `${n} years`, km: (n: number) => `${n} km`,
   },
   provider: {
@@ -123,7 +123,7 @@ export const t = {
     fasting: (h: number) => `Fasting ${h} hrs`, noFasting: 'No fasting', home: 'Home collection', lab: 'Visit the lab', slot: 'Collection slot', visitSlot: 'Visit slot',
     address: 'Address', addAddress: 'Add an address', book: 'Book collection', bookVisit: 'Book visit', selected: (n: number) => `${n} ${n === 1 ? 'test' : 'tests'}`,
     labOnly: 'Lab visit only', emptyTitle: 'No tests found', emptyBody: 'Try another name, like "sugar" or "thyroid".', pickTest: 'Add a test to continue', pickSlot: 'Pick a slot',
-    whoFor: 'Who is this for?',
+    whoFor: 'Who is this for?', notServed: "Home collection doesn't reach this pincode yet. Choose another address or visit the lab.",
   },
   track: {
     title: 'Home sample collection', arriving: 'Arriving in', mins: (n: number) => `${n} mins`, slot: (s: string) => `Slot ${s}`, verified: 'ID verified',
@@ -133,7 +133,7 @@ export const t = {
   },
   reports: {
     title: 'Reports', prescriptions: 'Prescriptions', ready: 'Ready', processing: 'Processing', inRange: 'In usual range', discuss: 'To discuss with a doctor',
-    share: 'Share with doctor', download: 'Download', allInRange: (n: number) => `All ${n} in usual range`, sharedWith: (s: string) => `shared with ${s}`,
+    share: 'Share with doctor', download: 'Download', allInRange: (n: number) => `All ${n} in usual range`, noFile: 'File not uploaded yet',
     disclaimer: 'Summaries are a guide, not a diagnosis. Only doctors you share with can see a report.',
     emptyTitle: 'No reports yet', emptyBody: 'Lab reports and prescriptions appear here after your visits.', bookTest: 'Book a lab test',
   },
@@ -142,6 +142,7 @@ export const t = {
     title: 'Urban Health assistant', subtitle: 'AI assistant · replies instantly', subtitleHuman: 'Waiting for a team member', disclaimer: "I can help with bookings, payments and reports. I can't give medical advice.",
     placeholder: 'Type a message', send: 'Send', quick: ['Reschedule', 'Refund status', 'Talk to a person'], human: 'Talk to a person',
     joinSoon: (m: number) => `A team member will join in ~${m} min`, joinSoonSub: "They'll see this chat, so you won't repeat yourself.",
+    greet: 'Hi! How can I help you today?', greetBooking: 'Hi! Ask me anything about this booking.',
     refundCard: (c: string) => `Refund · Booking #${c}`, ref: (u: string) => `Ref. no. ${u}`, openBooking: 'Open booking',
   },
   profile: {
@@ -156,6 +157,12 @@ export const t = {
     deleteType: 'Type DELETE to confirm', deleteCta: 'Delete my account', deleted: (d: string) => `Your account will be deleted by ${d}.`,
     logoutQ: 'Log out of Urban Health?', label: 'Label', line1: 'House, building, street', line2: 'Landmark (optional)', area: 'Area', city: 'City', pincode: 'Pincode',
     relation: 'Relation', bloodGroup: 'Blood group (optional)',
+    hospitalAccess: 'Hospitals with access to your family list', hospitalAccessShort: 'Hospital access',
+    hospitalAccessIntro: 'A hospital front desk can ask for access by sending a code to your WhatsApp. With it, they can see your family members and add one while booking for you.',
+    hospitalAccessEmpty: 'No hospital has extra access.', hospitalAccessEmptySub: 'Front desks only see your masked name and their own bookings.',
+    granted: (d: string) => `Allowed on ${d}`, until: (d: string) => `until ${d}`, noExpiry: 'no end date', revoke: 'Revoke',
+    revokeQ: (h: string) => `Revoke access for ${h}?`, revokeBody: 'Their front desk will go back to seeing only your masked name and their own bookings. You can allow it again later from their desk.',
+    revoked: (h: string) => `Access revoked for ${h}`,
   },
   legal: {
     title: 'Privacy policy and terms',

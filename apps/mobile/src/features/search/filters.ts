@@ -19,7 +19,7 @@ export const defaultFilters = (over: Partial<Filters> = {}): Filters => ({ q: ''
 
 export const FEE_STEPS = [30000, 50000, 80000, 100000];
 export const LANGUAGES = ['Malayalam', 'English', 'Hindi', 'Tamil', 'Kannada', 'Telugu'];
-export const SORTS: SearchSort[] = ['relevance', 'next_available', 'distance', 'fee_low', 'fee_high', 'rating'];
+export const SORTS: SearchSort[] = ['relevance', 'next_slot', 'distance', 'fee', 'rating'];
 
 export function toSearchParams(f: Filters): SearchParams {
   const p: SearchParams = { type: f.type };

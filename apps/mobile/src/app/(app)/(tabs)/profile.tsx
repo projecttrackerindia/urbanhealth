@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { router } from 'expo-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api';
-import { qk, useAddresses, useConsents, useMe, usePatients } from '@/api/hooks';
+import { qk, useAddresses, useConsents, useHospitalAccess, useMe, usePatients } from '@/api/hooks';
 import type { Consents } from '@/api/types';
 import { useAuth } from '@/auth/store';
 import { GradientHeader, Screen } from '@/components/Screen';
@@ -22,6 +22,7 @@ export default function Profile() {
   const patients = usePatients();
   const addresses = useAddresses();
   const consents = useConsents();
+  const access = useHospitalAccess();
   const qc = useQueryClient();
   const [confirmLogout, setConfirmLogout] = useState(false);
 
@@ -37,7 +38,7 @@ export default function Profile() {
 
   const familyLabel = (patients.data ?? []).map((p) => (p.relation === 'self' ? t.common.me : t.relations[p.relation])).join(', ');
   const c = consents.data;
-  const refreshAll = () => { me.refetch(); patients.refetch(); addresses.refetch(); consents.refetch(); };
+  const refreshAll = () => { me.refetch(); patients.refetch(); addresses.refetch(); consents.refetch(); access.refetch(); };
 
   const header = (
     <GradientHeader style={{ gap: 14 }}>
@@ -66,6 +67,8 @@ export default function Profile() {
           <Toggle label={t.profile.shareReports} sub={t.profile.shareReportsSub} value={c.shareReports} onChange={(v) => setConsents.mutate({ ...c, shareReports: v })} testID="consent-share" />
           <View style={{ height: 1, backgroundColor: colors.divider }} />
           <Toggle label={t.profile.whatsapp} sub={t.profile.whatsappSub} value={c.whatsappUpdates} onChange={(v) => setConsents.mutate({ ...c, whatsappUpdates: v })} testID="consent-wa" />
+          <View style={{ height: 1, backgroundColor: colors.divider }} />
+          <ListRow label={t.profile.hospitalAccess} value={access.data ? String(access.data.length) : '…'} onPress={() => router.push('/profile/hospital-access')} last />
         </>) : <View style={{ paddingVertical: 12, gap: 12 }}><Skeleton h={36} /><Skeleton h={36} /></View>}
       </Card>
       <Card style={{ paddingVertical: 6, paddingHorizontal: 16, borderRadius: radius.card }}>

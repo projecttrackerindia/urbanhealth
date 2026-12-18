@@ -123,7 +123,8 @@ export default function LabBook() {
             })}
           </Row>
           {slots.isPending ? <Row gap={8}>{[0, 1, 2].map((i) => <Skeleton key={i} w="31%" h={44} r={14} />)}</Row> :
-            slots.isError ? <ErrorState compact error={slots.error} onRetry={() => slots.refetch()} /> : (
+            slots.isError ? <ErrorState compact error={slots.error} onRetry={() => slots.refetch()} /> :
+            slots.data && !slots.data.served ? <Card tone="orange" testID="not-served"><Txt v="small" w={700} c={colors.orangeInkSoft}>{t.lab.notServed}</Txt></Card> : (
               <Row wrap gap={6} style={{ rowGap: 6 }}>
                 {(slots.data?.slots ?? []).map((s) => <SlotButton key={s.startsAt} s={s} selected={slot?.startsAt === s.startsAt} onPress={() => setSlot(s)} label={hourRange(s)} onPage />)}
               </Row>

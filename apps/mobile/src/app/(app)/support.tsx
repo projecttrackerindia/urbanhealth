@@ -27,33 +27,30 @@ export default function Support() {
   const [text, setText] = useState('');
   const [optimistic, setOptimistic] = useState<SupportMessage[]>([]);
   const scroll = useRef<ScrollViewInstance>(null);
-  const started = useRef(false);
-
-  const create = useMutation({
-    mutationFn: () => api.support.create({ bookingId }),
-    onSuccess: (th) => { qc.setQueryData(qk.thread(th.id), th); setThreadId(th.id); },
-  });
-  useEffect(() => { if (!started.current) { started.current = true; create.mutate(); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // The API opens a thread with the first message, so the greeting is shown locally until then.
+  const [greeting] = useState<SupportMessage[]>(() => [
+    { id: 'intro-0', from: 'system', body: t.support.disclaimer, at: new Date().toISOString() },
+    { id: 'intro-1', from: 'bot', body: bookingId ? t.support.greetBooking : t.support.greet, at: new Date().toISOString() },
+  ]);
   const thread = useThread(threadId);
 
   const send = useMutation({
-    mutationFn: (v: { body: string; intent?: 'human' }) => api.support.send(threadId!, v),
-    onMutate: (v) => setOptimistic([{ id: `tmp-${Date.now()}`, from: 'user', body: v.body, at: new Date().toISOString() }]),
-    onSuccess: (th: SupportThread) => { qc.setQueryData(qk.thread(th.id), th); setOptimistic([]); },
+    mutationFn: (body: string) => (threadId ? api.support.send(threadId, { body }) : api.support.create({ bookingId, message: body })),
+    onMutate: (body) => setOptimistic([{ id: `tmp-${Date.now()}`, from: 'user', body, at: new Date().toISOString() }]),
+    onSuccess: (th: SupportThread) => { qc.setQueryData(qk.thread(th.id), th); setThreadId(th.id); setOptimistic([]); },
     onError: () => setOptimistic([]),
   });
   const submit = (body: string) => {
     const b = body.trim();
-    if (!b || !threadId || send.isPending) return;
+    if (!b || send.isPending) return;
     setText('');
-    send.mutate(b === t.support.human ? { body: b, intent: 'human' } : { body: b });
+    send.mutate(b);
   };
 
-  const th = thread.data ?? create.data;
-  const messages = [...(th?.messages ?? []), ...optimistic];
-  const lastBot = [...messages].reverse().find((m) => m.from === 'bot');
-  const quick = th?.status === 'bot' ? (lastBot?.meta?.quickReplies ?? t.support.quick) : [];
-  const human = th && th.status !== 'bot';
+  const th = thread.data;
+  const messages = [...greeting, ...(th?.messages ?? []), ...optimistic];
+  const human = !!th && th.status !== 'bot' && th.status !== 'resolved';
+  const quick = human ? [] : t.support.quick;
   useEffect(() => { setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 50); }, [messages.length]);
 
   return (
@@ -72,9 +69,10 @@ export default function Support() {
       </GradientHeader>
       <OfflineBanner />
       <ScrollView ref={scroll} contentContainerStyle={{ padding: 14, gap: 10, flexGrow: 1 }} keyboardShouldPersistTaps="handled" accessibilityLiveRegion="polite">
-        {create.isError ? <ErrorState error={create.error} onRetry={() => create.mutate()} /> : !th ? <ActivityIndicator color={colors.blue} style={{ marginTop: 40 }} /> :
-          messages.map((m) => <Bubble key={m.id} m={m} />)}
-        {send.isPending ? <Txt v="caption" c={colors.mutedSoft}>Typing…</Txt> : null}
+        {threadId && thread.isError ? <ErrorState error={thread.error} onRetry={() => thread.refetch()} /> : null}
+        {messages.map((m) => <Bubble key={m.id} m={m} />)}
+        {human ? <Bubble m={{ id: 'handoff', from: 'system', body: '', at: '', meta: { etaMin: 5 } }} /> : null}
+        {send.isPending ? <ActivityIndicator color={colors.blue} style={{ alignSelf: 'flex-start' }} accessibilityLabel="Assistant is typing" /> : null}
         {send.isError ? <Txt v="small" c={colors.red} accessibilityRole="alert">{errorMessage(send.error)}</Txt> : null}
       </ScrollView>
       <View style={{ paddingHorizontal: 14, paddingTop: 8, paddingBottom: insets.bottom + 14, gap: 10 }}>

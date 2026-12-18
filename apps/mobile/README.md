@@ -33,6 +33,7 @@ reschedule limits and the 10-minute video waiting room. Seed data: hospitals, do
 | Video consult | Bookings → Dr. Meera Nair → Waiting room (the doctor "joins" after ~5 s) |
 | Live lab tracking | Bookings → Full body checkup (collector on the way, ETA counts down) |
 | Free follow-up | Book Dr. Fathima Rasheed for **Mother** (seen 3 days ago) |
+| Hospital access | Profile → Hospitals with access to your family list (2 seeded grants) |
 
 Mock data lives in memory: it resets when the app reloads (a seeded user's session survives the reload).
 
@@ -69,7 +70,8 @@ src/app/            expo-router routes
   (app)/(tabs)/     Home, Bookings, Diet, Reports, Profile            (signed in)
   (app)/…           search, provider/[id], book/review, book/confirmed, booking/[id] (+ /cancel sheet, /video),
                     prescription/[id], lab, notifications, support, profile/*, diet/preferences, diet/video/[id]
-src/api/            types.ts (from CONTRACT §7), client.ts (auth refresh, idempotency, errors), endpoints.ts, hooks.ts (TanStack Query), mock/
+src/api/            wire.ts (real API shapes, from services/api/openapi.json + @uh/shared zod), adapt.ts (wire → view models),
+                    types.ts (view models), client.ts (auth refresh, idempotency, errors), endpoints.ts, hooks.ts, mock/ (speaks the wire format)
 src/auth/store.ts   zustand session; tokens in expo-secure-store (localStorage on web)
 src/theme/tokens.ts every colour, gradient, radius, shadow and font
 src/strings.ts      all user-facing copy (one file, ready for more languages)
@@ -97,4 +99,7 @@ development build with an EAS `projectId` (Expo Go on Android cannot receive rem
 - **Saved payment methods** — Profile → Payment methods is an information screen until Razorpay customer tokens exist.
 - **Check-in QR** encodes `UH:<code>:<bookingId>`; align with the front-desk scanner format when that lane defines it.
 - **Mock diet videos** have no YouTube id, so "Play on YouTube" opens a YouTube search for the dish; real ids come from `DietVideo.youtubeId`.
-- **Types** are written from CONTRACT §7 because `services/api/openapi.json` did not exist yet; align `src/api/types.ts` when it lands.
+- **API alignment** — the client follows `services/api/openapi.json` and the route sources. Fields the customer DTOs don't carry
+  are derived (lab test names/fasting via `GET /labs/tests/:id`, partner hospitals from `/search`, the sample diet week from
+  `/diet/videos` when no dietitian plan exists) or omitted (collector name/phone, queue position, processing lab reports).
+- **Hospital access** — Profile → Privacy and consent → `GET/DELETE /me/hospital-access` (list, revoke with confirmation).

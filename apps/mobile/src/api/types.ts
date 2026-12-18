@@ -1,5 +1,5 @@
-// Typed API surface, written strictly from docs/CONTRACT.md §4 and §7.
-// When services/api/openapi.json lands, regenerate/align these types against it.
+// View models the screens use. The real wire shapes live in ./wire.ts (from services/api/openapi.json and
+// @uh/shared zod schemas); ./adapt.ts maps wire → these, so screens don't change when the API evolves.
 import type { BookingMode, BookingStatus, BookingType, Quote, RefundDecision } from '@uh/shared';
 
 export type ID = string;
@@ -22,7 +22,7 @@ export type User = {
   gender?: Gender | null;
   dob?: string | null;
   city?: string | null;
-  createdAt: ISODate;
+  profileComplete: boolean;
 };
 export type AuthTokens = { access: string; refresh: string };
 export type OtpVerifyRes = AuthTokens & { user: User; isNew: boolean };
@@ -31,7 +31,7 @@ export type MePatch = Partial<Pick<User, 'name' | 'email' | 'gender' | 'dob' | '
 // ── Customer data ─────────────────────────────────────────────────────
 export type Gender = 'female' | 'male' | 'other';
 export type Relation = 'self' | 'mother' | 'father' | 'spouse' | 'child' | 'other';
-export type Patient = { id: ID; name: string; relation: Relation; gender: Gender; dob: string; bloodGroup?: string | null };
+export type Patient = { id: ID; name: string; relation: Relation; gender: Gender | null; dob: string | null; bloodGroup?: string | null };
 export type PatientInput = Omit<Patient, 'id'>;
 export type Address = {
   id: ID; label: string; line1: string; line2?: string | null; area: string; city: string; pincode: string; lat?: number | null; lng?: number | null;
@@ -71,7 +71,8 @@ export type Provider = ProviderSummary & {
 };
 
 export type Slot = { startsAt: ISODate; endsAt: ISODate; available: boolean };
-export type SlotsRes = { date: string; mode: string; slots: Slot[] };
+/** `served` is false when home collection does not reach the pincode. */
+export type SlotsRes = { date: string; slots: Slot[]; served: boolean };
 
 export type LabTest = {
   id: ID; hospitalId: ID; labName: string; name: string; code: string; includes: string[]; sampleType: string;
@@ -79,7 +80,7 @@ export type LabTest = {
 };
 
 export type SearchType = 'doctor' | 'lab' | 'diet' | 'all';
-export type SearchSort = 'relevance' | 'distance' | 'fee_low' | 'fee_high' | 'rating' | 'next_available';
+export type SearchSort = 'relevance' | 'distance' | 'next_slot' | 'fee' | 'rating';
 export type SearchParams = {
   q?: string; type?: SearchType; lat?: number; lng?: number; specialty?: string; mode?: 'clinic' | 'video';
   gender?: Gender; language?: string; feeMax?: number; availableToday?: boolean; sort?: SearchSort; cursor?: string; limit?: number;
@@ -91,12 +92,10 @@ export type SearchResult =
 export type SearchRes = Page<SearchResult> & { total: number };
 
 export type HomeRes = {
-  user: User;
+  greetingName: string | null;
   upcoming: BookingSummary | null;
-  quickActions: { key: 'doctor' | 'lab' | 'diet' | 'reports'; label: string }[];
   specialties: Specialty[];
-  hospitals: HospitalSummary[];
-  dietCard: { title: string; subtitle: string; hasPlan: boolean } | null;
+  dietCard: { hasPreferences: boolean };
   unreadNotifications: number;
 };
 
@@ -106,10 +105,10 @@ export type QuoteReq = {
   type: BookingType; mode: BookingMode; patientId: ID; startsAt: ISODate; payMode: PayMode;
   providerId?: ID; labTestIds?: ID[]; hospitalId?: ID;
 };
-export type QuoteRes = Quote & { followUpOfId?: ID | null; refundPolicy: string };
+export type QuoteRes = Quote & { hospitalId: ID };
 export type CreateBookingReq = QuoteReq & { addressId?: ID; notes?: string };
 export type PaymentOrder = { razorpayOrderId: string; amountPaise: number; currency: 'INR'; keyId: string; testMode: boolean };
-export type CreateBookingRes = { booking: Booking; payment: PaymentOrder | null };
+export type CreateBookingRes = { booking: BookingSummary; payment: PaymentOrder | null };
 
 export type BookingSummary = {
   id: ID; code: string; type: BookingType; mode: BookingMode; status: BookingStatus;
@@ -118,6 +117,7 @@ export type BookingSummary = {
   subtitle: string; // specialty · hospital
   patient: Pick<Patient, 'id' | 'name' | 'relation'>;
   fastingHours?: number | null;
+  labTestCount: number;
   hasPrescription: boolean; hasReport: boolean;
 };
 
@@ -133,7 +133,8 @@ export type Booking = BookingSummary & {
   followUpOfId: ID | null; rescheduledFromId: ID | null; rescheduledToId: ID | null; rescheduleCount: number;
   tokenNo: number | null; queuePosition: number | null;
   videoRoomId: string | null;
-  collector: { name: string; phone: string; etaMin: number | null; idVerified: boolean } | null;
+  /** The API exposes only that a collector is assigned and the ETA; name/phone are not in the customer DTO. */
+  collector: { name: string | null; phone: string | null; etaMin: number | null; idVerified: boolean } | null;
   events: BookingEvent[];
   payment: Payment | null; refund: Refund | null;
   prescriptionId: ID | null; reportId: ID | null; dietPlanId: ID | null;
@@ -142,28 +143,28 @@ export type Booking = BookingSummary & {
 };
 
 export type CancelReq = { reason: string };
-export type CancelPreviewRes = { refund: RefundDecision; canCancel: boolean };
-export type CancelRes = { booking: Booking; refund: RefundDecision };
+export type CancelPreviewRes = { refund: RefundDecision & { paidPaise: number } };
+export type CancelRes = { booking: BookingSummary; refundPaise: number };
 export type RescheduleReq = { startsAt: ISODate };
-export type RescheduleRes = { booking: Booking; free: boolean };
+export type RescheduleRes = { booking: BookingSummary };
 export type ReviewReq = { rating: 1 | 2 | 3 | 4 | 5; text?: string };
-export type VideoTokenRes = { roomId: string; token: string; provider: 'test' | string; opensAt: ISODate; expiresAt: ISODate };
+export type VideoTokenRes = { roomId: string; token: string; url: string | null; provider: 'test' | string; expiresAt: ISODate };
 
 // ── Reports, prescriptions ───────────────────────────────────────────
+/** GET /reports lists released documents only (lab reports that are ready, prescriptions, diet plans). */
 export type ReportItem = {
   id: ID; kind: 'lab' | 'prescription' | 'diet_plan'; title: string; source: string; date: ISODate;
-  patient: Pick<Patient, 'id' | 'name' | 'relation'>; bookingId: ID;
-  status: 'processing' | 'ready';
+  patientId: ID; bookingCode: string; hasFile: boolean;
   summary?: { inRange: number; flagged: number; total: number } | null;
-  sharedWith?: string[];
 };
 export type FileUrlRes = { url: string; expiresAt: ISODate };
 export type Medicine = { name: string; dose: string; frequency: string; days: number | null; notes?: string | null };
 export type Prescription = {
   id: ID; bookingId: ID; diagnosis: string; medicines: Medicine[]; advice: string; tests: string[];
   followUpInDays: number | null; signedAt: ISODate;
-  provider: Pick<ProviderSummary, 'id' | 'name' | 'qualification'> & { registrationNo: string; specialty: string };
-  hospital: Pick<HospitalSummary, 'id' | 'name'>; patient: Pick<Patient, 'id' | 'name' | 'relation'>; mode: BookingMode;
+  bookingCode: string; hasPdf: boolean;
+  provider: Pick<ProviderSummary, 'id' | 'name' | 'qualification'> & { registrationNo: string };
+  hospital: Pick<HospitalSummary, 'id' | 'name'>; patient: Pick<Patient, 'id' | 'name'>;
 };
 
 // ── Notifications ────────────────────────────────────────────────────
@@ -175,7 +176,7 @@ export type AppNotification = {
   data: { path?: string; bookingId?: ID; reportId?: ID; prescriptionId?: ID; providerId?: ID; [k: string]: unknown };
   readAt: ISODate | null; sentAt: ISODate;
 };
-export type ReadNotificationsReq = { ids?: ID[] }; // empty = mark all
+export type ReadNotificationsReq = { ids?: ID[] } | { all: true };
 
 // ── Diet ─────────────────────────────────────────────────────────────
 export type DietGoal = 'stay_healthy' | 'manage_sugar' | 'lose_weight' | 'heart_care';
@@ -199,12 +200,16 @@ export type SupportMessage = {
   meta?: { card?: { kind: 'refund'; bookingCode: string; amountPaise: number; status: string; utr?: string | null } | { kind: 'booking'; bookingId: ID; title: string; status: BookingStatus }; quickReplies?: string[]; etaMin?: number };
 };
 export type SupportThread = { id: ID; status: SupportStatus; bookingId: ID | null; messages: SupportMessage[]; createdAt: ISODate };
-export type NewThreadReq = { bookingId?: ID; body?: string };
-export type NewMessageReq = { body: string; intent?: 'human' };
+export type NewThreadReq = { bookingId?: ID; message: string };
+export type NewMessageReq = { body: string };
 
 export type DeleteMeRes = { scheduledFor: ISODate };
 export type DeviceReq = { expoToken: string; platform: string };
 
-// Test-mode only (API in test mode).
-export type TestPaymentCompleteReq = { bookingId: ID; razorpayOrderId: string; outcome?: 'success' | 'failure' };
+// Test-mode only (API with PAYMENTS_MODE=test).
+export type TestPaymentCompleteReq = { bookingId: ID; outcome?: 'captured' | 'failed' };
 export type TestPaymentCompleteRes = { booking: Booking };
+export type PaymentVerifyReq = { razorpayOrderId: string; razorpayPaymentId: string; razorpaySignature: string };
+
+/** A hospital front desk that you allowed (by WhatsApp code) to see and add to your family list. */
+export type HospitalAccess = { id: ID; hospital: Pick<HospitalSummary, 'id' | 'name' | 'area' | 'city'>; grantedAt: ISODate; expiresAt: ISODate | null };

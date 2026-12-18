@@ -93,7 +93,7 @@ export default function ProfileSetup() {
             <Avatar name={p.name} size={38} />
             <View style={{ flex: 1 }}>
               <Txt v="bodyRegular" w={800}>{p.name}</Txt>
-              <Txt v="caption" c={colors.mutedSoft}>{t.relations[p.relation]} · {ageFromDob(p.dob)} years</Txt>
+              <Txt v="caption" c={colors.mutedSoft}>{t.relations[p.relation]}{ageFromDob(p.dob) !== null ? ` · ${ageFromDob(p.dob)} years` : ''}</Txt>
             </View>
             <IconButton icon="edit" label={`${t.common.edit} ${p.name}`} onPress={() => setSheet({ open: true, edit: p })} />
           </Row>
