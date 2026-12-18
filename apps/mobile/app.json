@@ -1,0 +1,43 @@
+{
+  "expo": {
+    "name": "Urban Health",
+    "slug": "urban-health",
+    "version": "1.0.0",
+    "scheme": "urbanhealth",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#EEF2FB",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "in.urbanhealth.app",
+      "associatedDomains": ["applinks:urbanhealth.in"]
+    },
+    "android": {
+      "package": "in.urbanhealth.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#2460FF",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-font",
+      "expo-web-browser",
+      "expo-sharing",
+      ["expo-notifications", { "color": "#2460FF" }],
+      ["expo-splash-screen", { "backgroundColor": "#2460FF", "image": "./assets/splash-icon.png", "imageWidth": 160 }],
+      "expo-status-bar"
+    ],
+    "experiments": { "typedRoutes": false }
+  }
+}
