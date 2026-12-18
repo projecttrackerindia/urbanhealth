@@ -57,7 +57,7 @@ describe('support bot', () => {
   });
 
   it('the bot follows the cap setting', async () => {
-    await prisma.setting.create({ data: { key: 'support_bot_refund_cap_paise', value: 10000 } });
+    await prisma.setting.create({ data: { key: 'bot_refund_cap_paise', value: 10000 } });
     const b = await doctorBooking(w, { mode: 'video' });
     const t = await chat(`yes cancel ${b.code}`);
     expect(t.body.status).toBe('waiting_human');

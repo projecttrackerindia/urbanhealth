@@ -118,10 +118,33 @@ every route anonymously, as a customer and as hospital staff), every state-machi
 windows and role caps, OTP limits / expiry / attempts, webhook signatures, 20 parallel bookings on one slot, ledger
 balance and settlement totals. Override the targets with `TEST_DATABASE_URL` / `TEST_REDIS_URL`.
 
+## Integration notes for the app lanes
+
+- Every list answers `{ items, nextCursor }` (`nextCursor` is `null` when there is no next page). Pass it back as `?cursor=`.
+- Desk: `GET /v1/desk/patients?phone=` (walk-in lookup: customer + family; visit counts are for this hospital only),
+  `POST /v1/desk/bookings` (optional `patientId` from that lookup), `GET /v1/desk/bookings/by-code/:code` for the
+  check-in QR (`UH:B4521` or `B4521`), `POST /v1/desk/bookings/:id/check-in | send-in | no-show | reschedule`.
+- Schedule: `PUT /v1/hospital/providers/:id/schedule` answers `409 { error: { code: "affected_bookings", details: { bookings } } }`;
+  repeat with `?apply=1` to cancel and refund them. `POST …/leave` and `POST /v1/doctor/leave` work the same way.
+- Lab report: `POST /v1/lab/bookings/:id/report` takes `multipart/form-data` (`file` + `summary` JSON), or JSON with
+  `fileKey` (from `POST /v1/uploads/presign`) or `fileBase64`.
+- Admin console paths (`apps/admin/README.md`) are implemented as listed: per-action partner routes
+  (`/go-live`, `/pause`, `/resume`, `/reject`, `/clear-review`, `PATCH …/commission`, `…/documents/:docId/verify|reject`),
+  `POST /admin/support/threads/:id/messages`, `/resolve {note}`, `POST /admin/refunds {…, threadId?}`,
+  `GET /admin/settlements?period=` → `{ periodFrom, periodTo, items, totals, periods, nextCursor }`,
+  `POST /admin/settlements/:id/pay {utr?}` (a UTR records a bank transfer made outside the gateway),
+  `GET /admin/settlements/gstr8.csv?period=`, `/tds.csv?period=`, `/:id/invoice.html`, `PUT /admin/settings {values, reason}`
+  (GET returns the flat map), `PATCH /admin/users/:id {…, reason}`. Settlement lines carry `gstin`, `pan`,
+  `taxablePaise`, `taxableRefundsPaise` and `invoiceNo` (`UH/CI/<FY>/<seq>`, per April–March year, fixed at creation).
+  `POST /admin/bookings/:id/transition` returns the booking detail. Invoice supplier details come from `UH_LEGAL_NAME`,
+  `UH_GSTIN`, `UH_ADDRESS`, `UH_SAC` (IGST until `UH_GSTIN` is set).
+
 ## Notes and known gaps
 
 - `prisma migrate dev` will try to drop the raw-SQL search indexes and generated columns (Prisma cannot model them).
   Write new migrations with `prisma migrate diff … --script` and remove those lines, or edit the generated SQL.
+- `GET /v1/desk/patients` lets any front desk look up a customer's family by phone (needed for walk-ins). Review this
+  with the privacy owner; history is limited to the desk's own hospital.
 - Seed diet videos use placeholder YouTube ids; replace them in the admin CMS.
 - The video provider is a stub that issues signed room tokens; plug a real one (Daily, 100ms, Agora) into `VideoProvider`.
 - `RazorpayGateway.payout` uses a direct Route transfer for the weekly net; confirm the exact payout flow with Razorpay

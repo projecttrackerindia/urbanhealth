@@ -144,7 +144,7 @@ export const HospitalBookingsQuery = PageQuery.extend({ q: z.string().max(80).op
 
 // ---------- Desk / doctor / lab ----------
 export const QueueQuery = z.object({ date: isoDate.optional(), providerId: z.string().optional() });
-export const WalkInBody = z.object({ phone, name: z.string().min(1).max(100), gender: Gender.optional(), providerId: z.string(), startsAt: isoTime.optional(), payMode: z.enum(['online', 'at_clinic']).default('at_clinic'), notes: z.string().max(500).optional() });
+export const WalkInBody = z.object({ phone, name: z.string().min(1).max(100), patientId: z.string().optional().describe('Existing family member from GET /desk/patients'), gender: Gender.optional(), providerId: z.string(), startsAt: isoTime.optional(), payMode: z.enum(['online', 'at_clinic']).default('at_clinic'), notes: z.string().max(500).optional() });
 export const CheckInBody = z.object({ paidAtClinic: z.boolean().optional() });
 export const ReasonBody = z.object({ reason: z.string().max(300).optional() });
 export const Medicine = z.object({ name: z.string().min(1).max(120), dose: z.string().max(60), frequency: z.string().max(60), days: z.number().int().min(0).max(365), notes: z.string().max(200).optional() });
@@ -161,7 +161,7 @@ export const LabReportBody = z.object({
 // ---------- Admin ----------
 export const AdminBookingsQuery = PageQuery.extend({ q: z.string().max(80).optional(), hospital: z.string().optional(), type: BookingTypeSchema.optional(), status: BookingStatusSchema.optional(), date: isoDate.optional() });
 export const ForceTransitionBody = z.object({ to: BookingStatusSchema, reason: z.string().min(3).max(500), refundPaise: paise.optional() });
-export const PartnersQuery = PageQuery.extend({ status: z.enum(['draft', 'in_review', 'live', 'paused', 'rejected']).optional(), review: boolish.optional() });
+export const PartnersQuery = PageQuery.extend({ status: z.enum(['draft', 'in_review', 'live', 'paused', 'rejected', 'review', '']).optional(), review: boolish.optional(), q: z.string().max(80).optional() });
 export const PartnerPatch = z.object({ action: z.enum(['go_live', 'pause', 'reject', 'resume', 'clear_review_flag']).optional(), commissionBps: z.number().int().min(0).max(5000).optional(), reason: z.string().max(500).optional() });
 export const DocumentReviewBody = z.object({ status: z.enum(['verified', 'rejected']), note: z.string().max(300).optional() });
 export const SupportThreadsQuery = PageQuery.extend({ status: z.enum(['bot', 'waiting_human', 'with_human', 'resolved']).optional() });

@@ -8,7 +8,7 @@ import { downloadText } from '@/lib/csv';
 import { date, dateShort, money, ymd } from '@/lib/format';
 
 const TONE: Record<Settlement['status'], Tone> = { draft: 'neutral', approved: 'info', paid: 'ok', on_hold: 'warn' };
-const LABEL: Record<Settlement['status'], string> = { draft: 'Draft', approved: 'Approved · pays Tuesday', paid: 'Paid', on_hold: 'On hold' };
+const LABEL: Record<Settlement['status'], string> = { draft: 'Draft', approved: 'Approved', paid: 'Paid', on_hold: 'On hold' };
 const sum = (rows: Settlement[], k: keyof Settlement) => rows.reduce((a, r) => a + (r[k] as number), 0);
 
 export function Payouts() {
@@ -33,8 +33,8 @@ export function Payouts() {
     { header: 'TDS', accessorKey: 'tdsPaise', meta: { right: true }, cell: (c) => <span className="num">{money(c.getValue())}</span> },
     { header: 'Refunds', accessorKey: 'refundsPaise', meta: { right: true }, cell: (c) => <span className="num">{money(c.getValue())}</span> },
     { header: 'Payout', accessorKey: 'netPaise', meta: { right: true }, cell: (c) => <strong className="num">{money(c.getValue())}</strong> },
-    { header: 'Status', accessorKey: 'status', cell: (c) => <div className="stack-sm" style={{ gap: 2 }}><Chip tone={TONE[c.row.original.status]}>{LABEL[c.row.original.status]}</Chip>{c.row.original.utr && <span className="small muted num">UTR {c.row.original.utr}</span>}</div> },
-    { header: '', id: 'dl', cell: (c) => <Button size="sm" variant="ghost" onClick={() => dl.mutate(c.row.original)} loading={dl.isPending && dl.variables?.id === c.row.original.id} aria-label={`Download statement for week of ${dateShort(c.row.original.periodFrom)}`}>CSV</Button> },
+    { header: 'Status', accessorKey: 'status', cell: (c) => <div className="stack-sm" style={{ gap: 2 }}><Chip tone={TONE[c.row.original.status]}>{LABEL[c.row.original.status]}</Chip>{c.row.original.utr ? <span className="small muted num nowrap">UTR {c.row.original.utr}</span> : c.row.original.status === 'approved' ? <span className="small muted nowrap">Pays Tuesday</span> : null}</div> },
+    { header: '', id: 'dl', cell: (c) => <Button size="sm" variant="link" onClick={() => dl.mutate(c.row.original)} loading={dl.isPending && dl.variables?.id === c.row.original.id} aria-label={`Download statement for week of ${dateShort(c.row.original.periodFrom)}`}>CSV</Button> },
   ];
   return (
     <div className="stack-lg">

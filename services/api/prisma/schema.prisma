@@ -644,6 +644,14 @@ model Settlement {
   adjustmentsPaise Int             @default(0)
   netPaise        Int
   bookingCount    Int              @default(0)
+  gstin           String?
+  pan             String?
+  taxablePaise    Int              @default(0)
+  taxableRefundsPaise Int          @default(0)
+  /// Commission tax invoice: UH/CI/<FY>/<seq>, sequential per April–March year, fixed at creation.
+  invoiceFy       String?
+  invoiceSeq      Int?
+  invoiceNo       String?          @unique
   status          SettlementStatus @default(draft)
   holdReason      String?
   approvedBy      String?
@@ -655,6 +663,7 @@ model Settlement {
   entries         LedgerEntry[]
 
   @@unique([hospitalId, periodFrom, periodTo])
+  @@unique([invoiceFy, invoiceSeq])
 }
 
 model Prescription {

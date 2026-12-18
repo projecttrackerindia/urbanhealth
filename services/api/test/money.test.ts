@@ -97,7 +97,7 @@ describe('refund caps by role (§6)', () => {
   });
 
   it('the support cap follows the setting', async () => {
-    await prisma.setting.create({ data: { key: 'support_agent_refund_cap_paise', value: 1000 } });
+    await prisma.setting.create({ data: { key: 'support_refund_cap_paise', value: 1000 } });
     const b = await doctorBooking(w);
     expect((await api(w.uh.support).post('/v1/admin/refunds', { bookingId: b.id, amountPaise: 1001, reason: 'x x' })).statusCode).toBe(403);
   });

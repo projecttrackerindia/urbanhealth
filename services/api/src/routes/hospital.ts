@@ -133,7 +133,7 @@ export const hospitalRoutes: FastifyPluginAsyncZod = async (app) => {
     return onboardingState(hid);
   });
 
-  app.get('/hospital/documents', { onRequest: admin, schema: { tags: ['hospital'] } }, async (req) => ({ items: (await onboardingState(requireHospitalId(actor(req)))).documents }));
+  app.get('/hospital/documents', { onRequest: admin, schema: { tags: ['hospital'] } }, async (req) => ({ items: (await onboardingState(requireHospitalId(actor(req)))).documents, nextCursor: null }));
   app.post('/hospital/documents', { onRequest: admin, schema: { tags: ['hospital'], body: OnboardingStep2.shape.documents.element } }, async (req, reply) => {
     const hid = requireHospitalId(actor(req));
     if (!ownsKey(hid, req.body.fileKey)) throw forbidden('That file was not uploaded by your hospital', 'out_of_scope');
@@ -141,7 +141,7 @@ export const hospitalRoutes: FastifyPluginAsyncZod = async (app) => {
     return reply.code(201).send({ id: d.id, kind: d.kind, status: d.status });
   });
 
-  app.get('/hospital/branches', { onRequest: staffRead, schema: { tags: ['hospital'] } }, async (req) => ({ items: await prisma.branch.findMany({ where: { hospitalId: requireHospitalId(actor(req)) } }) }));
+  app.get('/hospital/branches', { onRequest: staffRead, schema: { tags: ['hospital'] } }, async (req) => ({ items: await prisma.branch.findMany({ where: { hospitalId: requireHospitalId(actor(req)) } }), nextCursor: null }));
   app.post('/hospital/branches', { onRequest: admin, schema: { tags: ['hospital'], body: AddressBody.omit({ label: true }).extend({ name: z.string().min(1), phone: z.string().optional(), openHours: z.record(z.string(), z.array(z.tuple([z.string(), z.string()]))).optional() }) } }, async (req, reply) => {
     const b = await prisma.branch.create({ data: { hospitalId: requireHospitalId(actor(req)), ...req.body, openHours: (req.body.openHours ?? {}) as Prisma.InputJsonValue } });
     return reply.code(201).send(b);
@@ -392,6 +392,8 @@ export const settlementDTO = (s: any) => ({
   id: s.id, hospitalId: s.hospitalId, periodFrom: s.periodFrom.toISOString(), periodTo: s.periodTo.toISOString(), grossPaise: s.grossPaise, commissionPaise: s.commissionPaise,
   gstPaise: s.gstPaise, tcsPaise: s.tcsPaise, tdsPaise: s.tdsPaise, refundsPaise: s.refundsPaise, adjustmentsPaise: s.adjustmentsPaise, netPaise: s.netPaise, bookingCount: s.bookingCount,
   status: s.status, holdReason: s.holdReason, utr: s.utr, paidAt: s.paidAt?.toISOString() ?? null, ...(s.hospital ? { hospital: { id: s.hospital.id, name: s.hospital.name } } : {}),
+  hospitalName: s.hospital?.name ?? null, bookings: s.bookingCount, transferId: s.transferId, approvedBy: s.approvedBy, createdAt: s.createdAt.toISOString(),
+  gstin: s.gstin ?? '', pan: s.pan ?? '', taxablePaise: s.taxablePaise, taxableRefundsPaise: s.taxableRefundsPaise, invoiceNo: s.invoiceNo ?? '',
 });
 
 /** Leave for a provider. Without apply, affected bookings come back as 409; with apply they are cancelled as clinic cancellations. */

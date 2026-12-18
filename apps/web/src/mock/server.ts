@@ -77,6 +77,13 @@ function scopedProvider(c: Ctx, id: string) {
 }
 const onDay = (b: T.Booking, day: string) => { const r = dayRange(day); const t = new Date(b.startsAt); return t >= r.from && t <= r.to; };
 const ACTIVE: BookingStatus[] = ['pending_payment', 'confirmed', 'collector_assigned'];
+/** Payouts go out on Tuesday: the first Tuesday on or after both the settlement week + 2 days and today. */
+const payoutDate = (periodTo: string) => {
+  let d = shiftYmd(ymd(periodTo), 2);
+  const t = todayYmd(); if (d < t) d = t;
+  while (istWeekday(istToUtc(d, '12:00')) !== 2) d = shiftYmd(d, 1);
+  return istToUtc(d, '11:00');
+};
 const minsOf = (hhmm: string) => { const [h, m] = hhmm.split(':').map(Number); return h! * 60 + m!; };
 const istMins = (isoStr: string) => { const [h, m] = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(isoStr)).split(':').map(Number); return h! * 60 + m!; };
 
@@ -296,7 +303,7 @@ route('GET /hospital/dashboard', (c): T.HospitalDashboard => {
     }),
     lab: { homeVisits: todays.filter((b) => b.type === 'lab' && b.mode === 'home').length, collected: todays.filter((b) => b.type === 'lab' && ['sample_collected', 'processing', 'report_ready'].includes(b.status)).length,
       reportsDue: todays.filter((b) => b.type === 'lab' && ['sample_collected', 'processing'].includes(b.status)).length },
-    nextPayout: next ? { amountPaise: next.netPaise, date: istToUtc(shiftYmd(ymd(next.periodTo), 2), '11:00') } : null,
+    nextPayout: next ? { amountPaise: next.netPaise, date: payoutDate(next.periodTo) } : null,
   };
 });
 route('GET /hospital/providers', (c) => {
@@ -408,7 +415,7 @@ route('GET /hospital/payouts', (c): T.Payouts => {
   need(c, HADMIN);
   const list = db.settlements.filter((s) => s.hospitalId === hid(c)).sort((a, b) => b.periodFrom.localeCompare(a.periodFrom));
   const next = list.find((s) => s.status === 'approved' || s.status === 'draft');
-  return { next: next ? { amountPaise: next.netPaise, date: istToUtc(shiftYmd(ymd(next.periodTo), 2), '11:00') } : null, settlements: list };
+  return { next: next ? { amountPaise: next.netPaise, date: payoutDate(next.periodTo) } : null, settlements: list };
 });
 route('GET /hospital/settlements/:id/statement.csv', (c) => {
   need(c, HADMIN);

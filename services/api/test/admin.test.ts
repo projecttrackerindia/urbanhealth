@@ -121,11 +121,11 @@ describe('admin: diet videos, users, settings, audit', () => {
   });
 
   it('settings: everyone UH reads, super writes known integer keys; changes are audited', async () => {
-    expect((await api(w.uh.support).get('/v1/admin/settings')).body.settings.platform_fee_paise).toBe(1900);
+    expect((await api(w.uh.support).get('/v1/admin/settings')).body.platform_fee_paise).toBe(1900);
     expect((await api(w.uh.finance).put('/v1/admin/settings', { platform_fee_paise: 2000 })).statusCode).toBe(403);
     expect((await api(w.uh.super).put('/v1/admin/settings', { nope: 1 })).body.error.code).toBe('unknown_setting');
     expect((await api(w.uh.super).put('/v1/admin/settings', { platform_fee_paise: -1 })).body.error.code).toBe('invalid_setting');
-    expect((await api(w.uh.super).put('/v1/admin/settings', { platform_fee_paise: 2900 })).body.settings.platform_fee_paise).toBe(2900);
+    expect((await api(w.uh.super).put('/v1/admin/settings', { platform_fee_paise: 2900 })).body.platform_fee_paise).toBe(2900);
     const a = await api(w.uh.super).get('/v1/admin/audit', { query: { entity: 'Setting' } });
     expect(a.body.items[0]).toMatchObject({ action: 'settings.update', before: { platform_fee_paise: 1900 }, after: { platform_fee_paise: 2900 } });
   });

@@ -23,8 +23,8 @@ export async function refundable(db: Tx | typeof prisma, bookingId: string) {
 
 /** Max a role may refund in one go. null = no cap. Bot is capped separately. */
 export async function refundCapFor(role: Role | 'bot', db: Tx | typeof prisma = prisma): Promise<number | null> {
-  if (role === 'bot') return getSetting('support_bot_refund_cap_paise', db);
-  if (role === 'uh_support') return getSetting('support_agent_refund_cap_paise', db);
+  if (role === 'bot') return getSetting('bot_refund_cap_paise', db);
+  if (role === 'uh_support') return getSetting('support_refund_cap_paise', db);
   if (role === 'uh_finance' || role === 'uh_super' || role === 'system') return null;
   return 0;
 }

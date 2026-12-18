@@ -45,7 +45,7 @@ export const labRoutes: FastifyPluginAsyncZod = async (app) => {
 
   app.get('/lab/collectors', { onRequest: labStaff, schema: { tags: ['lab'] } }, async (req) => {
     const rows = await prisma.user.findMany({ where: { hospitalId: requireHospitalId(actor(req)), role: 'collector', status: 'active' }, select: { id: true, name: true, phone: true } });
-    return { items: rows };
+    return { items: rows, nextCursor: null };
   });
 
   app.post('/lab/bookings/:id/assign', { onRequest: labStaff, schema: { tags: ['lab'], params: IdParam, body: AssignBody } }, async (req) => {
@@ -64,24 +64,49 @@ export const labRoutes: FastifyPluginAsyncZod = async (app) => {
     return { booking: bookingDTO(u, { role: a.role }) };
   });
 
-  app.post('/lab/bookings/:id/report', { onRequest: requireRoles('lab_staff'), schema: { tags: ['lab'], params: IdParam, body: LabReportBody } }, async (req) => {
+  /** Upload the report: multipart/form-data (`file` + `summary` JSON field), or JSON with fileKey / fileBase64. */
+  app.post('/lab/bookings/:id/report', { onRequest: requireRoles('lab_staff'), schema: { tags: ['lab'], params: IdParam, consumes: ['multipart/form-data', 'application/json'],
+    description: 'multipart/form-data with fields `file` (PDF/JPEG/PNG) and `summary` (JSON {inRange, flagged, notes?, flaggedTests?}); or JSON matching LabReportBody.' } }, async (req) => {
     const { a, b } = await labBooking(req);
+    let input: { fileKey?: string; fileBase64?: string; contentType: 'application/pdf' | 'image/jpeg' | 'image/png'; summary: { inRange: number; flagged: number } };
+    let fileBuf: Buffer | null = null;
+    if (req.isMultipart()) {
+      const raw: Record<string, unknown> = {};
+      for await (const part of req.parts()) {
+        if (part.type === 'file') {
+          if (part.fieldname !== 'file') { await part.toBuffer(); continue; }
+          fileBuf = await part.toBuffer();
+          raw.contentType = part.mimetype;
+        } else {
+          raw[part.fieldname] = part.value;
+        }
+      }
+      let summary: unknown = raw.summary;
+      if (typeof summary === 'string') { try { summary = JSON.parse(summary); } catch { throw badRequest('validation_error', 'summary must be JSON', 'summary'); } }
+      const parsed = LabReportBody.safeParse({ fileKey: raw.fileKey, fileBase64: fileBuf ? 'x' : undefined, contentType: raw.contentType ?? 'application/pdf', summary });
+      if (!parsed.success) throw badRequest('validation_error', parsed.error.issues[0]?.message ?? 'Invalid report', parsed.error.issues[0]?.path.join('.') || 'file');
+      input = parsed.data;
+    } else {
+      const parsed = LabReportBody.safeParse(req.body);
+      if (!parsed.success) throw badRequest('validation_error', parsed.error.issues[0]?.message ?? 'Invalid report', parsed.error.issues[0]?.path.join('.'));
+      input = parsed.data;
+      if (input.fileBase64) fileBuf = Buffer.from(input.fileBase64, 'base64');
+    }
     if (b.status !== 'processing' && b.status !== 'sample_collected') throw unprocessable('not_processing', 'The sample must be collected and processing');
-    let key = req.body.fileKey;
-    if (key) {
+    let key = input.fileKey;
+    if (key && !fileBuf) {
       if (!ownsKey(b.hospitalId, key)) throw forbidden('That file was not uploaded by your lab', 'out_of_scope');
     } else {
-      const buf = Buffer.from(req.body.fileBase64!, 'base64');
-      if (!buf.length) throw badRequest('empty_file', 'The report file is empty', 'fileBase64');
-      key = `lab_report/${b.hospitalId}/${b.id}.${req.body.contentType === 'application/pdf' ? 'pdf' : req.body.contentType.split('/')[1]}`;
-      await deps().storage.put(key, buf, req.body.contentType);
+      if (!fileBuf?.length) throw badRequest('empty_file', 'The report file is empty', 'file');
+      key = `lab_report/${b.hospitalId}/${b.id}.${input.contentType === 'application/pdf' ? 'pdf' : input.contentType.split('/')[1]}`;
+      await deps().storage.put(key, fileBuf, input.contentType);
     }
     const u = await withTx(async (tx, fx) => {
       if (b.status === 'sample_collected') await transition(tx, fx, b.id, 'processing', a, { reason: 'report uploaded' });
       await tx.labReport.upsert({
         where: { bookingId: b.id },
-        create: { bookingId: b.id, patientId: b.patientId, fileKey: key, summary: req.body.summary as Prisma.InputJsonValue, status: 'processing' },
-        update: { fileKey: key, summary: req.body.summary as Prisma.InputJsonValue },
+        create: { bookingId: b.id, patientId: b.patientId, fileKey: key, summary: input.summary as Prisma.InputJsonValue, status: 'processing' },
+        update: { fileKey: key, summary: input.summary as Prisma.InputJsonValue },
       });
       return transition(tx, fx, b.id, 'report_ready', a, { reason: 'report uploaded' });
     });
@@ -104,6 +129,7 @@ export const labRoutes: FastifyPluginAsyncZod = async (app) => {
         fastingHours: Math.max(0, ...b.labTestIds.map((i) => tests.get(i)?.fastingHours ?? 0)),
         address: b.address ? { line1: b.address.line1, line2: b.address.line2, area: b.address.area, city: b.address.city, pincode: b.address.pincode, lat: b.address.lat, lng: b.address.lng } : null,
       })),
+      nextCursor: null,
     };
   });
 };

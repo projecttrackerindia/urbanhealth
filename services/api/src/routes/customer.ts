@@ -22,9 +22,9 @@ const addressDTO = (a: any) => ({ id: a.id, label: a.label, line1: a.line1, line
 
 export const customerRoutes: FastifyPluginAsyncZod = async (app) => {
   // ---------- Family members ----------
-  app.get('/patients', { onRequest: customer, schema: { tags: ['customer'], response: { 200: z.object({ items: z.array(PatientDTO) }) } } }, async (req) => {
+  app.get('/patients', { onRequest: customer, schema: { tags: ['customer'], response: { 200: z.object({ items: z.array(PatientDTO), nextCursor: z.null() }) } } }, async (req) => {
     const rows = await prisma.patient.findMany({ where: { ownerUserId: actor(req).userId!, deletedAt: null }, orderBy: { createdAt: 'asc' } });
-    return { items: rows.map(patientDTO) };
+    return { items: rows.map(patientDTO), nextCursor: null };
   });
   app.post('/patients', { onRequest: customer, schema: { tags: ['customer'], body: PatientBody, response: { 201: PatientDTO } } }, async (req, reply) => {
     const a = actor(req);
@@ -53,9 +53,9 @@ export const customerRoutes: FastifyPluginAsyncZod = async (app) => {
   });
 
   // ---------- Addresses ----------
-  app.get('/addresses', { onRequest: customer, schema: { tags: ['customer'], response: { 200: z.object({ items: z.array(AddressDTO) }) } } }, async (req) => {
+  app.get('/addresses', { onRequest: customer, schema: { tags: ['customer'], response: { 200: z.object({ items: z.array(AddressDTO), nextCursor: z.null() }) } } }, async (req) => {
     const rows = await prisma.address.findMany({ where: { userId: actor(req).userId!, deletedAt: null }, orderBy: { createdAt: 'asc' } });
-    return { items: rows.map(addressDTO) };
+    return { items: rows.map(addressDTO), nextCursor: null };
   });
   app.post('/addresses', { onRequest: customer, schema: { tags: ['customer'], body: AddressBody, response: { 201: AddressDTO } } }, async (req, reply) => {
     const a = await prisma.address.create({ data: { userId: actor(req).userId!, ...req.body } });
@@ -109,7 +109,7 @@ export const customerRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get('/search', { schema: { tags: ['search'], security: [], querystring: SearchQuery } }, async (req) => search(req.query));
   app.get('/specialties', { schema: { tags: ['search'], security: [] } }, async () => {
     const rows = await prisma.specialty.findMany({ orderBy: { name: 'asc' } });
-    return { items: rows.map((s) => ({ id: s.id, name: s.name, slug: s.slug, icon: s.icon })) };
+    return { items: rows.map((s) => ({ id: s.id, name: s.name, slug: s.slug, icon: s.icon })), nextCursor: null };
   });
   app.get('/providers/:id', { schema: { tags: ['search'], security: [], params: IdParam } }, async (req) => {
     const p = await prisma.provider.findUnique({ where: { id: req.params.id }, include: { hospital: { include: { branches: true } }, schedules: true } });
@@ -185,7 +185,7 @@ export const customerRoutes: FastifyPluginAsyncZod = async (app) => {
       ...rx.map((r) => ({ id: r.id, kind: 'prescription' as const, patientId: r.patientId, title: r.diagnosis, source: r.provider.name, bookingCode: r.booking.code, date: r.signedAt.toISOString(), summary: { medicines: (r.medicines as unknown[]).length, followUpInDays: r.followUpInDays }, hasFile: !!r.pdfKey })),
       ...diet.map((d) => ({ id: d.id, kind: 'diet_plan' as const, patientId: d.patientId, title: d.goals, source: d.provider.name, bookingCode: d.booking.code, date: d.createdAt.toISOString(), summary: { videos: d.videoIds.length }, hasFile: !!d.pdfKey })),
     ].sort((x, y) => y.date.localeCompare(x.date));
-    return { items };
+    return { items, nextCursor: null };
   });
   app.get('/reports/:id/file', { onRequest: authenticate, schema: { tags: ['customer'], params: IdParam, response: { 200: z.object({ url: z.string(), expiresInSec: z.number() }) } } }, async (req) => {
     const a = actor(req);

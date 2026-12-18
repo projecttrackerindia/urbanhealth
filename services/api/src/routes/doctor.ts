@@ -44,7 +44,7 @@ export const doctorRoutes: FastifyPluginAsyncZod = async (app) => {
       include: { ...bookingInclude, patient: { select: { id: true, name: true, relation: true, gender: true, dob: true } } }, orderBy: [{ startsAt: 'asc' }],
     });
     const grants = new Set((await prisma.shareGrant.findMany({ where: { providerId: p.id, patientId: { in: rows.map((r) => r.patientId) }, OR: [{ expiresAt: null }, { expiresAt: { gt: clock.now() } }] } })).map((g) => g.patientId));
-    return { date, items: rows.map((b) => ({ ...bookingDTO(b, { role: a.role }), canSeeHistory: grants.has(b.patientId), patientGender: b.patient.gender, patientDob: b.patient.dob?.toISOString().slice(0, 10) ?? null })) };
+    return { date, items: rows.map((b) => ({ ...bookingDTO(b, { role: a.role }), canSeeHistory: grants.has(b.patientId), patientGender: b.patient.gender, patientDob: b.patient.dob?.toISOString().slice(0, 10) ?? null })), nextCursor: null };
   });
 
   app.post('/doctor/bookings/:id/start', { onRequest: doc, schema: { tags: ['doctor'], params: IdParam } }, async (req) => {

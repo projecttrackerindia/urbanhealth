@@ -4,6 +4,7 @@ import helmet from '@fastify/helmet';
 import cors from '@fastify/cors';
 import jwt from '@fastify/jwt';
 import cookie from '@fastify/cookie';
+import multipart from '@fastify/multipart';
 import rateLimit from '@fastify/rate-limit';
 import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
@@ -53,6 +54,7 @@ export async function buildApp(opts: { deps?: Deps; logger?: boolean } = {}): Pr
     },
   });
   await app.register(cookie);
+  await app.register(multipart, { limits: { fileSize: 15 * 1024 * 1024, files: 1, fields: 10 } });
   await app.register(jwt, { secret: c.JWT_SECRET, sign: { expiresIn: c.ACCESS_TTL_SEC } });
 
   if (c.RATE_LIMIT) {
@@ -90,7 +92,9 @@ export async function buildApp(opts: { deps?: Deps; logger?: boolean } = {}): Pr
   const idemKey = (req: any) => {
     const k = req.headers['idempotency-key'];
     if (!k || !WRITE.has(req.method)) return null;
-    return crypto.createHash('sha256').update(`${req.headers.authorization ?? req.ip}|${req.method}|${req.url}|${k}`).digest('hex');
+    // Route-level onRequest auth has already run, so the caller is known; anonymous callers are keyed by IP.
+    const who = req.actor?.userId ? `u:${req.actor.userId}` : `ip:${req.ip}`;
+    return crypto.createHash('sha256').update(`${who}|${req.method}|${req.url}|${k}`).digest('hex');
   };
   app.addHook('preHandler', async (req, reply) => {
     const key = idemKey(req);
@@ -112,10 +116,10 @@ export async function buildApp(opts: { deps?: Deps; logger?: boolean } = {}): Pr
     return payload;
   });
 
-  // Every staff and admin write is audited (handlers may write a richer row themselves).
-  app.addHook('onResponse', async (req, reply) => {
+  // Every staff and admin write is audited before the response leaves (handlers may write a richer row themselves).
+  app.addHook('onSend', async (req, reply, payload) => {
     const a = req.actor;
-    if (!a || a.role === 'customer' || !WRITE.has(req.method) || reply.statusCode >= 400 || req.audited || (req as any).idemReplay) return;
+    if (!a || a.role === 'customer' || !WRITE.has(req.method) || reply.statusCode >= 400 || req.audited || (req as any).idemReplay) return payload;
     const url = req.routeOptions.url ?? req.url;
     const entity = url.split('/').filter((s) => s && !s.startsWith(':') && s !== 'v1')[1] ?? 'unknown';
     await prisma.auditLog.create({
@@ -125,6 +129,7 @@ export async function buildApp(opts: { deps?: Deps; logger?: boolean } = {}): Pr
         ip: req.ip,
       },
     }).catch((e) => req.log.error({ err: e }, 'audit write failed'));
+    return payload;
   });
 
   app.setErrorHandler((err: FastifyError & { code?: string }, req, reply) => {

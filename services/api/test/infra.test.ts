@@ -39,6 +39,7 @@ describe('non-functionals (§11)', () => {
     const body = { type: 'doctor', mode: 'clinic', providerId: w.docA.p.id, patientId: w.c1.self.id, startsAt: at(day(2), '10:00') };
     const h = { headers: { 'idempotency-key': 'abc-1' } };
     const a = await api(w.c1.u).post('/v1/bookings', body, h);
+    await new Promise((r) => setTimeout(r, 1100)); // a fresh access token (new iat) must still replay
     const b = await api(w.c1.u).post('/v1/bookings', body, h);
     expect(a.statusCode).toBe(201);
     expect(b.statusCode).toBe(201);

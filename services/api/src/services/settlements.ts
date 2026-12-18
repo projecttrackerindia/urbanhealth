@@ -7,6 +7,9 @@ import { istDate, istWeekStart } from '../lib/time.js';
 import type { Actor } from '../lib/auth.js';
 import { notifyHospitalRoles } from '../notify/index.js';
 import { toCsv } from '../lib/http.js';
+import { isTaxableSupply } from './ledger.js';
+import { DEFAULTS } from '@uh/shared';
+import { config } from '../config.js';
 
 /** The previous Mon–Sun week in IST, relative to `now`. */
 export function previousWeek(now = clock.now()) {
@@ -51,7 +54,21 @@ export async function runSettlements(period = previousWeek(), only?: { hospitalI
       });
       if (!entries.length) return null;
       const t = totals(entries);
-      const st = await tx.settlement.create({ data: { hospitalId: h.id, periodFrom: period.from, periodTo: period.to, ...t, status: 'draft' } });
+      const hosp = await tx.hospital.findUniqueOrThrow({ where: { id: h.id }, select: { gstin: true, pan: true } });
+      const bookings = await tx.booking.findMany({ where: { id: { in: entries.map((e) => e.bookingId).filter(Boolean) as string[] } }, select: { id: true, type: true } });
+      const taxableIds = new Set(bookings.filter((b) => isTaxableSupply(b)).map((b) => b.id));
+      const taxable = entries.filter((e) => e.bookingId && taxableIds.has(e.bookingId));
+      const fy = financialYear(period.from);
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${'invoice:' + fy}, 0))`;
+      const last = await tx.settlement.aggregate({ where: { invoiceFy: fy }, _max: { invoiceSeq: true } });
+      const seq = (last._max.invoiceSeq ?? 0) + 1;
+      const st = await tx.settlement.create({ data: {
+        hospitalId: h.id, periodFrom: period.from, periodTo: period.to, ...t, status: 'draft',
+        gstin: hosp.gstin, pan: hosp.pan,
+        taxablePaise: taxable.filter((e) => e.kind === 'fee').reduce((s2, e) => s2 + e.amountPaise, 0),
+        taxableRefundsPaise: -taxable.filter((e) => e.kind === 'refund').reduce((s2, e) => s2 + e.amountPaise, 0),
+        invoiceFy: fy, invoiceSeq: seq, invoiceNo: `UH/CI/${fy}/${String(seq).padStart(4, '0')}`,
+      } });
       await tx.ledgerEntry.updateMany({ where: { id: { in: entries.map((e) => e.id) } }, data: { settlementId: st.id } });
       return st;
     });
@@ -78,18 +95,21 @@ export async function holdSettlement(id: string, reason: string) {
   return prisma.settlement.update({ where: { id }, data: { status: 'on_hold', holdReason: reason } });
 }
 
-/** Pay an approved settlement: payout via the gateway, then a payout ledger entry that zeroes the partner balance. */
-export async function paySettlement(id: string) {
+/**
+ * Pay an approved settlement, then write a payout ledger entry that zeroes the partner balance.
+ * With `utr`, finance records a transfer it made outside the gateway (bank NEFT/RTGS) instead.
+ */
+export async function paySettlement(id: string, manualUtr?: string) {
   const s = await get(id);
   if (s.status !== 'approved') throw new AppError(409, 'invalid_settlement_state', 'Only approved settlements can be paid');
   const h = await prisma.hospital.findUniqueOrThrow({ where: { id: s.hospitalId } });
   if (s.netPaise <= 0) throw unprocessable('nothing_to_pay', 'Net amount is not positive; it carries to the next week');
-  if (!h.bankAccountRef) throw unprocessable('no_bank_account', 'Hospital has no linked payout account');
+  if (!manualUtr && !h.bankAccountRef) throw unprocessable('no_bank_account', 'Hospital has no linked payout account');
   // Claim first so a double click cannot pay twice.
   const claimed = await prisma.settlement.updateMany({ where: { id, status: 'approved', transferId: null }, data: { transferId: 'pending' } });
   if (!claimed.count) throw new AppError(409, 'invalid_settlement_state', 'Settlement is already being paid');
   try {
-    const p = await deps().gateway.payout({ account: h.bankAccountRef, amountPaise: s.netPaise, reference: s.id });
+    const p = manualUtr ? { transferId: `manual:${manualUtr}`, utr: manualUtr } : await deps().gateway.payout({ account: h.bankAccountRef!, amountPaise: s.netPaise, reference: s.id });
     return await prisma.$transaction(async (tx) => {
       await tx.ledgerEntry.create({ data: { hospitalId: s.hospitalId, account: 'partner', kind: 'payout', amountPaise: -s.netPaise, settlementId: s.id, memo: `payout ${p.utr}` } });
       const paid = await tx.settlement.update({ where: { id }, data: { status: 'paid', transferId: p.transferId, utr: p.utr, paidAt: clock.now() } });
@@ -120,4 +140,65 @@ export async function statementCsv(id: string) {
   }
   rows.push(['TOTAL', '', '', '', s.status, s.grossPaise / 100, s.commissionPaise / 100, s.gstPaise / 100, s.tcsPaise / 100, s.tdsPaise / 100, s.refundsPaise / 100, s.adjustmentsPaise / 100, s.netPaise / 100]);
   return toCsv(['booking', 'date', 'type', 'mode', 'status', 'fee_inr', 'commission_inr', 'gst_on_commission_inr', 'tcs_inr', 'tds_inr', 'refunds_inr', 'adjustments_inr', 'net_inr'], rows);
+}
+
+/** Indian financial year (April–March) of an instant, in IST: "2026-27". */
+export function financialYear(d: Date) {
+  const ist = new Date(d.getTime() + 330 * 60_000);
+  const y = ist.getUTCFullYear();
+  const start = ist.getUTCMonth() >= 3 ? y : y - 1;
+  return `${start}-${String((start + 1) % 100).padStart(2, '0')}`;
+}
+
+const r2 = (p: number) => (p / 100).toFixed(2);
+
+async function periodLines(periodFrom: Date) {
+  return prisma.settlement.findMany({ where: { periodFrom }, include: { hospital: { select: { name: true, gstin: true, pan: true } } }, orderBy: { hospital: { name: 'asc' } } });
+}
+
+/** GSTR-8 (TCS under s.52): exempt healthcare lines show TCS 0 and are labelled exempt. */
+export async function gstr8Csv(periodFrom: Date) {
+  const lines = await periodLines(periodFrom);
+  const rows = lines.map((s) => {
+    const net = s.taxablePaise - s.taxableRefundsPaise;
+    return [s.hospital.name, s.gstin ?? s.hospital.gstin ?? 'MISSING', r2(s.taxablePaise), r2(s.taxableRefundsPaise), r2(net), r2(s.tcsPaise), s.taxablePaise ? 'taxable' : 'exempt healthcare (TCS 0)'];
+  });
+  const t = (k: 'taxablePaise' | 'taxableRefundsPaise' | 'tcsPaise') => lines.reduce((a, s) => a + s[k], 0);
+  rows.push(['TOTAL', '', r2(t('taxablePaise')), r2(t('taxableRefundsPaise')), r2(t('taxablePaise') - t('taxableRefundsPaise')), r2(t('tcsPaise')), '']);
+  return toCsv(['partner', 'gstin', 'gross_supplies_inr', 'returns_inr', 'net_taxable_inr', `tcs_inr_at_${DEFAULTS.tcsBps / 100}pct`, 'note'], rows);
+}
+
+/** TDS under s.194-O. */
+export async function tdsCsv(periodFrom: Date) {
+  const lines = await periodLines(periodFrom);
+  const rows = lines.map((s) => [s.hospital.name, s.pan ?? s.hospital.pan ?? 'MISSING', r2(s.grossPaise), `${(s.grossPaise ? (s.tdsPaise / s.grossPaise) * 100 : DEFAULTS.tdsBps / 100).toFixed(2)}%`, r2(s.tdsPaise)]);
+  const g = lines.reduce((a, s) => a + s.grossPaise, 0);
+  const t = lines.reduce((a, s) => a + s.tdsPaise, 0);
+  rows.push(['TOTAL', '', r2(g), '', r2(t)]);
+  return toCsv(['partner', 'pan', 'gross_inr', 'rate', 'tds_inr'], rows);
+}
+
+const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+/** Printable commission tax invoice (A4). CGST+SGST within the same state, IGST otherwise. */
+export async function invoiceHtml(id: string) {
+  const s = await prisma.settlement.findUnique({ where: { id }, include: { hospital: true } });
+  if (!s) throw notFound('Settlement');
+  const supplierGstin = config.UH_GSTIN ?? '';
+  const partnerGstin = s.gstin ?? s.hospital.gstin ?? '';
+  const intra = !!supplierGstin && supplierGstin.slice(0, 2) === partnerGstin.slice(0, 2);
+  const gst = s.gstPaise;
+  const half = Math.floor(gst / 2);
+  const taxRows = intra
+    ? `<tr><td>CGST 9%</td><td class="r">${r2(half)}</td></tr><tr><td>SGST 9%</td><td class="r">${r2(gst - half)}</td></tr>`
+    : `<tr><td>IGST 18%</td><td class="r">${r2(gst)}</td></tr>`;
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(s.invoiceNo)}</title>
+<style>@page{size:A4;margin:16mm}body{font:13px/1.5 system-ui,sans-serif;color:#0A1638}h1{font-size:20px;margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-top:12px}td,th{border-bottom:1px solid #ddd;padding:6px;text-align:left}.r{text-align:right}.grid{display:flex;justify-content:space-between;gap:24px}</style></head>
+<body><h1>Tax invoice</h1><div>Invoice no. <b>${esc(s.invoiceNo)}</b> · Date ${esc(s.createdAt.toISOString().slice(0, 10))}</div>
+<div class="grid"><div><h3>Supplier</h3>${esc(config.UH_LEGAL_NAME)}<br>${esc(config.UH_ADDRESS ?? '')}<br>GSTIN ${esc(supplierGstin || 'not set')}</div>
+<div><h3>Recipient</h3>${esc(s.hospital.name)}<br>${esc(s.hospital.area)}, ${esc(s.hospital.city)}<br>GSTIN ${esc(partnerGstin || 'MISSING')}</div></div>
+<table><tr><th>Description</th><th class="r">Amount (INR)</th></tr>
+<tr><td>Platform commission, SAC ${esc(config.UH_SAC)}, period ${esc(istDate(s.periodFrom))} to ${esc(istDate(new Date(s.periodTo.getTime() - 1)))}</td><td class="r">${r2(s.commissionPaise)}</td></tr>
+${taxRows}<tr><th>Total</th><th class="r">${r2(s.commissionPaise + gst)}</th></tr></table>
+<p>Commission and GST are deducted from the weekly settlement. This is a computer-generated invoice.</p></body></html>`;
 }

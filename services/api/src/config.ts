@@ -43,6 +43,11 @@ const Env = z.object({
   ANTHROPIC_API_KEY: z.string().optional(),
   SUPPORT_MODEL: z.string().default('claude-sonnet-4-5'),
 
+  UH_LEGAL_NAME: z.string().default('Urban Health'),
+  UH_GSTIN: z.string().optional(),
+  UH_ADDRESS: z.string().optional(),
+  UH_SAC: z.string().default('996211'),
+
   VIDEO_PROVIDER: z.enum(['fake']).default('fake'),
   RATE_LIMIT: bool.default('true'),
   RUN_JOBS_IN_API: bool.default('false'),

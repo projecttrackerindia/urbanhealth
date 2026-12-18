@@ -11,7 +11,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const push = useCallback((text: string, tone: Tone = 'ok') => {
     const id = ++n;
     setItems((x) => [...x.slice(-3), { id, text, tone }]);
-    setTimeout(() => dismiss(id), tone === 'bad' ? 7000 : 4000);
+    setTimeout(() => dismiss(id), tone === 'bad' ? 8000 : 6000);
   }, []);
   return (
     <Ctx.Provider value={push}>
