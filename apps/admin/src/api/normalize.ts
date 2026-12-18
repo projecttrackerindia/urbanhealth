@@ -134,7 +134,7 @@ export function nPartnerRow(h: Raw): PartnerRow {
     id: h.id, name: h.name, type: h.type, status: h.status, city: h.city, area: h.area, commissionBps: h.commissionBps, reviewFlag: !!h.reviewFlag,
     clinicCancellations7d: h.clinicCancellations7d ?? h.clinicCancels7d ?? null, docsVerified: h.docsVerified ?? null, docsTotal: h.docsTotal ?? h.documents ?? null,
     providers: h.providers ?? 0, bookings30d: h.bookings30d ?? null,
-    bankLinked: h.bankLinked ?? (h.bankAccountRef !== undefined ? !!h.bankAccountRef : null),
+    bankLinked: h.bankLinked ?? (h.bankAccountRef !== undefined ? !!h.bankAccountRef : null), bankLast4: h.bankLast4 ?? null,
   };
 }
 export function nPartnerList(r: Raw): { items: PartnerRow[]; counts: Record<string, number> } {

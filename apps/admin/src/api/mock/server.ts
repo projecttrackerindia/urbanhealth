@@ -449,7 +449,7 @@ export function createMockServer(db: DB = createDb()) {
       const docs = db.documents.filter((d) => d.hospitalId === h.id);
       const since30 = new Date(now().getTime() - 30 * 86_400_000).toISOString();
       return {
-        ...h, reviewFlag: reviewFlag(h.id), clinicCancellations7d: clinicCancels7d(h.id).length,
+        ...h, bankLinked: !!h.bankAccountRef, bankLast4: h.bankAccountRef ? String(1000 + (h.id.length * 731) % 9000) : null, reviewFlag: reviewFlag(h.id), clinicCancellations7d: clinicCancels7d(h.id).length,
         docsVerified: docs.filter((d) => d.status === 'verified').length, docsTotal: REQUIRED_DOCS(h.type, h.id).length,
         providers: db.providers.filter((p) => p.hospitalId === h.id).length, bookings30d: db.bookings.filter((b) => b.hospitalId === h.id && b.startsAt >= since30).length,
       };

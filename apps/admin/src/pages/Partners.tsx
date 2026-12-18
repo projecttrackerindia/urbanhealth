@@ -54,7 +54,7 @@ export function Partners() {
                   <td>{HTYPE[h.type]}</td><td>{h.area}, {h.city}</td>
                   <td><Chip tone={HSTATUS[h.status].tone}>{HSTATUS[h.status].label}</Chip></td>
                   <td className="num nowrap">{h.docsVerified != null ? `${h.docsVerified} of ${h.docsTotal}` : h.docsTotal != null ? `${h.docsTotal} uploaded` : '—'}</td>
-                  <td className="num">{pct(h.commissionBps)}</td>{q.data.items.some((x) => x.bankLinked != null) && <td>{h.bankLinked ? <Chip tone="green">Linked</Chip> : <Chip tone="orange">Not linked</Chip>}</td>}<td className="num">{h.bookings30d ?? h.providers}</td>
+                  <td className="num">{pct(h.commissionBps)}</td>{q.data.items.some((x) => x.bankLinked != null) && <td>{h.bankLinked ? <Chip tone="green">Linked{h.bankLast4 ? ` ••${h.bankLast4}` : ''}</Chip> : <Chip tone="orange">Not linked</Chip>}</td>}<td className="num">{h.bookings30d ?? h.providers}</td>
                   <td><Link to={`/partners/${h.id}`} onClick={(e) => e.stopPropagation()}>Open</Link></td>
                 </tr>
               ))}

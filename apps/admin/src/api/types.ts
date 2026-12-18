@@ -47,6 +47,7 @@ export type PartnerRow = Pick<Hospital, 'id' | 'name' | 'type' | 'status' | 'cit
   reviewFlag: boolean; clinicCancellations7d: number | null; docsVerified: number | null; docsTotal: number | null;
   providers: number; bookings30d: number | null;
   bankLinked?: boolean | null;
+  bankLast4?: string | null;
 };
 export type PartnerDetail = {
   hospital: Hospital; documents: PartnerDocument[]; branches: Branch[];

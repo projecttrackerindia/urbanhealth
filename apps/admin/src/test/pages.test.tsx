@@ -150,3 +150,12 @@ describe('tax exports on settlements', () => {
     expect(screen.getAllByRole('button', { name: /^Commission invoice UH\/CI\// }).length).toBe(3);
   });
 });
+
+describe('partners payout account', () => {
+  it('shows linked accounts with last 4 digits', async () => {
+    renderApp('/partners', 'ops');
+    expect(await screen.findByRole('columnheader', { name: 'Payout account' })).toBeInTheDocument();
+    expect(screen.getAllByText(/^Linked ••\d{4}$/).length).toBe(3);
+    expect(screen.getAllByText('Not linked').length).toBe(2);
+  });
+});
