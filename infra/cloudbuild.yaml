@@ -1,9 +1,12 @@
 # Builds every Urban Health image and pushes it to Artifact Registry.
-#   gcloud builds submit --config infra/cloudbuild.yaml --substitutions=_API_URL=...,_PARTNER_URL=...,_TAG=... .
+#   gcloud builds submit --config infra/cloudbuild.yaml --substitutions=_TAG=... .   (see substitutions below)
 substitutions:
   _REPO: asia-south1-docker.pkg.dev/cs-project-2blec3zi/uh
-  _API_HOST: uh-api-5654721298.asia-south1.run.app
-  _PARTNER_URL: https://uh-partners-5654721298.asia-south1.run.app
+  # Where the browser apps call the API. With custom domains: the API's own URL and no proxy.
+  # Without them (run.app only): _API_BASE=/v1 and _API_UPSTREAM=<api run.app host> so each app proxies /v1.
+  _API_BASE: https://api.urbanhealth.in/v1
+  _API_UPSTREAM: ''
+  _PARTNER_URL: https://partners.urbanhealth.in
   _SITE_URL: https://urbanhealth.in
   _TAG: latest
 options:
@@ -16,11 +19,11 @@ steps:
     waitFor: ['-']
   - id: partners
     name: gcr.io/cloud-builders/docker
-    args: ['build', '-f', 'infra/Dockerfile.web-static', '--build-arg', 'APP=web', '--build-arg', 'VITE_API_URL=/v1', '--build-arg', 'API_UPSTREAM=${_API_HOST}', '-t', '${_REPO}/partners:${_TAG}', '.']
+    args: ['build', '-f', 'infra/Dockerfile.web-static', '--build-arg', 'APP=web', '--build-arg', 'VITE_API_URL=${_API_BASE}', '--build-arg', 'API_UPSTREAM=${_API_UPSTREAM}', '-t', '${_REPO}/partners:${_TAG}', '.']
     waitFor: ['-']
   - id: admin
     name: gcr.io/cloud-builders/docker
-    args: ['build', '-f', 'infra/Dockerfile.web-static', '--build-arg', 'APP=admin', '--build-arg', 'VITE_API_URL=/v1', '--build-arg', 'API_UPSTREAM=${_API_HOST}', '-t', '${_REPO}/admin:${_TAG}', '.']
+    args: ['build', '-f', 'infra/Dockerfile.web-static', '--build-arg', 'APP=admin', '--build-arg', 'VITE_API_URL=${_API_BASE}', '--build-arg', 'API_UPSTREAM=${_API_UPSTREAM}', '-t', '${_REPO}/admin:${_TAG}', '.']
     waitFor: ['-']
   - id: site
     name: gcr.io/cloud-builders/docker
@@ -28,7 +31,7 @@ steps:
     waitFor: ['-']
   - id: app
     name: gcr.io/cloud-builders/docker
-    args: ['build', '-f', 'infra/Dockerfile.web-static', '--build-arg', 'APP=mobile', '--build-arg', 'EXPO_PUBLIC_API_URL=/v1', '--build-arg', 'API_UPSTREAM=${_API_HOST}', '-t', '${_REPO}/app:${_TAG}', '.']
+    args: ['build', '-f', 'infra/Dockerfile.web-static', '--build-arg', 'APP=mobile', '--build-arg', 'EXPO_PUBLIC_API_URL=${_API_BASE}', '--build-arg', 'API_UPSTREAM=${_API_UPSTREAM}', '-t', '${_REPO}/app:${_TAG}', '.']
     waitFor: ['-']
 images:
   - ${_REPO}/api:${_TAG}
