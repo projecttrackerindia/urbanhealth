@@ -4,7 +4,7 @@ import type { Config } from './config.js';
 import { config as defaultConfig } from './config.js';
 import { CloudWhatsApp, ExpoPush, FakeMessaging, SmtpEmail, type Messaging } from './adapters/messaging.js';
 import { FakeGateway, RazorpayGateway, type PaymentGateway } from './adapters/payments.js';
-import { LocalStorage, S3Storage, type Storage } from './adapters/storage.js';
+import { GcsStorage, LocalStorage, S3Storage, type Storage } from './adapters/storage.js';
 import { FakeVideo, type VideoProvider } from './adapters/video.js';
 import { AnthropicSupportAgent, FakeSupportAgent, type SupportAgent } from './adapters/support-agent.js';
 import { MemoryCache, RedisCache, type Cache } from './lib/cache.js';
@@ -45,7 +45,9 @@ export function createDeps(c: Config = defaultConfig): Deps {
     otpMessaging,
     messaging,
     gateway: c.PAYMENTS_MODE === 'live' ? new RazorpayGateway(c) : new FakeGateway(),
-    storage: c.STORAGE === 's3' ? new S3Storage(c.S3_BUCKET!, c.S3_REGION, c.S3_ENDPOINT) : new LocalStorage(c.STORAGE_DIR, c.PUBLIC_BASE_URL, c.FILE_SIGNING_SECRET),
+    storage: c.STORAGE === 's3' ? new S3Storage(c.S3_BUCKET!, c.S3_REGION, c.S3_ENDPOINT)
+      : c.STORAGE === 'gcs' ? new GcsStorage(c.GCS_BUCKET!, c.PUBLIC_BASE_URL, c.FILE_SIGNING_SECRET)
+      : new LocalStorage(c.STORAGE_DIR, c.PUBLIC_BASE_URL, c.FILE_SIGNING_SECRET),
     video: new FakeVideo(c.JWT_SECRET, c.PUBLIC_BASE_URL),
     supportAgent: c.supportBot === 'anthropic' && c.ANTHROPIC_API_KEY ? new AnthropicSupportAgent(c.ANTHROPIC_API_KEY, c.SUPPORT_MODEL) : new FakeSupportAgent(),
     cache: redis ? new RedisCache(redis) : new MemoryCache(),

@@ -34,7 +34,7 @@ export class LocalStorage implements Storage {
     await fs.writeFile(f, body);
     await fs.writeFile(`${f}.meta`, JSON.stringify({ contentType }));
   }
-  async get(key: string) {
+  async get(key: string): Promise<{ body: Buffer; contentType: string } | null> {
     try {
       const body = await fs.readFile(this.file(key));
       const meta = JSON.parse(await fs.readFile(`${this.file(key)}.meta`, 'utf8').catch(() => '{}')) as { contentType?: string };
@@ -49,6 +49,36 @@ export class LocalStorage implements Storage {
   }
   async signedGetUrl(key: string) { return this.url('get', key); }
   async signedPutUrl(key: string) { return this.url('put', key); }
+}
+
+/**
+ * Google Cloud Storage, authenticated as the service's own identity (no keys — the org forbids them).
+ * Files stay private in the bucket; downloads/uploads go through the API's own short-lived signed links
+ * (same /v1/files/get|put routes as LocalStorage), so no signBlob permission is needed.
+ */
+export class GcsStorage extends LocalStorage {
+  private bucketName: string;
+  private bucketP?: Promise<import('@google-cloud/storage').Bucket>;
+  constructor(bucket: string, baseUrl: string, secret: string) {
+    super('', baseUrl, secret);
+    this.bucketName = bucket;
+  }
+  private bucket() {
+    this.bucketP ??= import('@google-cloud/storage').then(({ Storage }) => new Storage().bucket(this.bucketName));
+    return this.bucketP;
+  }
+  override async put(key: string, body: Buffer, contentType: string) {
+    await (await this.bucket()).file(key).save(body, { contentType, resumable: false });
+  }
+  override async get(key: string) {
+    try {
+      const f = (await this.bucket()).file(key);
+      const [[body], [meta]] = await Promise.all([f.download(), f.getMetadata()]);
+      return { body: Buffer.from(body), contentType: meta.contentType ?? 'application/octet-stream' };
+    } catch {
+      return null;
+    }
+  }
 }
 
 export class S3Storage implements Storage {

@@ -41,3 +41,14 @@ HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 \
   CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||4000)+'/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 ENTRYPOINT ["/usr/bin/tini", "--"]
 CMD ["sh", "-c", "if [ \"$RUN_MIGRATIONS\" = \"1\" ]; then npx prisma migrate deploy; fi && exec node dist/main.js"]
+
+# ---- tools: one-off jobs that need dev tooling (seed). Build with --target tools ----
+#   docker build -f infra/Dockerfile.api --target tools -t uh-api-tools .
+FROM deps AS tools
+WORKDIR /app
+COPY packages/shared packages/shared
+COPY services/api services/api
+RUN rm -rf services/api/.env services/api/storage
+WORKDIR /app/services/api
+ENV NODE_ENV=production
+CMD ["npx", "tsx", "prisma/seed.ts"]

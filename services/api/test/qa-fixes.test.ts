@@ -41,7 +41,7 @@ describe('HIGH: refresh cookie over real HTTP', () => {
   });
 
   it('production cookies are Secure and SameSite=Lax; path/domain configurable', () => {
-    const prod = loadConfig({ DATABASE_URL: 'x', NODE_ENV: 'production', JWT_SECRET: 'p'.repeat(32), REFRESH_COOKIE_DOMAIN: '.urbanhealth.in' } as any);
+    const prod = loadConfig({ DATABASE_URL: 'x', NODE_ENV: 'production', JWT_SECRET: 'p'.repeat(32), OTP_TEST_CODE: '481516', REFRESH_COOKIE_DOMAIN: '.urbanhealth.in' } as any);
     expect(cookieOpts(prod)).toMatchObject({ httpOnly: true, secure: true, sameSite: 'lax', path: '/', domain: '.urbanhealth.in' });
     expect(cookieOpts(loadConfig({ DATABASE_URL: 'x' } as any)).secure).toBe(false);
   });
@@ -170,7 +170,7 @@ describe('test hooks (test mode only)', () => {
 
   it('404 in production or with live OTP / payments', async () => {
     const envs = [
-      { NODE_ENV: 'production', JWT_SECRET: 'p'.repeat(32) },
+      { NODE_ENV: 'production', JWT_SECRET: 'p'.repeat(32), OTP_TEST_CODE: '481516' },
       { OTP_MODE: 'live', WA_PHONE_NUMBER_ID: '1', WA_TOKEN: 't', SMTP_URL: 'smtp://127.0.0.1:1', MAIL_FROM: 'a@b.c' },
       { PAYMENTS_MODE: 'live', RAZORPAY_KEY_ID: 'rzp_live_x', RAZORPAY_KEY_SECRET: 'y' },
     ];
@@ -263,5 +263,14 @@ describe('admin: invite partner', () => {
     expect((await api(w.uh.finance).post('/v1/admin/partners/invite', { name: 'Xyz Clinic', email: 'x@y.example', phone: '+919845777002', city: 'Kochi', type: 'clinic' })).statusCode).toBe(403);
     // The invited admin can sign in and onboard.
     expect((await api(u).get('/v1/hospital/onboarding')).body.hospital.status).toBe('draft');
+  });
+});
+
+describe('public test deployments need a private OTP test code', () => {
+  it('refuses test-mode OTP in production without OTP_TEST_CODE, and uses the code when set', async () => {
+    const { loadConfig } = await import('../src/config.js');
+    expect(() => loadConfig({ DATABASE_URL: 'x', NODE_ENV: 'production', JWT_SECRET: 'p'.repeat(32) } as any)).toThrow(/OTP_TEST_CODE/);
+    expect(loadConfig({ DATABASE_URL: 'x', NODE_ENV: 'production', JWT_SECRET: 'p'.repeat(32), OTP_TEST_CODE: '481516' } as any).OTP_TEST_CODE).toBe('481516');
+    expect(() => loadConfig({ DATABASE_URL: 'x', OTP_TEST_CODE: '12ab' } as any)).toThrow();
   });
 });

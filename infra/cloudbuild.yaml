@@ -1,0 +1,38 @@
+# Builds every Urban Health image and pushes it to Artifact Registry.
+#   gcloud builds submit --config infra/cloudbuild.yaml --substitutions=_API_URL=...,_PARTNER_URL=...,_TAG=... .
+substitutions:
+  _REPO: asia-south1-docker.pkg.dev/cs-project-2blec3zi/uh
+  _API_HOST: uh-api-5654721298.asia-south1.run.app
+  _PARTNER_URL: https://uh-partners-5654721298.asia-south1.run.app
+  _SITE_URL: https://urbanhealth.in
+  _TAG: latest
+options:
+  logging: CLOUD_LOGGING_ONLY
+timeout: 3600s
+steps:
+  - id: api
+    name: gcr.io/cloud-builders/docker
+    args: ['build', '-f', 'infra/Dockerfile.api', '-t', '${_REPO}/api:${_TAG}', '.']
+    waitFor: ['-']
+  - id: partners
+    name: gcr.io/cloud-builders/docker
+    args: ['build', '-f', 'infra/Dockerfile.web-static', '--build-arg', 'APP=web', '--build-arg', 'VITE_API_URL=/v1', '--build-arg', 'API_UPSTREAM=${_API_HOST}', '-t', '${_REPO}/partners:${_TAG}', '.']
+    waitFor: ['-']
+  - id: admin
+    name: gcr.io/cloud-builders/docker
+    args: ['build', '-f', 'infra/Dockerfile.web-static', '--build-arg', 'APP=admin', '--build-arg', 'VITE_API_URL=/v1', '--build-arg', 'API_UPSTREAM=${_API_HOST}', '-t', '${_REPO}/admin:${_TAG}', '.']
+    waitFor: ['-']
+  - id: site
+    name: gcr.io/cloud-builders/docker
+    args: ['build', '-f', 'infra/Dockerfile.web-static', '--build-arg', 'APP=site', '--build-arg', 'SITE_URL=${_SITE_URL}', '--build-arg', 'PUBLIC_PARTNER_APP_URL=${_PARTNER_URL}', '-t', '${_REPO}/site:${_TAG}', '.']
+    waitFor: ['-']
+  - id: app
+    name: gcr.io/cloud-builders/docker
+    args: ['build', '-f', 'infra/Dockerfile.web-static', '--build-arg', 'APP=mobile', '--build-arg', 'EXPO_PUBLIC_API_URL=/v1', '--build-arg', 'API_UPSTREAM=${_API_HOST}', '-t', '${_REPO}/app:${_TAG}', '.']
+    waitFor: ['-']
+images:
+  - ${_REPO}/api:${_TAG}
+  - ${_REPO}/partners:${_TAG}
+  - ${_REPO}/admin:${_TAG}
+  - ${_REPO}/site:${_TAG}
+  - ${_REPO}/app:${_TAG}

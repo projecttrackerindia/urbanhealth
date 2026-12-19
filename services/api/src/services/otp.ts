@@ -45,7 +45,7 @@ export async function sendOtp(i: { target: string; channel: 'whatsapp' | 'email'
   }
 
   const c = deps().config;
-  const code = c.OTP_MODE === 'test' ? OTP.testCode : String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
+  const code = c.OTP_MODE === 'test' ? (c.OTP_TEST_CODE ?? OTP.testCode) : String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
   const ch = await prisma.otpChallenge.create({
     data: {
       target, channel: i.channel, deliverTo, codeHash: hash(code), ip, expiresAt: new Date(now.getTime() + OTP.ttlSec * 1000), createdAt: now,

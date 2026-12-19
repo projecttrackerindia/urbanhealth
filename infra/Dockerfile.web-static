@@ -2,6 +2,7 @@
 #   docker build -f infra/Dockerfile.web-static --build-arg APP=web   -t uh-web .
 #   docker build -f infra/Dockerfile.web-static --build-arg APP=admin -t uh-admin .
 #   docker build -f infra/Dockerfile.web-static --build-arg APP=site  -t uh-site .
+#   docker build -f infra/Dockerfile.web-static --build-arg APP=mobile --build-arg EXPO_PUBLIC_API_URL=... -t uh-app .   (customer app, web build)
 # Vite apps get an SPA fallback (every unknown path serves index.html). The Astro site is fully prerendered, so it
 # serves real files and its own 404.html instead.
 ARG APP=web
@@ -13,7 +14,8 @@ ARG VITE_API_URL=http://localhost:4000/v1
 ARG VITE_API_MOCK=
 ARG SITE_URL=https://urbanhealth.in
 ARG PUBLIC_PARTNER_APP_URL=https://partners.urbanhealth.in
-ENV VITE_API_URL=$VITE_API_URL VITE_API_MOCK=$VITE_API_MOCK SITE_URL=$SITE_URL PUBLIC_PARTNER_APP_URL=$PUBLIC_PARTNER_APP_URL
+ARG EXPO_PUBLIC_API_URL=http://localhost:4000/v1
+ENV VITE_API_URL=$VITE_API_URL VITE_API_MOCK=$VITE_API_MOCK SITE_URL=$SITE_URL PUBLIC_PARTNER_APP_URL=$PUBLIC_PARTNER_APP_URL EXPO_PUBLIC_API_URL=$EXPO_PUBLIC_API_URL
 WORKDIR /app
 # The Vite apps import @uh/shared from source, so its deps must be installed too.
 COPY packages/shared packages/shared
@@ -21,13 +23,17 @@ RUN cd packages/shared && (if [ -f package-lock.json ]; then npm ci; else npm in
 COPY apps/${APP}/package*.json apps/${APP}/
 RUN cd apps/${APP} && (if [ -f package-lock.json ]; then npm ci; else npm install; fi)
 COPY apps/${APP} apps/${APP}
-RUN cd apps/${APP} && rm -rf dist && npm run build && test -f dist/index.html
+RUN cd apps/${APP} && rm -rf dist && if [ "$APP" = "mobile" ]; then npx expo export --platform web; else npm run build; fi && test -f dist/index.html
 
 FROM nginx:1.27-alpine AS runtime
 ARG APP
+# Optional: host of the API (e.g. uh-api-123.asia-south1.run.app). When set, /v1/* is proxied there so the app
+# and the API share one origin (first-party refresh cookie, no CORS). Build the app with VITE_API_URL=/v1.
+ARG API_UPSTREAM=
 COPY --from=build /app/apps/${APP}/dist /usr/share/nginx/html
 RUN set -e; \
   if [ "$APP" = "site" ]; then FALLBACK='try_files $uri $uri/ $uri.html =404;'; else FALLBACK='try_files $uri $uri/ /index.html;'; fi; \
+  PROXY=''; if [ -n "$API_UPSTREAM" ]; then PROXY="location /v1/ { proxy_pass https://$API_UPSTREAM; proxy_ssl_server_name on; proxy_set_header Host $API_UPSTREAM; proxy_set_header X-Forwarded-For \$http_x_forwarded_for; proxy_set_header X-Forwarded-Proto https; proxy_http_version 1.1; proxy_read_timeout 60s; client_max_body_size 20m; }"; fi; \
   printf '%s\n' \
   'server {' \
   '  listen 8080;' \
@@ -44,6 +50,7 @@ RUN set -e; \
   '  error_page 404 /404.html;' \
   '  location = /healthz { access_log off; return 200 "ok\n"; }' \
   '  location ~ ^/(assets|_astro)/ { add_header Cache-Control "public, max-age=31536000, immutable"; try_files $uri =404; }' \
+  "  $PROXY" \
   "  location / { $FALLBACK }" \
   '}' > /etc/nginx/conf.d/default.conf; \
   chown -R nginx:nginx /var/cache/nginx /usr/share/nginx/html; \

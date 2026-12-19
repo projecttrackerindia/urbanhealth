@@ -20,6 +20,8 @@ const Env = z.object({
   REFRESH_TTL_DAYS: z.coerce.number().default(30),
 
   OTP_MODE: z.enum(['test', 'live']).default('test'),
+  /** Test-mode code. Leave unset for 123456 locally; set a private 6-digit value on any public test deployment. */
+  OTP_TEST_CODE: z.string().regex(/^\d{6}$/).optional(),
   WA_PHONE_NUMBER_ID: z.string().optional(),
   WA_TOKEN: z.string().optional(),
   WA_API_VERSION: z.string().default('v21.0'),
@@ -33,7 +35,8 @@ const Env = z.object({
   RAZORPAY_KEY_SECRET: z.string().optional(),
   RAZORPAY_WEBHOOK_SECRET: z.string().default('test-webhook-secret'),
 
-  STORAGE: z.enum(['local', 's3']).default('local'),
+  STORAGE: z.enum(['local', 's3', 'gcs']).default('local'),
+  GCS_BUCKET: z.string().optional(),
   STORAGE_DIR: z.string().default('./storage'),
   S3_BUCKET: z.string().optional(),
   S3_REGION: z.string().default('ap-south-1'),
@@ -69,6 +72,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   }
   const c = parsed.data;
   if (c.NODE_ENV === 'production' && c.JWT_SECRET.startsWith('dev-only')) throw new Error('JWT_SECRET must be set in production');
+  if (c.NODE_ENV === 'production' && c.OTP_MODE === 'test' && !c.OTP_TEST_CODE) throw new Error('OTP_TEST_CODE must be set when running test-mode OTP in production');
   if (c.OTP_MODE === 'live' && (!c.WA_PHONE_NUMBER_ID || !c.WA_TOKEN || !c.SMTP_URL || !c.MAIL_FROM)) {
     throw new Error('OTP_MODE=live needs WA_PHONE_NUMBER_ID, WA_TOKEN, SMTP_URL and MAIL_FROM');
   }
